@@ -1,0 +1,350 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: deceptionpolicies.cloudleaf.io
+spec:
+  group: cloudleaf.io
+  names:
+    kind: DeceptionPolicy
+    listKind: DeceptionPolicyList
+    plural: deceptionpolicies
+    singular: deceptionpolicy
+    shortNames: ["clpol"]
+  scope: Cluster
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      additionalPrinterColumns:
+        - name: Mode
+          type: string
+          jsonPath: .spec.mode
+        - name: MaxPerNS
+          type: integer
+          jsonPath: .spec.maxQuarantinedPerNamespace
+        - name: MaxClusterPct
+          type: integer
+          jsonPath: .spec.maxClusterQuarantinePercent
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                name:
+                  type: string
+                mode:
+                  type: string
+                  enum: ["dry-run", "enforce"]
+                  default: "dry-run"
+                targetNamespaces:
+                  type: array
+                  nullable: true
+                  items:
+                    type: string
+                    pattern: "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+                protectedNamespaces:
+                  type: array
+                  nullable: true
+                  items:
+                    type: string
+                    pattern: "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+                allowlistedPodLabels:
+                  type: object
+                  nullable: true
+                  additionalProperties:
+                    type: string
+                maxQuarantinedPerNamespace:
+                  type: integer
+                  minimum: 0
+                  default: 2
+                maxClusterQuarantinePercent:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  default: 10
+                enableMCPPack:
+                  type: boolean
+                  default: true
+                enableTetragonEBPF:
+                  type: boolean
+                  default: true
+                allowUnenforcedCNI:
+                  type: boolean
+                  default: false
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: trapsets.cloudleaf.io
+spec:
+  group: cloudleaf.io
+  names:
+    kind: TrapSet
+    listKind: TrapSetList
+    plural: trapsets
+    singular: trapset
+    shortNames: ["cltraps"]
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      additionalPrinterColumns:
+        - name: Planner
+          type: string
+          jsonPath: .spec.generatedBy
+        - name: Schema
+          type: string
+          jsonPath: .spec.schemaVersion
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 253
+                generatedBy:
+                  type: string
+                generatedAt:
+                  type: string
+                  format: date-time
+                schemaVersion:
+                  type: string
+                traps:
+                  type: array
+                  nullable: true
+                  maxItems: 32
+                  items:
+                    type: object
+                    required: ["id", "kind", "namespace", "name"]
+                    properties:
+                      id:
+                        type: string
+                        minLength: 1
+                        maxLength: 64
+                      kind:
+                        type: string
+                        enum: ["decoy-service", "canary-rbac", "file-honeytoken", "mcp-tool"]
+                      namespace:
+                        type: string
+                        minLength: 1
+                        maxLength: 63
+                      name:
+                        type: string
+                        minLength: 1
+                        maxLength: 63
+                      rationale:
+                        type: string
+                        maxLength: 512
+                      targetPodHint:
+                        type: string
+                        maxLength: 128
+                      decoyPort:
+                        type: integer
+                        minimum: 0
+                        maximum: 65535
+                      decoyPath:
+                        type: string
+                        maxLength: 256
+                      mcpToolName:
+                        type: string
+                        maxLength: 64
+                      filePath:
+                        type: string
+                        maxLength: 256
+                      canaryToken:
+                        # Redacted storage replaces tokens with "[REDACTED]" (10 chars); do not enforce minLength >= 16 here.
+                        type: string
+                        maxLength: 256
+                      annotations:
+                        type: object
+                        nullable: true
+                        additionalProperties:
+                          type: string
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: containmentrecords.cloudleaf.io
+spec:
+  group: cloudleaf.io
+  names:
+    kind: ContainmentRecord
+    listKind: ContainmentRecordList
+    plural: containmentrecords
+    singular: containmentrecord
+    shortNames: ["clrec"]
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Phase
+          type: string
+          jsonPath: .spec.phase
+        - name: Pod
+          type: string
+          jsonPath: .spec.podName
+        - name: Namespace
+          type: string
+          jsonPath: .spec.namespace
+        - name: CNI
+          type: string
+          jsonPath: .spec.cniKind
+        - name: LatencyMs
+          type: integer
+          jsonPath: .spec.containmentMillis
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                incidentId:
+                  type: string
+                  minLength: 1
+                  maxLength: 253
+                phase:
+                  type: string
+                  enum: ["Quarantined", "DryRunRecorded", "BlockedByGuard", "Restored"]
+                podName:
+                  type: string
+                  minLength: 1
+                  maxLength: 253
+                namespace:
+                  type: string
+                  minLength: 1
+                  maxLength: 63
+                triggeredAt:
+                  type: string
+                  format: date-time
+                containedAt:
+                  type: string
+                  format: date-time
+                containmentMillis:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                restoredAt:
+                  type: string
+                  format: date-time
+                  nullable: true
+                restoredBy:
+                  type: string
+                networkPolicyName:
+                  type: string
+                policyKind:
+                  type: string
+                  enum: ["NetworkPolicy", "CiliumNetworkPolicy"]
+                cniKind:
+                  type: string
+                  enum: ["cilium", "calico", "standard-netpol", "unenforced"]
+                guardReason:
+                  type: string
+                snapshot:
+                  type: object
+                  properties:
+                    originalLabels:
+                      type: object
+                      nullable: true
+                      additionalProperties:
+                        type: string
+                    detachedSelectors:
+                      type: object
+                      nullable: true
+                      additionalProperties:
+                        type: string
+                trigger:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    timestamp:
+                      type: string
+                      format: date-time
+                    trapId:
+                      type: string
+                    trapKind:
+                      type: string
+                    trapName:
+                      type: string
+                    sourcePod:
+                      type: string
+                    sourceNamespace:
+                      type: string
+                    sourceIp:
+                      type: string
+                    sourceServiceAccount:
+                      type: string
+                    processBinary:
+                      type: string
+                    actionDetail:
+                      type: string
+                    metadata:
+                      type: object
+                      nullable: true
+                      additionalProperties:
+                        type: string
+                additionalEvents:
+                  type: array
+                  nullable: true
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      timestamp:
+                        type: string
+                        format: date-time
+                      trapId:
+                        type: string
+                      trapKind:
+                        type: string
+                      trapName:
+                        type: string
+                      sourcePod:
+                        type: string
+                      sourceNamespace:
+                        type: string
+                      sourceIp:
+                        type: string
+                      sourceServiceAccount:
+                        type: string
+                      processBinary:
+                        type: string
+                      actionDetail:
+                        type: string
+                      metadata:
+                        type: object
+                        nullable: true
+                        additionalProperties:
+                          type: string
+                triageSummary:
+                  type: string
+            status:
+              type: object
+              properties:
+                observedGeneration:
+                  type: integer
+                  format: int64
+                phase:
+                  type: string

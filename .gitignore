@@ -1,0 +1,19 @@
+# Compiled binaries & test artifacts
+bin/
+coverage.out
+*.test
+
+# OS & editor files
+.DS_Store
+.idea/
+.vscode/
+
+# Vercel local state & large local media binaries
+web/.vercel/
+web/media/trailer.mp4
+
+# Internal strategy, business, and marketing docs (kept local, never committed to public OSS repo)
+docs/BUSINESS_PLAN.md
+docs/VC_CISO_OBJECTIONS.md
+docs/LAUNCH_DEMO_90S.md
+docs/MUSE_FLOW_BRIEF.txt

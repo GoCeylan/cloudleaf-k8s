@@ -1,0 +1,18 @@
+apiVersion: v2
+name: cloudleaf
+description: Autonomous Kubernetes deception & 100% reversible runtime containment operator
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - kubernetes
+  - security
+  - deception
+  - runtime-defense
+  - containment
+  - mcp
+  - ebpf
+home: https://cloudleaf.ca
+maintainers:
+  - name: Goksu Ceylan
+    email: gceylan96@gmail.com

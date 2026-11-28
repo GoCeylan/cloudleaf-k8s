@@ -1,0 +1,78 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/goceylan/cloudleaf-k8s
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+policy:
+  # Start safely in dry-run, then flip to "enforce" after staging validation.
+  mode: "dry-run"
+  targetNamespaces:
+    - prod
+  maxQuarantinedPerNamespace: 2
+  maxClusterQuarantinePercent: 10
+  enableMCPPack: true
+  enableTetragonEBPF: true
+  allowUnenforcedCNI: false
+
+service:
+  port: 8443
+
+webhook:
+  port: 8444
+  service:
+    enabled: true
+  # Optional Secret containing Bearer token for /webhooks/k8s-audit and /webhooks/tetragon.
+  # Mounted as CLOUDLEAF_WEBHOOK_TOKEN via explicit secretKeyRef.
+  tokenSecretName: ""
+  tokenSecretKey: "token"
+
+health:
+  port: 8081
+
+decoy:
+  # Only enable behind a trusted L7 proxy whose CIDRs are listed in trustedProxyCIDRs.
+  trustSourceHeaders: false
+  trustedProxyCIDRs: []
+
+# Optional secret containing ANTHROPIC_API_KEY, OPENAI_API_KEY, or OPENAI_BASE_URL for live LLM planning.
+# Mounted via explicit secretKeyRef (never bulk envFrom). When omitted, Cloudleaf uses
+# its offline cluster-aware deterministic synthesizer.
+llmSecretName: ""
+llmSecretKeys:
+  anthropic: "ANTHROPIC_API_KEY"
+  openai: "OPENAI_API_KEY"
+  openaiBaseUrl: "OPENAI_BASE_URL"
+
+networkPolicy:
+  enabled: true
+  webhook:
+    allowedNamespaces:
+      - kube-system
+    podSelector: {}
+    allowedCIDRs: []
+  health:
+    allowedCIDRs: []
+  egress:
+    dnsNamespaces:
+      - kube-system
+    dnsPodSelector: {}
+    kubeAPIPorts:
+      - 443
+      - 6443
+    kubeAPICIDRs: []
+    allowLLM: false
+    llmPort: 443
+
+pdb:
+  enabled: false
+  minAvailable: 1
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi

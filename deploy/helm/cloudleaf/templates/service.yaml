@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudleaf-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: cloudleaf-operator
+  annotations:
+    prometheus.io/scrape: "false"
+spec:
+  type: ClusterIP
+  selector:
+    app: cloudleaf-operator
+  ports:
+    - name: decoy-http
+      port: {{ .Values.service.port }}
+      targetPort: decoy-http
+      protocol: TCP
+{{- if .Values.webhook.service.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudleaf-operator-webhook
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: cloudleaf-operator
+    cloudleaf.io/component: webhook
+  annotations:
+    prometheus.io/scrape: "false"
+spec:
+  type: ClusterIP
+  selector:
+    app: cloudleaf-operator
+  ports:
+    - name: webhook
+      port: {{ .Values.webhook.port }}
+      targetPort: webhook
+      protocol: TCP
+{{- end }}

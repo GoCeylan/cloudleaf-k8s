@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Enforce PR-only workflow locally: refuse direct pushes to main/master.
+# Enable with: git config core.hooksPath .githooks
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [[ "$remote_ref" == "refs/heads/main" || "$remote_ref" == "refs/heads/master" ]]; then
+    echo "ERROR: Direct pushes to '$remote_ref' are blocked by Cloudleaf policy." >&2
+    echo "       Create a feature branch and open a Pull Request instead:" >&2
+    echo "         git checkout -b <branch-name> && git push -u origin <branch-name>" >&2
+    exit 1
+  fi
+done

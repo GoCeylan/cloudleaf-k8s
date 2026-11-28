@@ -1,0 +1,114 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloudleaf-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: cloudleaf-operator
+spec:
+  podSelector:
+    matchLabels:
+      app: cloudleaf-operator
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # 1. L7 Decoy & MCP listener (:8443) — reachable only from target workload namespaces
+    {{- if .Values.policy.targetNamespaces }}
+    - from:
+        {{- range $ns := (.Values.policy.targetNamespaces | uniq) }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $ns | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.service.port }}
+    {{- end }}
+    # 2. Internal webhook listener (:8444) — strictly isolated from target workload namespaces
+    {{- if or .Values.networkPolicy.webhook.allowedNamespaces .Values.networkPolicy.webhook.allowedCIDRs }}
+    - from:
+        {{- range $ns := (.Values.networkPolicy.webhook.allowedNamespaces | uniq) }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $ns | quote }}
+          {{- if $.Values.networkPolicy.webhook.podSelector }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $.Values.networkPolicy.webhook.podSelector | nindent 14 }}
+          {{- end }}
+        {{- end }}
+        {{- range $cidr := .Values.networkPolicy.webhook.allowedCIDRs }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.webhook.port }}
+    {{- end }}
+    # 3. Internal health probes (:8081) — kubelet /healthz & /readyz
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.health.port }}
+      {{- if .Values.networkPolicy.health.allowedCIDRs }}
+      from:
+        {{- range $cidr := .Values.networkPolicy.health.allowedCIDRs }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+        {{- end }}
+      {{- end }}
+  egress:
+    # 1. Cluster DNS (UDP/TCP 53)
+    - to:
+        {{- range $ns := (.Values.networkPolicy.egress.dnsNamespaces | uniq) }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $ns | quote }}
+          {{- if $.Values.networkPolicy.egress.dnsPodSelector }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $.Values.networkPolicy.egress.dnsPodSelector | nindent 14 }}
+          {{- end }}
+        {{- end }}
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # 2. Kubernetes API Server (post-DNAT apiserver ports 443 / 6443)
+    - to:
+        {{- if .Values.networkPolicy.egress.kubeAPICIDRs }}
+        {{- range $cidr := .Values.networkPolicy.egress.kubeAPICIDRs }}
+        - ipBlock:
+            cidr: {{ $cidr | quote }}
+        {{- end }}
+        {{- else }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 169.254.169.254/32
+        {{- end }}
+      ports:
+        {{- range $p := .Values.networkPolicy.egress.kubeAPIPorts }}
+        - protocol: TCP
+          port: {{ $p }}
+        {{- end }}
+    {{- if or .Values.networkPolicy.egress.allowLLM .Values.llmSecretName }}
+    # 3. Optional external LLM API HTTPS egress (blocks RFC1918 & cloud metadata SSRF targets)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: {{ .Values.networkPolicy.egress.llmPort }}
+    {{- end }}
+{{- end }}

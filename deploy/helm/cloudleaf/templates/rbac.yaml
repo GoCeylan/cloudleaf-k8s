@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cloudleaf-operator
+  namespace: {{ .Release.Namespace }}
+automountServiceAccountToken: true
+---
+# Read-only ClusterRole for cluster-wide pod resolution, circuit-breaker counting,
+# CNI detection, and ContainmentRecord lookups (plus optional cluster-scoped Tetragon TracingPolicies).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cloudleaf-operator-{{ .Release.Namespace }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["cloudleaf.io"]
+    resources: ["deceptionpolicies", "trapsets", "containmentrecords"]
+    verbs: ["get", "list"]
+  {{- if .Values.policy.enableTetragonEBPF }}
+  - apiGroups: ["cilium.io"]
+    resources: ["tracingpolicies"]
+    verbs: ["get", "list", "create", "update", "delete"]
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cloudleaf-operator-{{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cloudleaf-operator-{{ .Release.Namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: cloudleaf-operator
+    namespace: {{ .Release.Namespace }}
+---
+# Release-namespace Role for persisting TrapSet CRDs in the operator namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cloudleaf-operator-trapsets
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: ["cloudleaf.io"]
+    resources: ["trapsets"]
+    verbs: ["get", "list", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cloudleaf-operator-trapsets
+  namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cloudleaf-operator-trapsets
+subjects:
+  - kind: ServiceAccount
+    name: cloudleaf-operator
+    namespace: {{ .Release.Namespace }}
+{{- range $ns := (.Values.policy.targetNamespaces | uniq) }}
+---
+# Per-target-namespace Role: mutating containment & trap materialization strictly scoped
+# to policy.targetNamespaces. Note: secrets omit "list" (SnapshotInventory degrades gracefully
+# on 403) while keeping "get" for 409 managed-label verification and "delete" for rollback.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cloudleaf-operator-{{ $.Release.Namespace }}-target
+  namespace: {{ $ns }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "patch"]
+  - apiGroups: [""]
+    resources: ["services", "serviceaccounts"]
+    verbs: ["get", "list", "create", "update", "delete"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "create", "update", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "create", "update", "delete"]
+  - apiGroups: ["cilium.io"]
+    resources: ["ciliumnetworkpolicies"]
+    verbs: ["get", "list", "create", "update", "delete"]
+  - apiGroups: ["cloudleaf.io"]
+    resources: ["containmentrecords"]
+    verbs: ["get", "list", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cloudleaf-operator-{{ $.Release.Namespace }}-target
+  namespace: {{ $ns }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cloudleaf-operator-{{ $.Release.Namespace }}-target
+subjects:
+  - kind: ServiceAccount
+    name: cloudleaf-operator
+    namespace: {{ $.Release.Namespace }}
+{{- end }}

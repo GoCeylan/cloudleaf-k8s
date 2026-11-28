@@ -1,0 +1,35 @@
+# Optional pluggable Tetragon TracingPolicy:
+# When Tetragon is installed in the cluster, this policy watches kernel-level
+# file access under /var/run/secrets/cloudleaf/ and streams matches into
+# Cloudleaf's isolated internal webhook listener (--webhook-listen=:8444) at
+# `/webhooks/tetragon` (with optional `Authorization: Bearer <CLOUDLEAF_WEBHOOK_TOKEN>`)
+# for sub-second reversible isolation (including kubelet `..data/` symlink paths).
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: cloudleaf-file-honeytoken
+  labels:
+    cloudleaf.io/managed-trap: "file-honeytoken"
+spec:
+  kprobes:
+    - call: "security_file_permission"
+      syscall: false
+      args:
+        - index: 0
+          type: "file"
+        - index: 1
+          type: "int"
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: "Prefix"
+              values:
+                - "/var/run/secrets/cloudleaf/"
+            - index: 1
+              operator: "Equal"
+              values:
+                - "4" # MAY_READ
+                - "6" # MAY_READ | MAY_WRITE
+                - "2" # MAY_WRITE
+                - "5" # MAY_READ | MAY_EXEC
+                - "7" # MAY_READ | MAY_WRITE | MAY_EXEC

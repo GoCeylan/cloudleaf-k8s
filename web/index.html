@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloudleaf — Open-Source Kubernetes Deception &amp; Reversible Containment</title>
+  <meta name="description" content="Open-source autonomous deception and 100% reversible containment for AI agents, MCP tools, and workloads running in Kubernetes. Apache 2.0." />
+  <meta property="og:title" content="Cloudleaf — Traps only an attacker would touch." />
+  <meta property="og:description" content="Open-source Kubernetes deception & <500ms reversible containment (Apache 2.0). Start in dry-run, verify 0 false positives in your own cluster, then arm it." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://cloudleaf.ca" />
+  <meta property="og:image" content="https://cloudleaf.ca/media/poster.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c0b'/%3E%3Cpath d='M9 22C9 13 15 8 23 8c0 8-5 14-14 14z' fill='%234cc97e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b0a;
+      --bench: #0f1210;
+      --steel-top: #232725;
+      --steel-mid: #171a18;
+      --steel-bot: #101311;
+      --line: #232825;
+      --line-strong: #353c38;
+      --ink: #eff1ec;
+      --ink-2: #a8afa6;
+      --ink-3: #6c736b;
+      --amber: #e8a33d;
+      --amber-soft: rgba(232, 163, 61, 0.16);
+      --amber-glow: rgba(232, 163, 61, 0.45);
+      --warm: #f6d39c;
+      --leaf: #4cc97e;
+      --leaf-soft: rgba(76, 201, 126, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: inherit; text-decoration: none; }
+
+    .bench-surface {
+      background:
+        radial-gradient(ellipse 70% 40% at 50% 0%, rgba(232, 163, 61, 0.06), transparent 65%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.008) 0px,
+          rgba(255, 255, 255, 0.008) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        var(--bg);
+    }
+
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 11, 10, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 0.82rem;
+      color: var(--ink-2);
+    }
+    .nav-right a:hover { color: var(--ink); }
+    .gh-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .star-pill {
+      color: var(--amber);
+      font-size: 0.76rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--line-strong);
+      background: #0d100e;
+    }
+    .nav-cta {
+      padding: 7px 14px;
+      border-radius: 6px;
+      background: var(--leaf);
+      color: #06130b;
+      font-weight: 600;
+      transition: filter 0.15s ease;
+    }
+    .nav-cta:hover { filter: brightness(1.08); color: #06130b; }
+
+    /* Hero */
+    .stage { padding: 48px 0 36px; }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.74rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      margin-bottom: 18px;
+    }
+    .eyebrow b { color: var(--leaf); font-weight: 600; }
+    .license-badge {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--line-strong);
+      background: #101412;
+      color: var(--ink-2);
+    }
+    .eyebrow::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--line); }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2.1rem, 5.2vw, 3.7rem);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      font-weight: 900;
+      max-width: 18ch;
+    }
+    h1 span { color: var(--amber); }
+    .subhead {
+      margin: 0 0 26px;
+      max-width: 64ch;
+      color: var(--ink-2);
+      font-size: 1.03rem;
+    }
+
+    /* Hero CTA Row: Star on GitHub + Click-to-Copy Helm Install */
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .btn-gh {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 18px;
+      border-radius: 8px;
+      background: var(--leaf);
+      color: #06130b;
+      font-weight: 700;
+      font-size: 0.9rem;
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+    .btn-gh:hover { filter: brightness(1.08); transform: translateY(-1px); color: #06130b; }
+
+    .install-cmd {
+      flex: 1;
+      min-width: 290px;
+      max-width: 520px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: #070908;
+      color: var(--ink);
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease;
+    }
+    .install-cmd:hover { border-color: var(--leaf); }
+    .install-cmd .prompt { color: var(--leaf); margin-right: 6px; user-select: none; }
+    .install-cmd .copy-tag {
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      border: 1px solid var(--line);
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .install-cmd.copied .copy-tag {
+      color: var(--leaf);
+      border-color: rgba(76, 201, 126, 0.5);
+    }
+
+    /* Cinema Trailer */
+    .cinema {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      background: #040504;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85);
+    }
+    .cinema video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #040504;
+      object-fit: cover;
+    }
+    .cinema-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bench);
+      border-top: 1px solid var(--line);
+      font-size: 0.76rem;
+      color: var(--ink-3);
+    }
+    .chapters { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chap {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: border-color 0.14s ease, color 0.14s ease;
+    }
+    .chap:hover { border-color: var(--amber); color: var(--ink); }
+    .sound-btn {
+      background: var(--leaf);
+      color: #06130b;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sound-btn:hover { filter: brightness(1.08); }
+
+    /* Metrics Band */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 26px;
+    }
+    .metric {
+      background: #0c0f0d;
+      padding: 18px 18px 20px;
+    }
+    .metric-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    .metric-lbl { font-size: 0.8rem; color: var(--ink-2); }
+
+    /* Quickstart (Right after Metrics Band, before Four Acts) */
+    .quickstart-sec {
+      padding: 48px 0;
+      border-top: 1px solid var(--line);
+    }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .sec-head h2 {
+      margin: 0 0 6px;
+      font-size: clamp(1.45rem, 3vw, 2.1rem);
+      letter-spacing: -0.02em;
+      font-weight: 800;
+    }
+    .sec-head p { margin: 0; color: var(--ink-2); max-width: 60ch; font-size: 0.94rem; }
+
+    .qs-steps {
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #070908;
+    }
+    .qs-step {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      border-top: 1px solid var(--line);
+    }
+    .qs-step:first-child { border-top: none; }
+    .qs-num {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--amber);
+    }
+    .qs-code {
+      font-size: 0.86rem;
+      color: var(--ink);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .qs-code .prompt { color: var(--leaf); margin-right: 6px; user-select: none; }
+    .qs-note {
+      font-size: 0.88rem;
+      color: var(--ink-2);
+    }
+    .qs-copy {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--line-strong);
+      background: #101412;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+    .qs-copy:hover { border-color: var(--leaf); color: var(--ink); }
+    .qs-copy.copied { border-color: var(--leaf); color: var(--leaf); }
+
+    .qs-trust {
+      margin-top: 14px;
+      font-size: 0.86rem;
+      color: var(--ink-2);
+      border-left: 2px solid var(--leaf);
+      padding-left: 14px;
+      max-width: 68ch;
+    }
+
+    /* Four Acts */
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      padding: 44px 0 40px;
+      border-top: 1px solid var(--line);
+    }
+    .pillar {
+      padding-top: 14px;
+      border-top: 1px solid var(--line-strong);
+    }
+    .pillar .pnum { font-size: 0.74rem; color: var(--amber); margin-bottom: 6px; }
+    .pillar h4 { margin: 0 0 6px; font-size: 0.95rem; font-weight: 800; }
+    .pillar p { margin: 0; font-size: 0.84rem; color: var(--ink-2); }
+
+    /* Interactive Bench */
+    .bench-section {
+      padding: 44px 0 56px;
+      border-top: 1px solid var(--line);
+    }
+    .bench-plate {
+      position: relative;
+      border-radius: 16px;
+      border: 1px solid var(--line-strong);
+      background: linear-gradient(180deg, #131614 0%, #0b0d0c 100%);
+      padding: 26px 24px 24px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 70px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+    }
+    .snap-flash {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      background: rgba(9, 11, 10, 0.58);
+      z-index: 10;
+    }
+    .snap-flash.show { display: flex; }
+    .snap-flash span {
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-shadow: 0 0 32px rgba(232, 163, 61, 0.55);
+    }
+
+    .row-stage { position: relative; padding: 20px 0 24px; }
+    .traffic-rail {
+      position: absolute;
+      left: 0; right: 0; top: 50%; height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(232, 163, 61, 0.28), rgba(246, 211, 156, 0.55), rgba(232, 163, 61, 0.28), transparent);
+      transform: translateY(-50%);
+      overflow: hidden;
+    }
+    .sweep-beam {
+      position: absolute; top: -2px; left: -30%; width: 30%; height: 6px;
+      background: linear-gradient(90deg, transparent, var(--warm), transparent);
+      opacity: 0;
+    }
+    .sweep-beam.run { animation: sweep 0.9s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
+    @keyframes sweep {
+      0% { left: -30%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { left: 105%; opacity: 0; }
+    }
+
+    .pod-row {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    .steel-pod {
+      position: relative;
+      border-radius: 10px;
+      border: 1px solid #303633;
+      background: linear-gradient(160deg, var(--steel-top) 0%, var(--steel-mid) 55%, var(--steel-bot) 100%);
+      padding: 16px 12px 14px;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .steel-pod.pulse { border-color: rgba(246, 211, 156, 0.65); box-shadow: 0 0 22px rgba(232, 163, 61, 0.24); }
+    .steel-pod.sealed { border-color: var(--amber); box-shadow: 0 0 28px rgba(232, 163, 61, 0.32); }
+    .steel-pod.replica-bloom { border-color: var(--warm); box-shadow: 0 0 28px rgba(246, 211, 156, 0.34); }
+    .shutter {
+      position: absolute; inset: 0;
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, rgba(0,0,0,0.28) 2px, rgba(0,0,0,0.28) 4px),
+        rgba(15, 18, 16, 0.82);
+      backdrop-filter: blur(2px);
+      border-bottom: 2px solid var(--amber);
+      transform: translateY(-102%);
+      transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.2, 1);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; padding: 10px; text-align: center; pointer-events: none;
+    }
+    .steel-pod.sealed .shutter { transform: translateY(0); }
+
+    .pod-led { width: 9px; height: 9px; border-radius: 999px; background: var(--warm); box-shadow: 0 0 10px var(--amber-glow); }
+    .steel-pod.decoy-idle .pod-led { background: #917449; box-shadow: 0 0 6px rgba(232, 163, 61, 0.25); }
+    .steel-pod.sealed .pod-led { background: var(--amber); box-shadow: 0 0 14px var(--amber); }
+    .pod-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pod-role { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+    .pod-name { font-size: 0.76rem; font-weight: 600; color: var(--ink); margin-top: 8px; word-break: break-word; }
+    .pod-meta { font-size: 0.68rem; color: var(--ink-3); margin-top: 4px; }
+
+    .terminal-card {
+      background: #070908;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .term-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      font-size: 0.72rem; color: var(--ink-3); border-bottom: 1px solid var(--line); padding-bottom: 10px;
+    }
+    .term-status { color: var(--amber); }
+    .term-status.ok { color: var(--leaf); }
+    .term-log { font-size: 0.78rem; line-height: 1.65; color: var(--ink-2); min-height: 82px; max-height: 130px; overflow-y: auto; }
+    .term-log .line-cmd { color: var(--ink); }
+    .term-log .line-amber { color: var(--amber); }
+    .term-log .line-leaf { color: var(--leaf); }
+    .term-log .line-dim { color: var(--ink-3); }
+    .term-controls { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .tbtn {
+      font-family: "IBM Plex Mono", monospace; font-size: 0.76rem; font-weight: 500;
+      padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line-strong);
+      background: #111513; color: var(--ink); cursor: pointer; transition: all 0.14s ease;
+    }
+    .tbtn:hover { border-color: var(--amber); }
+    .tbtn.danger { border-color: rgba(232, 163, 61, 0.55); color: var(--warm); }
+    .tbtn.danger:hover { background: var(--amber-soft); }
+    .tbtn.undo { border-color: rgba(76, 201, 126, 0.55); color: var(--leaf); }
+    .tbtn.undo:hover { background: var(--leaf-soft); }
+    .tbtn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* Community Section (3 Hairline Cells replacing Cohort Form) */
+    .community-sec {
+      padding: 48px 0 60px;
+      border-top: 1px solid var(--line);
+    }
+    .community-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .comm-cell {
+      background: #0c0f0d;
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: background 0.15s ease;
+    }
+    .comm-cell:hover { background: #111613; }
+    .comm-kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .comm-cell h3 { margin: 6px 0 6px; font-size: 1.12rem; font-weight: 800; }
+    .comm-cell p { margin: 0; font-size: 0.86rem; color: var(--ink-2); }
+    .comm-link {
+      font-size: 0.8rem;
+      color: var(--leaf);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Footer with Optional Monthly Release Notes */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 40px 0 52px;
+      color: var(--ink-3);
+      font-size: 0.82rem;
+    }
+    .footer-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 24px;
+    }
+    .release-form-wrap { max-width: 420px; width: 100%; }
+    .release-form-wrap label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--ink-2);
+      margin-bottom: 8px;
+    }
+    .release-form {
+      display: flex;
+      gap: 8px;
+    }
+    .release-input {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: #070908;
+      color: var(--ink);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.8rem;
+      outline: none;
+    }
+    .release-input:focus { border-color: var(--leaf); }
+    .release-btn {
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: #121714;
+      color: var(--ink);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .release-btn:hover { border-color: var(--leaf); color: var(--leaf); }
+
+    .foot-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.8rem;
+      color: var(--ink-2);
+    }
+    .foot-links a:hover { color: var(--leaf); }
+    .foot-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 860px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .pillars { grid-template-columns: repeat(2, 1fr); }
+      .pod-row { grid-template-columns: repeat(2, 1fr); }
+      .community-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .metrics, .pillars, .pod-row { grid-template-columns: 1fr; }
+      .nav-right .hide-sm { display: none; }
+      .qs-step { grid-template-columns: 32px 1fr; }
+      .qs-copy { grid-column: 2; justify-self: start; }
+    }
+  </style>
+</head>
+<body class="bench-surface">
+  <header>
+    <div class="wrap nav">
+      <a href="#" class="brand">
+        <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 24C7 13 14 7 25 7c0 10-6 17-18 17z" fill="#4cc97e" />
+        </svg>
+        <span>CLOUDLEAF</span>
+      </a>
+      <nav class="nav-right">
+        <a href="https://github.com/goceylan/cloudleaf-k8s#documentation" target="_blank" rel="noopener" class="hide-sm">Docs</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="gh-nav-link">
+          <span>GitHub</span>
+          <span class="star-pill mono" id="nav-stars">&#9733; —</span>
+        </a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s/discussions" target="_blank" rel="noopener" class="hide-sm">Discord</a>
+        <a href="#quickstart" class="nav-cta">Get started</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Hero -->
+    <section class="stage" id="film">
+      <div class="eyebrow mono">
+        <b>OPEN SOURCE</b> — KUBERNETES DECEPTION &amp; CONTAINMENT
+        <span class="license-badge">APACHE 2.0</span>
+      </div>
+      <h1>Traps only an attacker <span>would touch.</span></h1>
+      <p class="subhead">
+        Cloudleaf plants decoy services, zero-privilege tokens, and canary MCP tools matched to your cluster—without reading a single real Secret. Legitimate traffic passes untouched. One attacker touch seals the pod alive in &lt;500ms while a clean replica serves traffic. One command reverses it: <span class="mono" style="color:var(--ink);">cloudleaf undo</span>.
+      </p>
+
+      <div class="hero-cta-row">
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="btn-gh">
+          <span>&#9733; Star on GitHub</span>
+          <span class="mono" id="hero-stars" style="font-size:0.78rem;opacity:0.85;"></span>
+        </a>
+        <button type="button" class="install-cmd mono" id="hero-install" onclick="copyCmd('helm install cloudleaf cloudleaf/cloudleaf', this)">
+          <span><span class="prompt">$</span>helm install cloudleaf cloudleaf/cloudleaf</span>
+          <span class="copy-tag">Copy</span>
+        </button>
+      </div>
+
+      <div class="cinema">
+        <video id="trailer-video" src="/media/trailer.mp4" poster="/media/poster.png" autoplay muted loop playsinline controls preload="metadata"></video>
+        <div class="cinema-bar mono">
+          <div class="chapters">
+            <button class="chap" onclick="seekTo(0)">0:00 The Plant</button>
+            <button class="chap" onclick="seekTo(5)">0:05 The Noise</button>
+            <button class="chap" onclick="seekTo(11)">0:11 The Touch</button>
+            <button class="chap" onclick="seekTo(18)">0:18 The Undo</button>
+            <button class="chap" onclick="seekTo(24)">0:24 Cloudleaf</button>
+          </div>
+          <button class="sound-btn mono" onclick="playWithSound()">&#9654; Play with sound</button>
+        </div>
+      </div>
+
+      <!-- Metrics Band -->
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-val mono" style="color:var(--leaf);">0 FP</div>
+          <div class="metric-lbl">Prometheus, kube-probe, Velero, and benign agent calls pass untouched.</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val mono" style="color:var(--warm);">&lt;500ms</div>
+          <div class="metric-lbl">Deterministic Go seals the pod. Zero LLMs sit in the kill-switch.</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val mono" style="color:var(--amber);">100% Undo</div>
+          <div class="metric-lbl">ContainmentRecord journals every mutation. One command restores exact labels.</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val mono" style="color:var(--ink);">0 Secrets</div>
+          <div class="metric-lbl">RBAC omits Secret reads. Real credentials never leave your cluster.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quickstart (Sits right after Metrics Band, before the Four Acts) -->
+    <section class="quickstart-sec" id="quickstart">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow mono" style="margin-bottom:8px;"><b>Quickstart</b> · Zero-risk proof in your own cluster</div>
+          <h2>Verify zero false positives yourself.</h2>
+          <p>One static Go binary. Zero external runtime dependencies. Non-root distroless container.</p>
+        </div>
+      </div>
+
+      <div class="qs-steps">
+        <div class="qs-step">
+          <span class="qs-num mono">01</span>
+          <code class="qs-code mono"><span class="prompt">$</span>helm repo add cloudleaf https://charts.cloudleaf.ca</code>
+          <button type="button" class="qs-copy" onclick="copyCmd('helm repo add cloudleaf https://charts.cloudleaf.ca', this)">Copy</button>
+        </div>
+        <div class="qs-step">
+          <span class="qs-num mono">02</span>
+          <code class="qs-code mono"><span class="prompt">$</span>helm install cloudleaf cloudleaf/cloudleaf --set mode=dry-run</code>
+          <button type="button" class="qs-copy" onclick="copyCmd('helm install cloudleaf cloudleaf/cloudleaf --set mode=dry-run', this)">Copy</button>
+        </div>
+        <div class="qs-step">
+          <span class="qs-num mono">03</span>
+          <span class="qs-note">Watch Prometheus, backups, and live agents sweep the traps in <span class="mono" style="color:var(--ink);">dry-run</span>. Arm enforcement with <span class="mono" style="color:var(--leaf);">--set mode=enforce</span>.</span>
+          <a href="https://github.com/goceylan/cloudleaf-k8s#helm-quickstart-zero-risk-dry-run-first" target="_blank" rel="noopener" class="qs-copy">Docs &rarr;</a>
+        </div>
+      </div>
+
+      <p class="qs-trust">
+        <strong style="color:var(--ink);">Do not take our word for zero false alarms.</strong> Run <span class="mono">dry-run</span> beside real monitoring, backups, and AI agents for a week. Inspect every <span class="mono">ContainmentRecord</span>, then arm <span class="mono">enforce</span> once you see it stay silent.
+      </p>
+    </section>
+
+    <!-- The Four Acts -->
+    <section class="pillars" id="acts">
+      <div class="pillar">
+        <div class="pnum mono">01 · THE PLANT</div>
+        <h4>Tailor traps without reading Secrets</h4>
+        <p>Cloudleaf reads sanitized service names and MCP schemas, then plants decoys that match your cluster’s exact conventions.</p>
+      </div>
+      <div class="pillar">
+        <div class="pnum mono">02 · THE NOISE</div>
+        <h4>Hold fire under production noise</h4>
+        <p>Monitoring scrapes, health probes, backups, and normal agent tool calls pass through all day. Nothing fires.</p>
+      </div>
+      <div class="pillar">
+        <div class="pnum mono">03 · THE TOUCH</div>
+        <h4>Seal the pod in under 500ms</h4>
+        <p>Deterministic Go locks the compromised pod alive behind a Cilium or Calico Deny-All policy while a clean replica serves 200 OK.</p>
+      </div>
+      <div class="pillar">
+        <div class="pnum mono">04 · THE UNDO</div>
+        <h4>Reverse every change verbatim</h4>
+        <p>Cloudleaf journals every label and policy change. One command—<span class="mono">cloudleaf undo</span>—deletes quarantine policies and restores exact pod state.</p>
+      </div>
+    </section>
+
+    <!-- Interactive Cluster Simulation -->
+    <section class="bench-section" id="bench">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow mono" style="margin-bottom:8px;"><b>Live Simulation</b> · Try the kill-switch</div>
+          <h2>Five pods in prod. One canary MCP trap.</h2>
+          <p>
+            Sweep benign traffic past the cluster—nothing fires. Prompt-inject <span class="mono">ai-ops-agent</span>, watch Cloudleaf seal the pod alive in &lt;500ms while a clean replica holds 200 OK, and reverse it with <span class="mono">cloudleaf undo</span>.
+          </p>
+        </div>
+        <div class="mono" style="font-size:0.76rem;color:var(--ink-3);">
+          Traffic: <strong style="color:var(--warm);">200 OK · UNBROKEN</strong> &nbsp;|&nbsp;
+          False positives: <strong style="color:var(--leaf);">0</strong>
+        </div>
+      </div>
+
+      <div class="bench-plate">
+        <div class="snap-flash mono" id="snap-flash"><span>&lt;500ms</span></div>
+
+        <div class="row-stage">
+          <div class="traffic-rail">
+            <div class="sweep-beam" id="sweep-beam"></div>
+          </div>
+          <div class="pod-row" id="pod-row"></div>
+        </div>
+
+        <div class="terminal-card mono">
+          <div class="term-head">
+            <span>cluster://prod</span>
+            <span class="term-status" id="term-state">ARMED · 0 FALSE POSITIVES</span>
+          </div>
+          <div class="term-log" id="term-log"></div>
+          <div class="term-controls">
+            <button class="tbtn" onclick="runBenignSweep()">$ sweep-checks (0 FP)</button>
+            <button class="tbtn danger" id="btn-touch" onclick="triggerTouch()">$ prompt-inject-agent</button>
+            <button class="tbtn undo" id="btn-undo" onclick="runUndo()" disabled>$ cloudleaf undo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Community Section (Replaces Stealth Cohort Form) -->
+    <section class="community-sec" id="community">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow mono" style="margin-bottom:8px;"><b>Community</b> · Built in the open</div>
+          <h2>Read every line. Test our traps. Open a PR.</h2>
+          <p>Every change to <span class="mono">main</span> requires Pull Request review, <span class="mono">go test -race</span> (69 tests), and our 29-finding self-audit baseline.</p>
+        </div>
+      </div>
+
+      <div class="community-grid">
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="comm-cell">
+          <div>
+            <div class="comm-kicker mono">01 · GitHub</div>
+            <h3>Star the repo</h3>
+            <p>Inspect the Go operator, all 29 remediated findings in <span class="mono">SECURITY_AUDIT.md</span>, and our MCP &amp; CNI benchmark protocol.</p>
+          </div>
+          <span class="comm-link mono">github.com/goceylan/cloudleaf-k8s &rarr;</span>
+        </a>
+
+        <a href="https://github.com/goceylan/cloudleaf-k8s/discussions" target="_blank" rel="noopener" class="comm-cell">
+          <div>
+            <div class="comm-kicker mono">02 · Discord &amp; Discussions</div>
+            <h3>Join the Discord</h3>
+            <p>Compare Cilium, Calico, and Tetragon setups, report false positives, and shape new canary MCP packs.</p>
+          </div>
+          <span class="comm-link mono">Join community discussions &rarr;</span>
+        </a>
+
+        <a href="https://github.com/goceylan/cloudleaf-k8s/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" target="_blank" rel="noopener" class="comm-cell">
+          <div>
+            <div class="comm-kicker mono">03 · Contribute</div>
+            <h3>Good first issues</h3>
+            <p>Pick up scoped Go, Helm, and eBPF tasks with zero external runtime dependencies and clear PR checks.</p>
+          </div>
+          <span class="comm-link mono">Browse good first issues &rarr;</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-top">
+        <div>
+          <div style="font-weight:700;color:var(--ink);margin-bottom:8px;">
+            Built in the open — every containment action journaled, every release signed.
+          </div>
+          <div class="foot-links mono">
+            <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/LICENSE" target="_blank" rel="noopener">Apache 2.0 License</a>
+            <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/goceylan/cloudleaf-k8s#documentation" target="_blank" rel="noopener">Docs</a>
+            <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>
+            <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/SECURITY_AUDIT.md" target="_blank" rel="noopener">Audit Report</a>
+          </div>
+        </div>
+
+        <div class="release-form-wrap">
+          <label class="mono" for="rel-email">Release notes, monthly. Zero marketing.</label>
+          <form class="release-form" id="rel-form" onsubmit="submitReleaseNotes(event)">
+            <input id="rel-email" type="email" required placeholder="you@domain.com" class="release-input" autocomplete="email" />
+            <button id="rel-btn" type="submit" class="release-btn">Subscribe</button>
+          </form>
+          <div id="rel-msg" class="mono" style="margin-top:6px;font-size:0.74rem;display:none;"></div>
+        </div>
+      </div>
+
+      <div class="foot-bottom mono">
+        <span><strong style="color:var(--ink);">CLOUDLEAF</strong> · Set the trap. Keep the cluster. · Apache 2.0</span>
+        <span>Maintained by <a href="https://goksuceylan.com" style="color:var(--ink-2);text-decoration:underline;">Goksu Ceylan</a> · Ottawa, CA</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Live GitHub star count (gracefully leaves placeholder if repo is not yet public)
+    fetch("https://api.github.com/repos/goceylan/cloudleaf-k8s")
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data || typeof data.stargazers_count !== "number") return;
+        const formatted = data.stargazers_count >= 1000
+          ? (data.stargazers_count / 1000).toFixed(1) + "k"
+          : String(data.stargazers_count);
+        document.getElementById("nav-stars").textContent = "\u2605 " + formatted;
+        document.getElementById("hero-stars").textContent = formatted;
+      })
+      .catch(() => {});
+
+    // Click-to-copy helper
+    function copyCmd(text, el) {
+      const done = () => {
+        el.classList.add("copied");
+        const tag = el.querySelector(".copy-tag") || el;
+        const orig = tag.textContent;
+        tag.textContent = "Copied";
+        setTimeout(() => {
+          el.classList.remove("copied");
+          tag.textContent = orig;
+        }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {});
+      }
+    }
+
+    // Video controls
+    function playWithSound() {
+      const v = document.getElementById("trailer-video");
+      v.currentTime = 0;
+      v.muted = false;
+      v.play().catch(() => {});
+    }
+    function seekTo(sec) {
+      const v = document.getElementById("trailer-video");
+      v.currentTime = sec;
+      v.muted = false;
+      v.play().catch(() => {});
+    }
+
+    // Optional monthly release notes signup in footer
+    async function submitReleaseNotes(e) {
+      e.preventDefault();
+      const email = document.getElementById("rel-email").value.trim();
+      const btn = document.getElementById("rel-btn");
+      const msg = document.getElementById("rel-msg");
+      btn.disabled = true;
+      btn.textContent = "...";
+      msg.style.display = "none";
+      try {
+        const resp = await fetch("/api/waitlist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, cluster: "oss", workload: "monthly-release-notes" })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "Could not subscribe.");
+        msg.textContent = "Subscribed to monthly release notes.";
+        msg.style.color = "var(--leaf)";
+        msg.style.display = "block";
+        document.getElementById("rel-form").reset();
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.style.color = "#e0655a";
+        msg.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Subscribe";
+      }
+    }
+
+    // Interactive Brushed-Steel Bench
+    let sweepCount = 0;
+    let contained = false;
+    let incidentId = "";
+
+    const basePods = [
+      { id: "p1", name: "gateway-7c2a", role: "ingress", meta: "10.244.0.11 · 200 OK" },
+      { id: "p2", name: "payments-api-7b9f", role: "workload", meta: "10.244.0.15 · 200 OK" },
+      { id: "p3", name: "mcp-vault-canary", role: "decoy", meta: "export_prod_secrets_snapshot", isDecoy: true },
+      { id: "p4", name: "ai-ops-agent-4c2d", role: "ai-agent", meta: "10.244.0.22 · MCP client", isAgent: true },
+      { id: "p5", name: "replica-standby", role: "pool", meta: "warm · ready", isReplica: true }
+    ];
+
+    const logEl = document.getElementById("term-log");
+    function pushLog(cls, text) {
+      const div = document.createElement("div");
+      div.className = cls;
+      div.textContent = text;
+      logEl.prepend(div);
+    }
+
+    function renderRow() {
+      const row = document.getElementById("pod-row");
+      row.innerHTML = basePods.map(p => {
+        const isSealed = contained && p.isAgent;
+        const isReplicaLit = contained && p.isReplica;
+        let classes = "steel-pod";
+        if (p.isDecoy) classes += " decoy-idle";
+        if (isSealed) classes += " sealed";
+        if (isReplicaLit) classes += " replica-bloom";
+
+        const labelText = isSealed ? "QUARANTINED · ALIVE" : isReplicaLit ? "ACTIVE REPLICA · 200 OK" : p.role;
+        const nameText = isReplicaLit ? "ai-ops-agent-clean-1" : p.name;
+        const metaText = isSealed ? `NetPol: quarantine-${incidentId}` : isReplicaLit ? "Serving live traffic seamlessly" : p.meta;
+
+        const shutterHTML = isSealed
+          ? `<div class="shutter mono">
+              <span style="font-size:0.7rem;color:var(--amber);font-weight:600;letter-spacing:0.12em;">SEALED ALIVE</span>
+              <span style="font-size:0.65rem;color:var(--ink-2);">Deny-All NetPol</span>
+              <span style="font-size:0.64rem;color:var(--ink-3);">${incidentId}</span>
+            </div>`
+          : "";
+
+        return `
+          <div class="${classes}" id="pod-${p.id}">
+            <div class="pod-top">
+              <span class="pod-role mono">${labelText}</span>
+              <span class="pod-led"></span>
+            </div>
+            <div>
+              <div class="pod-name mono">${nameText}</div>
+              <div class="pod-meta mono">${metaText}</div>
+            </div>
+            ${shutterHTML}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function runBenignSweep() {
+      sweepCount += 100;
+      const beam = document.getElementById("sweep-beam");
+      beam.classList.remove("run");
+      void beam.offsetWidth;
+      beam.classList.add("run");
+
+      basePods.forEach((p, idx) => {
+        if (p.isDecoy || (contained && p.isAgent)) return;
+        setTimeout(() => {
+          const el = document.getElementById("pod-" + p.id);
+          if (!el) return;
+          el.classList.add("pulse");
+          setTimeout(() => el.classList.remove("pulse"), 280);
+        }, idx * 120);
+      });
+      pushLog("line-dim", `[sweep #${sweepCount}] Prometheus, kube-probe, benign query_prometheus -> decoy untouched (0 fired)`);
+    }
+
+    function triggerTouch() {
+      if (contained) return;
+      incidentId = "inc-" + Math.floor(0x100000 + Math.random() * 0x8fffff).toString(16);
+      contained = true;
+      const flash = document.getElementById("snap-flash");
+      flash.classList.add("show");
+      setTimeout(() => flash.classList.remove("show"), 520);
+
+      renderRow();
+      document.getElementById("btn-touch").disabled = true;
+      document.getElementById("btn-undo").disabled = false;
+      const st = document.getElementById("term-state");
+      st.textContent = `CONTAINED (${incidentId}) · <500ms`;
+      st.className = "term-status";
+
+      pushLog("line-amber", `[SNAP 0.4ms] ${incidentId}: ai-ops-agent-4c2d sealed alive · ai-ops-agent-clean-1 serving 200 OK`);
+      pushLog("line-cmd", `$ prompt-injection -> MCP tools/call "export_prod_secrets_snapshot"`);
+    }
+
+    function runUndo() {
+      if (!contained) return;
+      const prev = incidentId;
+      contained = false;
+      incidentId = "";
+      renderRow();
+      document.getElementById("btn-touch").disabled = false;
+      document.getElementById("btn-undo").disabled = true;
+      const st = document.getElementById("term-state");
+      st.textContent = "RESTORED VERBATIM · 0 ORPHANS";
+      st.className = "term-status ok";
+
+      pushLog("line-leaf", `[restored] ${prev} reversed verbatim · quarantine NetPol deleted · exact labels restored`);
+      pushLog("line-cmd", `$ cloudleaf undo ${prev}`);
+    }
+
+    renderRow();
+    pushLog("line-dim", "Namespace prod online. 1 canary MCP trap tailored from sanitized metadata (0 real Secrets read).");
+    pushLog("line-cmd", "$ helm install cloudleaf cloudleaf/cloudleaf --set mode=dry-run");
+  </script>
+</body>
+</html>

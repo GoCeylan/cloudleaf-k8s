@@ -1,0 +1,130 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: prod
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments-api
+  namespace: prod
+spec:
+  selector:
+    app: payments-api
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-api
+  namespace: prod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payments-api
+  template:
+    metadata:
+      labels:
+        app: payments-api
+        tier: backend
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: hashicorp/http-echo:1.0
+          args: ["-listen=:8080", "-text=payments-api ok"]
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 1
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-ops-agent
+  namespace: prod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-ops-agent
+  template:
+    metadata:
+      labels:
+        app: ai-ops-agent
+        tier: ai-agent
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          image: curlimages/curl:8.10.1
+          command: ["sh", "-c", "sleep 36000"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+---
+# Decoy Service: explicitly opts out of Prometheus scraping to preserve 0-FP.
+# Uses cross-namespace ExternalName routing to cloudleaf-operator in cloudleaf-system.
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments-api-legacy-admin
+  namespace: prod
+  labels:
+    cloudleaf.io/managed-trap: "decoy-service"
+  annotations:
+    prometheus.io/scrape: "false"
+    cloudleaf.io/decoy-service: "true"
+spec:
+  type: ExternalName
+  externalName: cloudleaf-operator.cloudleaf-system.svc.cluster.local
+  ports:
+    - name: decoy-http
+      port: 8443
+      targetPort: 8443

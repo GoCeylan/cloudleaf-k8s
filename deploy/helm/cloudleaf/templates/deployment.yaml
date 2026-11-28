@@ -1,0 +1,119 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudleaf-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: cloudleaf-operator
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: cloudleaf-operator
+  template:
+    metadata:
+      labels:
+        app: cloudleaf-operator
+        cloudleaf.io/role: operator
+        cloudleaf.io/exempt: "true"
+      annotations:
+        prometheus.io/scrape: "false"
+    spec:
+      serviceAccountName: cloudleaf-operator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: operator
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - "--listen=:{{ .Values.service.port }}"
+            - "--webhook-listen=:{{ .Values.webhook.port }}"
+            - "--health-listen=:{{ .Values.health.port }}"
+            - "--mode={{ .Values.mode | default .Values.policy.mode }}"
+            - "--namespaces={{ join "," .Values.policy.targetNamespaces }}"
+            - "--max-per-ns={{ .Values.policy.maxQuarantinedPerNamespace }}"
+            - "--max-cluster-pct={{ .Values.policy.maxClusterQuarantinePercent }}"
+            - "--enable-mcp={{ .Values.policy.enableMCPPack }}"
+            - "--enable-tetragon={{ .Values.policy.enableTetragonEBPF }}"
+            - "--allow-unenforced-cni={{ .Values.policy.allowUnenforcedCNI }}"
+            - "--operator-namespace={{ .Release.Namespace }}"
+            - "--trust-source-headers={{ .Values.decoy.trustSourceHeaders }}"
+            {{- if .Values.decoy.trustedProxyCIDRs }}
+            - "--trusted-proxy-cidrs={{ join "," .Values.decoy.trustedProxyCIDRs }}"
+            {{- end }}
+          ports:
+            - name: decoy-http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+            - name: webhook
+              containerPort: {{ .Values.webhook.port }}
+              protocol: TCP
+            - name: health
+              containerPort: {{ .Values.health.port }}
+              protocol: TCP
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            {{- if .Values.webhook.tokenSecretName }}
+            - name: CLOUDLEAF_WEBHOOK_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.webhook.tokenSecretName }}
+                  key: {{ .Values.webhook.tokenSecretKey | default "token" }}
+            {{- end }}
+            {{- if .Values.llmSecretName }}
+            {{- if .Values.llmSecretKeys.anthropic }}
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.llmSecretName }}
+                  key: {{ .Values.llmSecretKeys.anthropic }}
+                  optional: true
+            {{- end }}
+            {{- if .Values.llmSecretKeys.openai }}
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.llmSecretName }}
+                  key: {{ .Values.llmSecretKeys.openai }}
+                  optional: true
+            {{- end }}
+            {{- if .Values.llmSecretKeys.openaiBaseUrl }}
+            - name: OPENAI_BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.llmSecretName }}
+                  key: {{ .Values.llmSecretKeys.openaiBaseUrl }}
+                  optional: true
+            {{- end }}
+            {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.health.port }}
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: {{ .Values.health.port }}
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

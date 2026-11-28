@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Race-Detector Unit & Integration Tests
+        run: go test -race -coverprofile=coverage.out ./...
+
+      - name: Vulnerability Scan (govulncheck)
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          "$(go env GOPATH)/bin/govulncheck" ./...
+
+      - name: Build Static Linux Binaries
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/cloudleaf ./cmd/cloudleaf
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/demo-agent ./cmd/demo-agent
+
+      - name: Smoke Test End-to-End Demo, Plan & Dry-Run Apply
+        run: |
+          ./bin/cloudleaf demo
+          ./bin/cloudleaf plan --sample > /dev/null
+          ./bin/cloudleaf apply --sample --dry-run
+
+  container-and-helm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build Hardened Distroless Images
+        run: |
+          docker build --target operator -t cloudleaf-operator:ci .
+          docker build --target demo-agent -t cloudleaf-demo-agent:ci .
+
+      - name: Verify Distroless Non-Root Images
+        run: |
+          test "$(docker inspect --format='{{.Config.User}}' cloudleaf-operator:ci)" = "65532:65532"
+          test "$(docker inspect --format='{{.Config.User}}' cloudleaf-demo-agent:ci)" = "65532:65532"
+          docker run --rm --entrypoint /cloudleaf cloudleaf-operator:ci demo > /dev/null
+          docker run --rm --entrypoint /cloudleaf cloudleaf-operator:ci apply --sample --dry-run > /dev/null
+
+      - name: Validate Static YAML & CRD Structure
+        run: |
+          ruby -ryaml -e '
+          %w[
+            .github/workflows/ci.yml
+            deploy/crds/cloudleaf-crds.yaml
+            deploy/manifests/demo-cluster.yaml
+            deploy/tetragon/honeytoken-policy.yaml
+            deploy/helm/cloudleaf/Chart.yaml
+            deploy/helm/cloudleaf/values.yaml
+          ].each do |f|
+            docs = YAML.load_stream(File.read(f)).compact
+            abort("empty YAML: #{f}") if docs.empty?
+            puts "#{f}: OK (#{docs.size} docs)"
+          end
+          crds = YAML.load_stream(File.read("deploy/crds/cloudleaf-crds.yaml")).compact
+          crds.each do |crd|
+            abort("not a CRD: #{crd.dig("metadata", "name")}") unless crd["kind"] == "CustomResourceDefinition"
+            crd.dig("spec", "versions").each do |v|
+              abort("missing openAPIV3Schema on #{crd.dig("metadata", "name")} #{v["name"]}") unless v.dig("schema", "openAPIV3Schema")
+            end
+          end
+          '
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+
+      - name: Install kubeconform
+        run: |
+          KUBECONFORM_VERSION=v0.6.7
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar -xz -C /usr/local/bin kubeconform
+
+      - name: Lint, Template Matrix, & Schema-Validate Manifests
+        run: |
+          kubeconform -strict -ignore-missing-schemas -summary \
+            deploy/crds/cloudleaf-crds.yaml \
+            deploy/manifests/demo-cluster.yaml \
+            deploy/tetragon/honeytoken-policy.yaml
+
+          helm lint --strict deploy/helm/cloudleaf
+
+          helm template cloudleaf deploy/helm/cloudleaf --namespace cloudleaf-system \
+            | ruby -ryaml -e 'YAML.load_stream($stdin.read)'
+
+          helm template cloudleaf deploy/helm/cloudleaf --namespace cloudleaf-system \
+            | kubeconform -strict -ignore-missing-schemas -summary
+
+          helm template cloudleaf deploy/helm/cloudleaf --namespace cloudleaf-system \
+            --set policy.mode=enforce \
+            --set 'policy.targetNamespaces={cloudleaf-system,prod,staging}' \
+            --set policy.enableTetragonEBPF=false \
+            --set policy.allowUnenforcedCNI=true \
+            --set pdb.enabled=true \
+            --set pdb.minAvailable=1 \
+            --set networkPolicy.enabled=true \
+            --set decoy.trustSourceHeaders=true \
+            --set 'decoy.trustedProxyCIDRs={10.0.0.0/8}' \
+            --set webhook.tokenSecretName=cloudleaf-webhook-token \
+            --set webhook.tokenSecretKey=token \
+            --set llmSecretName=cloudleaf-llm-creds \
+            --set llmSecretKeys.anthropic=ANTHROPIC_API_KEY \
+            --set llmSecretKeys.openai=OPENAI_API_KEY \
+            --set llmSecretKeys.openaiBaseUrl=OPENAI_BASE_URL \
+            | ruby -ryaml -e 'YAML.load_stream($stdin.read)'
+
+          helm template cloudleaf deploy/helm/cloudleaf --namespace cloudleaf-system \
+            --set policy.mode=enforce \
+            --set 'policy.targetNamespaces={cloudleaf-system,prod,staging}' \
+            --set policy.enableTetragonEBPF=false \
+            --set policy.allowUnenforcedCNI=true \
+            --set pdb.enabled=true \
+            --set pdb.minAvailable=1 \
+            --set networkPolicy.enabled=true \
+            --set decoy.trustSourceHeaders=true \
+            --set 'decoy.trustedProxyCIDRs={10.0.0.0/8}' \
+            --set webhook.tokenSecretName=cloudleaf-webhook-token \
+            --set webhook.tokenSecretKey=token \
+            --set llmSecretName=cloudleaf-llm-creds \
+            --set llmSecretKeys.anthropic=ANTHROPIC_API_KEY \
+            --set llmSecretKeys.openai=OPENAI_API_KEY \
+            --set llmSecretKeys.openaiBaseUrl=OPENAI_BASE_URL \
+            | kubeconform -strict -ignore-missing-schemas -summary
