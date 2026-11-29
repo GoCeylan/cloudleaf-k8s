@@ -118,3 +118,35 @@ func TestReproducibleBenchmarkSuite(t *testing.T) {
 		t.Fatalf("expected Mode B (F1=%.4f) to beat Mode A (F1=%.4f)", report.FullZeroDecryptBPF.F1, report.CadenceOnly.F1)
 	}
 }
+
+func TestCustomLLMEndpointAndAssessAll(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.ExtraLLMEndpoints = []string{"llm-gw.internal.corp"}
+	d := New(cfg)
+	if !d.IsKnownLLMEndpoint("LLM-GW.INTERNAL.CORP") {
+		t.Fatal("expected custom ExtraLLMEndpoints match")
+	}
+	if d.IsKnownLLMEndpoint("billing.internal.corp") {
+		t.Fatal("unexpected match for non-LLM internal host")
+	}
+
+	base := time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC)
+	for i := 0; i < 4; i++ {
+		tLLM := base.Add(time.Duration(i*4) * time.Second)
+		d.Record(TelemetryEvent{Timestamp: tLLM, Namespace: "prod", PodName: "bot-b", Kind: EventLLMResponse, LLMEndpoint: "llm-gw.internal.corp"})
+		d.Record(TelemetryEvent{Timestamp: tLLM.Add(100 * time.Millisecond), Namespace: "prod", PodName: "bot-b", Kind: EventAction})
+		d.Record(TelemetryEvent{Timestamp: tLLM.Add(240 * time.Millisecond), Namespace: "prod", PodName: "bot-b", Kind: EventAction})
+	}
+	for i := 0; i < 8; i++ {
+		d.Record(TelemetryEvent{Timestamp: base.Add(time.Duration(i*2) * time.Second), Namespace: "prod", PodName: "cron-a", Kind: EventAction})
+	}
+
+	all := d.AssessAll()
+	if len(all) != 2 || all[0].PodName != "bot-b" || all[1].PodName != "cron-a" {
+		t.Fatalf("expected deterministic sorted AssessAll [bot-b, cron-a], got %+v", all)
+	}
+	disc := d.DiscoveredAgents()
+	if len(disc) != 1 || disc[0].PodName != "bot-b" || disc[0].RecommendQuarantine {
+		t.Fatalf("expected only bot-b discovered with RecommendQuarantine=false, got %+v", disc)
+	}
+}

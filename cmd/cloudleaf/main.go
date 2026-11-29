@@ -289,6 +289,8 @@ type operatorConfig struct {
 	MaxClusterPct      int
 	EnableMCP          bool
 	EnableTetragon     bool
+	EnableAgentDetect  bool
+	ExtraLLMEndpoints  []string
 	WebhookToken       string
 	TrustSourceHeaders bool
 	TrustedProxyCIDRs  []string
@@ -308,6 +310,8 @@ func parseOperatorConfig(args []string) (operatorConfig, error) {
 	maxClusterPct := fs.Int("max-cluster-pct", 10, "maximum percentage of cluster pods quarantined simultaneously (0-100)")
 	enableMCP := fs.Bool("enable-mcp", true, "enable MCP canary tool trap pack")
 	enableTetragon := fs.Bool("enable-tetragon", true, "enable Tetragon eBPF file honeytoken pack")
+	enableAgentDetect := fs.Bool("enable-agent-detect", true, "enable passive Stage 1 shadow AI agent discovery on Tetragon/MCP metadata (never directly quarantines)")
+	llmEndpoints := fs.String("llm-endpoints", "", "optional comma-separated internal LLM gateway hostnames (e.g. vllm.ai.svc,ollama-proxy)")
 	webhookToken := fs.String("webhook-token", os.Getenv("CLOUDLEAF_WEBHOOK_TOKEN"), "Bearer token required on webhook endpoints")
 	trustSourceHeaders := fs.Bool("trust-source-headers", false, "trust X-Cloudleaf-Source-IP/Pod/NS headers (only enable behind trusted proxies or demos)")
 	trustedProxyCIDRs := fs.String("trusted-proxy-cidrs", "", "comma-separated CIDRs/IPs allowed to supply X-Cloudleaf-Source-* headers")
@@ -354,6 +358,8 @@ func parseOperatorConfig(args []string) (operatorConfig, error) {
 		MaxClusterPct:      *maxClusterPct,
 		EnableMCP:          *enableMCP,
 		EnableTetragon:     *enableTetragon,
+		EnableAgentDetect:  *enableAgentDetect,
+		ExtraLLMEndpoints:  splitCSV(*llmEndpoints),
 		WebhookToken:       *webhookToken,
 		TrustSourceHeaders: *trustSourceHeaders,
 		TrustedProxyCIDRs:  splitCSV(*trustedProxyCIDRs),
@@ -470,10 +476,24 @@ func runOperator(args []string) error {
 		}
 	}
 
+	var agentDet *agentdetect.Detector
+	var onAgentDiscovered func(agentdetect.Assessment)
+	if cfg.EnableAgentDetect {
+		detCfg := agentdetect.DefaultConfig()
+		detCfg.ExtraLLMEndpoints = cfg.ExtraLLMEndpoints
+		agentDet = agentdetect.New(detCfg)
+		onAgentDiscovered = func(a agentdetect.Assessment) {
+			fmt.Printf("cloudleaf shadow-agent advisory (Stage 1 passive, RecommendQuarantine=%v): pod=%s/%s score=%.3f reasons=%v\n",
+				a.RecommendQuarantine, a.Namespace, a.PodName, a.AgentScore, a.Reasons)
+		}
+	}
+
 	decoySrv, err := decoy.NewServerWithOptions(ts, engine.HandleTrigger, decoy.Options{
 		TrustSourceHeaders: cfg.TrustSourceHeaders,
 		TrustedProxyCIDRs:  cfg.TrustedProxyCIDRs,
 		WebhookToken:       cfg.WebhookToken,
+		AgentDetector:      agentDet,
+		OnAgentDiscovered:  onAgentDiscovered,
 	})
 	if err != nil {
 		return fmt.Errorf("configure decoy server: %w", err)

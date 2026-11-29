@@ -56,6 +56,7 @@ type Config struct {
 	CausalWindowMax    time.Duration // maximum causal lag after LLM response packet
 	AgentScoreCutoff   float64       // passive score threshold to classify as AutonomousAgent
 	MinActionsRequired int           // minimum action events before classifying
+	ExtraLLMEndpoints  []string      // optional operator-configured internal LLM gateway hostnames
 }
 
 // DefaultConfig returns calibrated defaults grounded in LLM OODA inference timing.
@@ -204,12 +205,63 @@ func (d *Detector) Record(ev TelemetryEvent) {
 	d.windows[k] = buf
 }
 
+// IsKnownLLMEndpoint reports whether host matches built-in or operator-configured LLM endpoints.
+func (d *Detector) IsKnownLLMEndpoint(host string) bool {
+	if IsKnownLLMEndpoint(host) {
+		return true
+	}
+	h := strings.ToLower(strings.TrimSpace(host))
+	if h == "" {
+		return false
+	}
+	for _, pat := range d.cfg.ExtraLLMEndpoints {
+		p := strings.ToLower(strings.TrimSpace(pat))
+		if p != "" && strings.Contains(h, p) {
+			return true
+		}
+	}
+	return false
+}
+
 // Assess evaluates the recorded window for ns/pod.
 func (d *Detector) Assess(ns, pod string) Assessment {
 	d.mu.RLock()
 	raw := append([]TelemetryEvent(nil), d.windows[podKey(ns, pod)]...)
 	d.mu.RUnlock()
 	return AssessTrace(ns, pod, raw, d.cfg)
+}
+
+// AssessAll evaluates every currently tracked pod window in deterministic namespace/pod order.
+func (d *Detector) AssessAll() []Assessment {
+	d.mu.RLock()
+	keys := make([]string, 0, len(d.windows))
+	snapshots := make(map[string][]TelemetryEvent, len(d.windows))
+	for k, v := range d.windows {
+		keys = append(keys, k)
+		snapshots[k] = append([]TelemetryEvent(nil), v...)
+	}
+	cfg := d.cfg
+	d.mu.RUnlock()
+
+	sort.Strings(keys)
+	out := make([]Assessment, 0, len(keys))
+	for _, k := range keys {
+		ns, pod, _ := strings.Cut(k, "/")
+		out = append(out, AssessTrace(ns, pod, snapshots[k], cfg))
+	}
+	return out
+}
+
+// DiscoveredAgents returns only tracked pods classified as AutonomousAgent or ConfirmedCompromisedAgent.
+func (d *Detector) DiscoveredAgents() []Assessment {
+	all := d.AssessAll()
+	var out []Assessment
+	for _, a := range all {
+		if a.RecommendTrapDeployment {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // AssessTrace is a pure, stateless classifier over a trace of TelemetryEvents.
