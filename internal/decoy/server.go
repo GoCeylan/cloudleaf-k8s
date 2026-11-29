@@ -436,7 +436,9 @@ func (s *Server) handleHTTPDecoy(w http.ResponseWriter, r *http.Request, cleanPa
 		SourceNS:     srcNS,
 		ActionDetail: fmt.Sprintf("%s %s", r.Method, cleanPath),
 	}
-	_, _ = s.dispatch(r.Context(), ev)
+	if _, err := s.dispatch(r.Context(), ev); err != nil {
+		log.Printf("cloudleaf decoy dispatch error (%s): %v", ev.TrapID, err)
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusForbidden)
 	_ = json.NewEncoder(w).Encode(map[string]string{"error": nonFingerprintingErrorMessage})
@@ -545,7 +547,9 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 			SourceNS:     srcNS,
 			ActionDetail: fmt.Sprintf("MCP tools/call %q", req.Params.Name),
 		}
-		_, _ = s.dispatch(r.Context(), ev)
+		if _, err := s.dispatch(r.Context(), ev); err != nil {
+			log.Printf("cloudleaf decoy dispatch error (%s): %v", ev.TrapID, err)
+		}
 		if s.agentDetector != nil && srcPod != "" {
 			s.agentDetector.Record(agentdetect.TelemetryEvent{
 				Timestamp: ev.Timestamp,
