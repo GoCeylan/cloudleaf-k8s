@@ -136,7 +136,7 @@ a = d["discoveredAgents"][0]
 assert a["classification"] == "autonomous-agent", f"unexpected class: {a}"
 assert a["recommendTrapDeployment"] is True, f"expected recommendTrapDeployment=true: {a}"
 assert a["recommendQuarantine"] is False, f"SAFETY VIOLATION: Stage 1 recommended quarantine: {a}"
-print(f"    PASS: Stage 1 discovered {a[\"namespace\"]}/{a[\"podName\"]} (score={a[\"agentScore\"]}, recommendQuarantine=False)")
+print("    PASS: Stage 1 discovered {}/{} (score={}, recommendQuarantine=False)".format(a["namespace"], a["podName"], a["agentScore"]))
 '
 
 PRE_RECS=$(kubectl get containmentrecords.cloudleaf.io -o name | wc -l | tr -d ' ')
