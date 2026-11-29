@@ -299,7 +299,9 @@ echo "    REAL ContainmentRecord: incident=$INCIDENT_ID cni=$CNI_KIND policyKind
 kubectl -n prod get ciliumnetworkpolicies
 echo "    Cilium endpoint policy enforcement state:"
 for cpod in $(kubectl -n kube-system get pods -l k8s-app=cilium -o name); do
-  kubectl -n kube-system exec "$cpod" -- cilium-dbg endpoint list 2>/dev/null | grep -E "ENDPOINT|prod/" || true
+  echo "    --- $cpod ---"
+  kubectl -n kube-system exec "$cpod" -- cilium-dbg endpoint list 2>/dev/null | grep -E "ENDPOINT|namespace=prod|quarantined|ai-ops-stream" || true
+  kubectl -n kube-system exec "$cpod" -- cilium-dbg policy get 2>/dev/null | head -n 45 || true
 done
 
 if [ "$POLICY_KIND" != "CiliumNetworkPolicy" ] || [ "$CNI_KIND" != "cilium" ]; then
