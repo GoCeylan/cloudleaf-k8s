@@ -297,6 +297,10 @@ CNI_KIND=$(kubectl -n prod get containmentrecords.cloudleaf.io -o jsonpath='{.it
 
 echo "    REAL ContainmentRecord: incident=$INCIDENT_ID cni=$CNI_KIND policyKind=$POLICY_KIND apiContainment=${CONTAIN_MS}ms"
 kubectl -n prod get ciliumnetworkpolicies
+echo "    Cilium endpoint policy enforcement state:"
+for cpod in $(kubectl -n kube-system get pods -l k8s-app=cilium -o name); do
+  kubectl -n kube-system exec "$cpod" -- cilium-dbg endpoint list 2>/dev/null | grep -E "ENDPOINT|prod/" || true
+done
 
 if [ "$POLICY_KIND" != "CiliumNetworkPolicy" ] || [ "$CNI_KIND" != "cilium" ]; then
   echo "FAIL: expected CiliumNetworkPolicy / cilium, got $POLICY_KIND / $CNI_KIND" >&2
