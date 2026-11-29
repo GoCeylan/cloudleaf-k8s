@@ -722,7 +722,7 @@
       </div>
       <h1>Traps only an attacker <span>would touch.</span></h1>
       <p class="subhead">
-        Cloudleaf plants decoy services, zero-privilege tokens, and canary MCP tools matched to your cluster—without reading a single real Secret. Legitimate traffic passes untouched. One attacker touch seals the pod alive in &lt;500ms while a clean replica serves traffic. One command reverses it: <span class="mono" style="color:var(--ink);">cloudleaf undo</span>.
+        Cloudleaf plants decoy services, zero-privilege tokens, and canary MCP tools matched to your cluster—without reading a single real Secret. Legitimate traffic passes untouched. One attacker touch detaches the pod from Services and seals it alive in &lt;500ms while Kubernetes keeps serving 200 OK. One command reverses it: <span class="mono" style="color:var(--ink);">cloudleaf undo</span>.
       </p>
 
       <div class="hero-cta-row">
@@ -819,7 +819,7 @@
       <div class="pillar">
         <div class="pnum mono">03 · THE TOUCH</div>
         <h4>Seal the pod in under 500ms</h4>
-        <p>Deterministic Go locks the compromised pod alive behind a Cilium or Calico Deny-All policy while a clean replica serves 200 OK.</p>
+        <p>Deterministic Go detaches the pod from Services and seals it alive behind a Cilium or Calico Deny-All policy—Kubernetes's ReplicaSet holds 200 OK.</p>
       </div>
       <div class="pillar">
         <div class="pnum mono">04 · THE UNDO</div>
@@ -835,7 +835,7 @@
           <div class="eyebrow mono" style="margin-bottom:8px;"><b>Live Simulation</b> · Try the kill-switch</div>
           <h2>Five pods in prod. One canary MCP trap.</h2>
           <p>
-            Sweep benign traffic past the cluster—nothing fires. Prompt-inject <span class="mono">ai-ops-agent</span>, watch Cloudleaf seal the pod alive in &lt;500ms while a clean replica holds 200 OK, and reverse it with <span class="mono">cloudleaf undo</span>.
+            Sweep benign traffic past the cluster—nothing fires. Prompt-inject <span class="mono">ai-ops-agent</span>: Cloudleaf detaches its Service labels and seals it alive in &lt;500ms (zero pod-create RBAC) while its sibling pod holds 200 OK, then reverse it with <span class="mono">cloudleaf undo</span>.
           </p>
         </div>
         <div class="mono" style="font-size:0.76rem;color:var(--ink-3);">
@@ -1065,7 +1065,7 @@
       { id: "p2", name: "payments-api-7b9f", role: "workload", meta: "10.244.0.15 · 200 OK" },
       { id: "p3", name: "mcp-vault-canary", role: "decoy", meta: "export_prod_secrets_snapshot", isDecoy: true },
       { id: "p4", name: "ai-ops-agent-4c2d", role: "ai-agent", meta: "10.244.0.22 · MCP client", isAgent: true },
-      { id: "p5", name: "replica-standby", role: "pool", meta: "warm · ready", isReplica: true }
+      { id: "p5", name: "ai-ops-agent-9f1b", role: "ai-agent (peer)", meta: "10.244.0.23 · 200 OK", isReplica: true }
     ];
 
     const logEl = document.getElementById("term-log");
@@ -1086,9 +1086,9 @@
         if (isSealed) classes += " sealed";
         if (isReplicaLit) classes += " replica-bloom";
 
-        const labelText = isSealed ? "QUARANTINED · ALIVE" : isReplicaLit ? "ACTIVE REPLICA · 200 OK" : p.role;
-        const nameText = isReplicaLit ? "ai-ops-agent-clean-1" : p.name;
-        const metaText = isSealed ? `NetPol: quarantine-${incidentId}` : isReplicaLit ? "Serving live traffic seamlessly" : p.meta;
+        const labelText = isSealed ? "QUARANTINED · ALIVE" : isReplicaLit ? "SIBLING POD · 200 OK" : p.role;
+        const nameText = p.name;
+        const metaText = isSealed ? `NetPol: quarantine-${incidentId}` : isReplicaLit ? "Serving traffic · K8s ReplicaSet heals" : p.meta;
 
         const shutterHTML = isSealed
           ? `<div class="shutter mono">
@@ -1148,7 +1148,7 @@
       st.textContent = `CONTAINED (${incidentId}) · <500ms`;
       st.className = "term-status";
 
-      pushLog("line-amber", `[SNAP 0.4ms] ${incidentId}: ai-ops-agent-4c2d sealed alive · ai-ops-agent-clean-1 serving 200 OK`);
+      pushLog("line-amber", `[SNAP 0.4ms] ${incidentId}: ai-ops-agent-4c2d labels detached & sealed alive · sibling pod serving 200 OK (K8s ReplicaSet heals)`);
       pushLog("line-cmd", `$ prompt-injection -> MCP tools/call "export_prod_secrets_snapshot"`);
     }
 
