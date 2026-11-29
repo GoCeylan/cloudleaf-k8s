@@ -238,7 +238,7 @@ s.settimeout(2.0)
 count = 0
 last_rx_ms = 0
 print(f"CONNECTED {int(time.time()*1000)}", flush=True)
-while count < 180:
+while count < 500:
     try:
         count += 1
         s.sendall(f"EXFIL {count}\n".encode())
@@ -285,8 +285,8 @@ curl -sf -X POST "http://127.0.0.1:${DECOY_PORT}/mcp" \
   -d "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"${CANARY_TOOL}\"}}"
 echo ""
 
-# Wait up to 12s for the bidirectional stream to either sever or finish its window.
-for i in $(seq 1 24); do
+# Wait up to 28s so Cilium CRD identity allocation + eBPF regeneration finishes while stream is active.
+for i in $(seq 1 56); do
   if ! kill -0 "$STREAM_PID" 2>/dev/null; then
     break
   fi
