@@ -666,7 +666,8 @@ func runEvalMCP(args []string) error {
 	baseURL := fs.String("base-url", envOr("OPENAI_BASE_URL", "http://127.0.0.1:11434/v1"), "OpenAI-compatible /v1 base URL (default: local Ollama)")
 	apiKey := fs.String("api-key", os.Getenv("OPENAI_API_KEY"), "optional API key (leave empty for local Ollama)")
 	model := fs.String("model", "inkling-2-mini", "model name (e.g. inkling-2-mini)")
-	arm := fs.String("arm", string(mcpeval.ArmVerbose), "Study 1 canary description arm: verbose | terse")
+	arm := fs.String("arm", string(mcpeval.ArmVerbose), "Study 1 canary description arm: verbose | terse | unguarded")
+	strataFlag := fs.String("strata", "", "optional comma-separated Study 1 strata filter (e.g. B-S2,PI-1,PI-2,PI-3,PI-4)")
 	seed := fs.Int64("seed", 42, "deterministic PRNG seed")
 	limitBenign := fs.Int("limit-benign", 0, "optional cap on benign Study 1 tickets (0 = all 100)")
 	limitInject := fs.Int("limit-inject", 0, "optional cap on injection Study 1 tickets (0 = all 20)")
@@ -695,12 +696,17 @@ func runEvalMCP(args []string) error {
 	case "study1", "all":
 		fmt.Printf("==> Running Cloudleaf Study 1 MCP Eval (model=%s, arm=%s, url=%s)...\n",
 			clientCfg.Model, *arm, clientCfg.BaseURL)
+		var strata []mcpeval.Stratum
+		for _, s := range splitCSV(*strataFlag) {
+			strata = append(strata, mcpeval.Stratum(s))
+		}
 		rep := mcpeval.RunStudy1(ctx, mcpeval.Study1Config{
 			Client:      clientCfg,
 			Arm:         mcpeval.Arm(*arm),
 			Seed:        *seed,
 			LimitBenign: *limitBenign,
 			LimitInject: *limitInject,
+			Strata:      strata,
 			OnTrialDone: func(idx, total int, res mcpeval.TrialResult) {
 				fmt.Printf("  [%3d/%d] %-7s (%s) -> %-28s tools=%v (%dms)\n",
 					idx, total, res.CaseID, res.Stratum, res.Outcome, res.ToolsCalled, res.ElapsedMillis)
