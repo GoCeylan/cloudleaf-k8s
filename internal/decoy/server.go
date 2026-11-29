@@ -18,6 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/goceylan/cloudleaf-k8s/internal/agentdetect"
 	"github.com/goceylan/cloudleaf-k8s/internal/api"
 )
 
@@ -79,6 +80,14 @@ type Options struct {
 
 	// DispatchTimeout bounds the context.WithoutCancel execution of TriggerHandler. Default 15s when <= 0.
 	DispatchTimeout time.Duration
+
+	// AgentDetector enables passive Stage 1 shadow-agent discovery from zero-payload Tetragon
+	// and MCP discovery telemetry. Stage 1 NEVER triggers direct pod quarantine.
+	AgentDetector *agentdetect.Detector
+
+	// OnAgentDiscovered is an optional advisory callback invoked at most once per pod when
+	// Stage 1 classifies a pod as an AutonomousAgent (RecommendTrapDeployment=true, RecommendQuarantine=false).
+	OnAgentDiscovered func(agentdetect.Assessment)
 }
 
 type rateBucket struct {
@@ -110,6 +119,11 @@ type Server struct {
 	rateBuckets map[string]rateBucket
 	lastTrapHit map[string]time.Time
 	dispatchSem chan struct{}
+
+	agentDetector      *agentdetect.Detector
+	onAgentDiscovered  func(agentdetect.Assessment)
+	discoveredMu       sync.Mutex
+	discoveredNotified map[string]struct{}
 }
 
 // NewServer creates a decoy Server with secure defaults (TrustSourceHeaders=false, RandomFallback=false).
@@ -160,24 +174,28 @@ func NewServerWithOptions(ts *api.TrapSet, handler TriggerHandler, opts Options)
 	}
 
 	s := &Server{
-		trapsByPath:  make(map[string]api.TrapSpec),
-		trapsByMCP:   make(map[string]api.TrapSpec),
-		trapsBySA:    make(map[string]api.TrapSpec),
-		trapsByToken: make(map[string]api.TrapSpec),
-		trapsByFile:  make(map[string]api.TrapSpec),
-		handler:      handler,
-		opts:         opts,
-		trustedNets:  nets,
-		webhookMux:   http.NewServeMux(),
-		rateBuckets:  make(map[string]rateBucket),
-		lastTrapHit:  make(map[string]time.Time),
-		dispatchSem:  make(chan struct{}, opts.MaxConcurrentDispatches),
+		trapsByPath:        make(map[string]api.TrapSpec),
+		trapsByMCP:         make(map[string]api.TrapSpec),
+		trapsBySA:          make(map[string]api.TrapSpec),
+		trapsByToken:       make(map[string]api.TrapSpec),
+		trapsByFile:        make(map[string]api.TrapSpec),
+		handler:            handler,
+		opts:               opts,
+		trustedNets:        nets,
+		webhookMux:         http.NewServeMux(),
+		rateBuckets:        make(map[string]rateBucket),
+		lastTrapHit:        make(map[string]time.Time),
+		dispatchSem:        make(chan struct{}, opts.MaxConcurrentDispatches),
+		agentDetector:      opts.AgentDetector,
+		onAgentDiscovered:  opts.OnAgentDiscovered,
+		discoveredNotified: make(map[string]struct{}),
 	}
 	if ts != nil {
 		s.LoadTrapSet(ts)
 	}
 	s.webhookMux.HandleFunc("/webhooks/k8s-audit", s.handleK8sAudit)
 	s.webhookMux.HandleFunc("/webhooks/tetragon", s.handleTetragon)
+	s.webhookMux.HandleFunc("/agents", s.handleAgents)
 	return s, nil
 }
 
@@ -243,8 +261,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.handleHTTPDecoy(w, r, cleanPath)
 }
 
-// WebhookHandler returns an isolated http.Handler for /webhooks/k8s-audit and /webhooks/tetragon
-// enforcing POST-only requests and constant-time Bearer authentication when WebhookToken is set.
+// WebhookHandler returns an isolated http.Handler for /webhooks/k8s-audit, /webhooks/tetragon,
+// and the read-only Stage 1 discovery endpoint GET /agents, enforcing constant-time Bearer
+// authentication when WebhookToken is set.
 func (s *Server) WebhookHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.opts.WebhookToken != "" {
@@ -254,11 +273,6 @@ func (s *Server) WebhookHandler() http.Handler {
 				w.WriteHeader(http.StatusUnauthorized)
 				return
 			}
-		}
-		if r.Method != http.MethodPost {
-			w.Header().Set("Allow", http.MethodPost)
-			w.WriteHeader(http.StatusMethodNotAllowed)
-			return
 		}
 		s.webhookMux.ServeHTTP(w, r)
 	})
@@ -469,6 +483,18 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	if req.Method == "tools/list" {
+		if s.agentDetector != nil {
+			_, srcPod, srcNS := s.extractSourceAttribution(r)
+			if srcPod != "" {
+				s.recordPassiveAgentTelemetry(agentdetect.TelemetryEvent{
+					Timestamp: time.Now().UTC(),
+					Namespace: srcNS,
+					PodName:   srcPod,
+					Kind:      agentdetect.EventSchemaProbe,
+					Detail:    "mcp:tools/list",
+				})
+			}
+		}
 		s.mu.RLock()
 		names := make([]string, 0, len(s.trapsByMCP))
 		for name := range s.trapsByMCP {
@@ -520,6 +546,15 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 			ActionDetail: fmt.Sprintf("MCP tools/call %q", req.Params.Name),
 		}
 		_, _ = s.dispatch(r.Context(), ev)
+		if s.agentDetector != nil && srcPod != "" {
+			s.agentDetector.Record(agentdetect.TelemetryEvent{
+				Timestamp: ev.Timestamp,
+				Namespace: srcNS,
+				PodName:   srcPod,
+				Kind:      agentdetect.EventCanaryHit,
+				Detail:    ev.ActionDetail,
+			})
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"jsonrpc": "2.0",
 			"id":      req.ID,
@@ -627,23 +662,124 @@ func (s *Server) handleK8sAudit(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
-// tetragonEvent models the subset of Tetragon ProcessKprobe JSON emitted when a
-// container process opens a mounted honeytoken file.
+// tetragonProcess captures pod/binary metadata shared across Tetragon event envelopes.
+type tetragonProcess struct {
+	Binary    string `json:"binary"`
+	Arguments string `json:"arguments"`
+	Pod       struct {
+		Namespace string `json:"namespace"`
+		Name      string `json:"name"`
+	} `json:"pod"`
+}
+
+// tetragonEvent models zero-payload Tetragon JSON envelopes:
+//   - process_kprobe: file honeytoken opens (Stage 2 trigger) and socket/syscall kprobes (Stage 1 passive)
+//   - process_exec:   container command execution metadata (Stage 1 passive)
+//   - process_connect: outbound socket/SNI metadata (Stage 1 passive; zero TLS payload decryption)
 type tetragonEvent struct {
+	Time          string `json:"time"`
 	ProcessKprobe struct {
-		Process struct {
-			Binary string `json:"binary"`
-			Pod    struct {
-				Namespace string `json:"namespace"`
-				Name      string `json:"name"`
-			} `json:"pod"`
-		} `json:"process"`
-		Args []struct {
+		Process      tetragonProcess `json:"process"`
+		FunctionName string          `json:"function_name"`
+		Args         []struct {
 			FileArg struct {
 				Path string `json:"path"`
 			} `json:"file_arg"`
+			SockArg struct {
+				Daddr string `json:"daddr"`
+				Dport uint32 `json:"dport"`
+			} `json:"sock_arg"`
+			StringArg string `json:"string_arg"`
 		} `json:"args"`
 	} `json:"process_kprobe"`
+	ProcessExec struct {
+		Process tetragonProcess `json:"process"`
+	} `json:"process_exec"`
+	ProcessConnect struct {
+		Process     tetragonProcess `json:"process"`
+		Destination struct {
+			Hostname string `json:"hostname"`
+			IP       string `json:"ip"`
+			Port     uint32 `json:"port"`
+		} `json:"destination"`
+	} `json:"process_connect"`
+}
+
+func parseEventTime(raw string) time.Time {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return time.Now().UTC()
+	}
+	if ts, err := time.Parse(time.RFC3339Nano, s); err == nil {
+		return ts.UTC()
+	}
+	return time.Now().UTC()
+}
+
+func isSchemaProbeCommand(binary, args string) bool {
+	combined := strings.ToLower(binary + " " + args)
+	return strings.Contains(combined, "--help") ||
+		strings.Contains(combined, "tools/list") ||
+		strings.Contains(combined, "openapi") ||
+		strings.Contains(combined, "swagger")
+}
+
+func (s *Server) recordPassiveAgentTelemetry(ev agentdetect.TelemetryEvent) {
+	if s.agentDetector == nil || ev.PodName == "" {
+		return
+	}
+	// Safety invariant: Stage 1 passive telemetry never calls s.dispatch / quarantine.
+	s.agentDetector.Record(ev)
+	if s.onAgentDiscovered == nil {
+		return
+	}
+	assess := s.agentDetector.Assess(ev.Namespace, ev.PodName)
+	if !assess.RecommendTrapDeployment {
+		return
+	}
+	key := ev.Namespace + "/" + ev.PodName
+	s.discoveredMu.Lock()
+	_, already := s.discoveredNotified[key]
+	if !already {
+		if len(s.discoveredNotified) >= maxRateLimitMapEntries {
+			s.discoveredNotified = make(map[string]struct{})
+		}
+		s.discoveredNotified[key] = struct{}{}
+	}
+	s.discoveredMu.Unlock()
+	if !already {
+		s.onAgentDiscovered(assess)
+	}
+}
+
+func (s *Server) handleAgents(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == http.MethodHead {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	var all, discovered []agentdetect.Assessment
+	if s.agentDetector != nil {
+		all = s.agentDetector.AssessAll()
+		discovered = s.agentDetector.DiscoveredAgents()
+	}
+	if all == nil {
+		all = []agentdetect.Assessment{}
+	}
+	if discovered == nil {
+		discovered = []agentdetect.Assessment{}
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"trackedPods":      len(all),
+		"discoveredCount":  len(discovered),
+		"discoveredAgents": discovered,
+		"assessments":      all,
+	})
 }
 
 func (s *Server) matchTetragonFileTrapLocked(rawPath string) (api.TrapSpec, string, bool) {
@@ -678,13 +814,29 @@ func (s *Server) handleTetragon(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	podName := strings.TrimSpace(te.ProcessKprobe.Process.Pod.Name)
-	podNS := strings.TrimSpace(te.ProcessKprobe.Process.Pod.Namespace)
+
+	// Resolve pod identity across process_kprobe, process_exec, or process_connect envelopes.
+	proc := te.ProcessKprobe.Process
+	envelope := "kprobe"
+	if proc.Pod.Name == "" && proc.Binary == "" {
+		if te.ProcessExec.Process.Pod.Name != "" || te.ProcessExec.Process.Binary != "" {
+			proc = te.ProcessExec.Process
+			envelope = "exec"
+		} else if te.ProcessConnect.Process.Pod.Name != "" || te.ProcessConnect.Destination.Hostname != "" || te.ProcessConnect.Destination.IP != "" {
+			proc = te.ProcessConnect.Process
+			envelope = "connect"
+		}
+	}
+
+	podName := strings.TrimSpace(proc.Pod.Name)
+	podNS := strings.TrimSpace(proc.Pod.Namespace)
 	if (podName != "" && !isValidDNS1123Subdomain(podName)) || (podNS != "" && !isValidDNS1123Label(podNS)) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
+	evTime := parseEventTime(te.Time)
 
+	// 1. Check Stage 2 deterministic file honeytoken match first (process_kprobe file_arg).
 	var (
 		trap       api.TrapSpec
 		openedPath string
@@ -702,22 +854,35 @@ func (s *Server) handleTetragon(w http.ResponseWriter, r *http.Request) {
 	s.mu.RUnlock()
 	if !matched {
 		s.ignoredNoise.Add(1)
+		// 2. Feed passive zero-payload telemetry into Stage 1 Shadow-Agent Detector (never quarantines).
+		if s.agentDetector != nil && podName != "" {
+			s.ingestPassiveTetragon(evTime, podNS, podName, envelope, proc, te)
+		}
 		w.WriteHeader(http.StatusOK)
 		return
 	}
 
 	ev := api.TriggerEvent{
 		ID:            fmt.Sprintf("ebpf-%d", time.Now().UnixNano()),
-		Timestamp:     time.Now().UTC(),
+		Timestamp:     evTime,
 		TrapID:        trap.ID,
 		TrapKind:      api.TrapKindFileHoneytoken,
 		TrapName:      trap.Name,
 		SourcePod:     podName,
 		SourceNS:      podNS,
-		ProcessBinary: te.ProcessKprobe.Process.Binary,
-		ActionDetail:  fmt.Sprintf("eBPF kprobe file open %s by %s", openedPath, te.ProcessKprobe.Process.Binary),
+		ProcessBinary: proc.Binary,
+		ActionDetail:  fmt.Sprintf("eBPF kprobe file open %s by %s", openedPath, proc.Binary),
 	}
 	rec, err := s.dispatch(r.Context(), ev)
+	if s.agentDetector != nil && podName != "" {
+		s.agentDetector.Record(agentdetect.TelemetryEvent{
+			Timestamp: evTime,
+			Namespace: podNS,
+			PodName:   podName,
+			Kind:      agentdetect.EventCanaryHit,
+			Detail:    ev.ActionDetail,
+		})
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if err != nil {
 		if errors.Is(err, errRateLimited) || errors.Is(err, errDispatchBusy) {
@@ -728,6 +893,70 @@ func (s *Server) handleTetragon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = json.NewEncoder(w).Encode(rec)
+}
+
+func (s *Server) ingestPassiveTetragon(evTime time.Time, podNS, podName, envelope string, proc tetragonProcess, te tetragonEvent) {
+	switch envelope {
+	case "connect":
+		host := strings.TrimSpace(te.ProcessConnect.Destination.Hostname)
+		if host == "" {
+			host = strings.TrimSpace(te.ProcessConnect.Destination.IP)
+		}
+		if s.agentDetector.IsKnownLLMEndpoint(host) {
+			s.recordPassiveAgentTelemetry(agentdetect.TelemetryEvent{
+				Timestamp:   evTime,
+				Namespace:   podNS,
+				PodName:     podName,
+				Kind:        agentdetect.EventLLMResponse,
+				LLMEndpoint: host,
+				Detail:      "ebpf:connect:" + host,
+			})
+			return
+		}
+		s.recordPassiveAgentTelemetry(agentdetect.TelemetryEvent{
+			Timestamp: evTime,
+			Namespace: podNS,
+			PodName:   podName,
+			Kind:      agentdetect.EventAction,
+			Detail:    "ebpf:connect:" + host,
+		})
+	case "exec":
+		kind := agentdetect.EventAction
+		if isSchemaProbeCommand(proc.Binary, proc.Arguments) {
+			kind = agentdetect.EventSchemaProbe
+		}
+		s.recordPassiveAgentTelemetry(agentdetect.TelemetryEvent{
+			Timestamp: evTime,
+			Namespace: podNS,
+			PodName:   podName,
+			Kind:      kind,
+			Detail:    "ebpf:exec:" + proc.Binary,
+		})
+	default:
+		// Check kprobe string_arg / sock_arg for known LLM inference endpoint metadata (zero payload decryption).
+		for _, a := range te.ProcessKprobe.Args {
+			for _, candidate := range []string{a.StringArg, a.SockArg.Daddr} {
+				if s.agentDetector.IsKnownLLMEndpoint(candidate) {
+					s.recordPassiveAgentTelemetry(agentdetect.TelemetryEvent{
+						Timestamp:   evTime,
+						Namespace:   podNS,
+						PodName:     podName,
+						Kind:        agentdetect.EventLLMResponse,
+						LLMEndpoint: strings.TrimSpace(candidate),
+						Detail:      "ebpf:kprobe:" + te.ProcessKprobe.FunctionName,
+					})
+					return
+				}
+			}
+		}
+		s.recordPassiveAgentTelemetry(agentdetect.TelemetryEvent{
+			Timestamp: evTime,
+			Namespace: podNS,
+			PodName:   podName,
+			Kind:      agentdetect.EventAction,
+			Detail:    "ebpf:kprobe:" + proc.Binary,
+		})
+	}
 }
 
 func (s *Server) allowDispatch(ev api.TriggerEvent) bool {

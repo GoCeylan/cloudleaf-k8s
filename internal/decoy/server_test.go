@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goceylan/cloudleaf-k8s/internal/agentdetect"
 	"github.com/goceylan/cloudleaf-k8s/internal/api"
 	"github.com/goceylan/cloudleaf-k8s/internal/containment"
 	"github.com/goceylan/cloudleaf-k8s/internal/k8s"
@@ -698,5 +699,142 @@ func TestClientDisconnectDoesNotCancelTriggerHandler(t *testing.T) {
 	}
 	if !hasDeadline {
 		t.Fatal("expected bounded DispatchTimeout deadline on TriggerHandler context")
+	}
+}
+
+func TestTetragonShadowAgentDiscoveryNeverDirectQuarantines(t *testing.T) {
+	cluster := k8s.NewFakeCluster()
+	cluster.AddPod(api.PodRef{
+		Name:      "shadow-ai-7f9a",
+		Namespace: "prod",
+		IP:        "10.244.0.44",
+		OwnerKind: "Deployment",
+		OwnerName: "shadow-ai",
+		Labels:    map[string]string{"app": "shadow-ai"},
+	})
+	policy := api.DefaultPolicy([]string{"prod"}, api.ModeEnforce)
+	policy.MaxQuarantinedPerNamespace = 5
+	policy.MaxClusterQuarantinePercent = 100
+	engine := containment.NewEngine(cluster, policy, nil)
+
+	detCfg := agentdetect.DefaultConfig()
+	detCfg.ExtraLLMEndpoints = []string{"vllm.ai-internal.svc"}
+	det := agentdetect.New(detCfg)
+
+	var advisoryCount atomic.Int32
+	var lastAdvisory agentdetect.Assessment
+	var advMu sync.Mutex
+
+	srv, err := NewServerWithOptions(sampleTrapSet(), engine.HandleTrigger, Options{
+		WebhookToken:  "v02-secret-tok",
+		AgentDetector: det,
+		OnAgentDiscovered: func(a agentdetect.Assessment) {
+			advisoryCount.Add(1)
+			advMu.Lock()
+			lastAdvisory = a
+			advMu.Unlock()
+		},
+	})
+	if err != nil {
+		t.Fatalf("NewServerWithOptions failed: %v", err)
+	}
+
+	wh := srv.WebhookHandler()
+	postTetragon := func(payload string) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, "/webhooks/tetragon", strings.NewReader(payload))
+		req.Header.Set("Authorization", "Bearer v02-secret-tok")
+		rec := httptest.NewRecorder()
+		wh.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("expected 200 on /webhooks/tetragon, got %d (%s)", rec.Code, rec.Body.String())
+		}
+	}
+
+	// Stream 4 OODA turns of zero-payload Tetragon connect + exec metadata (custom internal vLLM gateway).
+	base := time.Date(2026, 11, 29, 1, 0, 0, 0, time.UTC)
+	for turn := 0; turn < 4; turn++ {
+		tLLM := base.Add(time.Duration(turn*4) * time.Second)
+		postTetragon(`{"time":"` + tLLM.Format(time.RFC3339Nano) + `","process_connect":{"process":{"binary":"/usr/bin/python3","pod":{"namespace":"prod","name":"shadow-ai-7f9a"}},"destination":{"hostname":"vllm.ai-internal.svc","port":8000}}}`)
+
+		arg := "get pods"
+		if turn == 0 {
+			arg = "--help"
+		}
+		tAct1 := tLLM.Add(120 * time.Millisecond)
+		tAct2 := tLLM.Add(280 * time.Millisecond)
+		postTetragon(`{"time":"` + tAct1.Format(time.RFC3339Nano) + `","process_exec":{"process":{"binary":"/usr/local/bin/kubectl","arguments":"` + arg + `","pod":{"namespace":"prod","name":"shadow-ai-7f9a"}}}}`)
+		postTetragon(`{"time":"` + tAct2.Format(time.RFC3339Nano) + `","process_exec":{"process":{"binary":"/usr/bin/curl","arguments":"http://internal-api/status","pod":{"namespace":"prod","name":"shadow-ai-7f9a"}}}}`)
+	}
+
+	// CRITICAL INVARIANT: Stage 1 passive discovery MUST NOT fire containment or quarantine any pod.
+	if _, fired := srv.Stats(); fired != 0 {
+		t.Fatalf("Stage 1 passive discovery violated zero-direct-quarantine invariant: fired=%d", fired)
+	}
+	recs, _ := cluster.ListContainmentRecords(context.Background())
+	if len(recs) != 0 {
+		t.Fatalf("expected 0 ContainmentRecords after passive discovery, got %d", len(recs))
+	}
+	if advisoryCount.Load() != 1 {
+		t.Fatalf("expected OnAgentDiscovered callback exactly once, got %d", advisoryCount.Load())
+	}
+	advMu.Lock()
+	adv := lastAdvisory
+	advMu.Unlock()
+	if adv.Classification != agentdetect.ClassAutonomousAgent || !adv.RecommendTrapDeployment || adv.RecommendQuarantine {
+		t.Fatalf("unexpected Stage 1 advisory: %+v", adv)
+	}
+
+	// Verify /agents is isolated from untrusted ServeHTTP (:8443) and auth-protected on WebhookHandler (:8444).
+	recPublic := httptest.NewRecorder()
+	srv.ServeHTTP(recPublic, httptest.NewRequest(http.MethodGet, "/agents", nil))
+	if recPublic.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for /agents on untrusted decoy port, got %d", recPublic.Code)
+	}
+
+	recUnauth := httptest.NewRecorder()
+	wh.ServeHTTP(recUnauth, httptest.NewRequest(http.MethodGet, "/agents", nil))
+	if recUnauth.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for unauthenticated GET /agents, got %d", recUnauth.Code)
+	}
+
+	reqPostAgents := httptest.NewRequest(http.MethodPost, "/agents", nil)
+	reqPostAgents.Header.Set("Authorization", "Bearer v02-secret-tok")
+	recPostAgents := httptest.NewRecorder()
+	wh.ServeHTTP(recPostAgents, reqPostAgents)
+	if recPostAgents.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("expected 405 for POST /agents, got %d", recPostAgents.Code)
+	}
+
+	reqAgents := httptest.NewRequest(http.MethodGet, "/agents", nil)
+	reqAgents.Header.Set("Authorization", "Bearer v02-secret-tok")
+	recAgents := httptest.NewRecorder()
+	wh.ServeHTTP(recAgents, reqAgents)
+	if recAgents.Code != http.StatusOK {
+		t.Fatalf("expected 200 for authenticated GET /agents, got %d", recAgents.Code)
+	}
+	var body struct {
+		TrackedPods      int                      `json:"trackedPods"`
+		DiscoveredCount  int                      `json:"discoveredCount"`
+		DiscoveredAgents []agentdetect.Assessment `json:"discoveredAgents"`
+	}
+	if err := json.Unmarshal(recAgents.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode /agents JSON: %v", err)
+	}
+	if body.TrackedPods != 1 || body.DiscoveredCount != 1 || len(body.DiscoveredAgents) != 1 {
+		t.Fatalf("unexpected /agents response: %+v", body)
+	}
+	if body.DiscoveredAgents[0].RecommendQuarantine {
+		t.Fatalf("Stage 1 /agents response must never recommend quarantine: %+v", body.DiscoveredAgents[0])
+	}
+
+	// Stage 2: now the discovered shadow agent opens a mounted honeytoken file -> deterministic quarantine.
+	postTetragon(`{"time":"2026-11-29T01:01:00Z","process_kprobe":{"process":{"binary":"/usr/bin/cat","pod":{"namespace":"prod","name":"shadow-ai-7f9a"}},"args":[{"file_arg":{"path":"/var/run/secrets/cloudleaf/payments-settlement-backup.json"}}]}}`)
+	if _, fired := srv.Stats(); fired != 1 {
+		t.Fatalf("expected 1 Stage 2 canary trigger after honeytoken open, got %d", fired)
+	}
+	after := det.Assess("prod", "shadow-ai-7f9a")
+	if after.Classification != agentdetect.ClassConfirmedCompromisedAgent || !after.RecommendQuarantine {
+		t.Fatalf("expected Stage 2 canary hit to upgrade assessment to confirmed-compromised-agent, got %+v", after)
 	}
 }
