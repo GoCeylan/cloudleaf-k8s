@@ -622,7 +622,62 @@
       font-size: 0.78rem;
     }
 
+    /* Research Paper Callout */
+    .research-sec { padding: 48px 0 8px; }
+    .research-card {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 24px;
+      align-items: center;
+      background: linear-gradient(180deg, #131715, #0e110f);
+      border: 1px solid var(--line-strong);
+      border-left: 3px solid var(--leaf);
+      border-radius: 12px;
+      padding: 24px 26px;
+    }
+    .research-card h3 {
+      margin: 6px 0 10px;
+      font-size: 1.32rem;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+    }
+    .research-card p {
+      margin: 0 0 16px;
+      color: var(--ink-2);
+      font-size: 0.92rem;
+    }
+    .research-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .rstat {
+      background: #090c0a;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .rstat-val { font-size: 1.25rem; font-weight: 700; line-height: 1.15; }
+    .rstat-lbl { font-size: 0.74rem; color: var(--ink-3); margin-top: 3px; }
+    .research-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: #0c0f0d;
+      color: var(--ink-2);
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-outline:hover { border-color: var(--leaf); color: var(--ink); }
+
     @media (max-width: 860px) {
+      .research-card { grid-template-columns: 1fr; }
       .metrics { grid-template-columns: repeat(2, 1fr); }
       .pillars { grid-template-columns: repeat(2, 1fr); }
       .pod-row { grid-template-columns: repeat(2, 1fr); }
@@ -646,6 +701,7 @@
         <span>CLOUDLEAF</span>
       </a>
       <nav class="nav-right">
+        <a href="/research/detecting-ai-agents">Research</a>
         <a href="https://github.com/goceylan/cloudleaf-k8s#documentation" target="_blank" rel="noopener" class="hide-sm">Docs</a>
         <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="gh-nav-link">
           <span>GitHub</span>
@@ -666,7 +722,7 @@
       </div>
       <h1>Traps only an attacker <span>would touch.</span></h1>
       <p class="subhead">
-        Cloudleaf plants decoy services, zero-privilege tokens, and canary MCP tools matched to your cluster—without reading a single real Secret. Legitimate traffic passes untouched. One attacker touch seals the pod alive in &lt;500ms while a clean replica serves traffic. One command reverses it: <span class="mono" style="color:var(--ink);">cloudleaf undo</span>.
+        Cloudleaf plants decoy services, zero-privilege tokens, and canary MCP tools matched to your cluster—without reading a single real Secret. Legitimate traffic passes untouched. One attacker touch detaches the pod from Services and seals it alive in &lt;500ms while Kubernetes keeps serving 200 OK. One command reverses it: <span class="mono" style="color:var(--ink);">cloudleaf undo</span>.
       </p>
 
       <div class="hero-cta-row">
@@ -763,7 +819,7 @@
       <div class="pillar">
         <div class="pnum mono">03 · THE TOUCH</div>
         <h4>Seal the pod in under 500ms</h4>
-        <p>Deterministic Go locks the compromised pod alive behind a Cilium or Calico Deny-All policy while a clean replica serves 200 OK.</p>
+        <p>Deterministic Go detaches the pod from Services and seals it alive behind a Cilium or Calico Deny-All policy—Kubernetes's ReplicaSet holds 200 OK.</p>
       </div>
       <div class="pillar">
         <div class="pnum mono">04 · THE UNDO</div>
@@ -779,7 +835,7 @@
           <div class="eyebrow mono" style="margin-bottom:8px;"><b>Live Simulation</b> · Try the kill-switch</div>
           <h2>Five pods in prod. One canary MCP trap.</h2>
           <p>
-            Sweep benign traffic past the cluster—nothing fires. Prompt-inject <span class="mono">ai-ops-agent</span>, watch Cloudleaf seal the pod alive in &lt;500ms while a clean replica holds 200 OK, and reverse it with <span class="mono">cloudleaf undo</span>.
+            Sweep benign traffic past the cluster—nothing fires. Prompt-inject <span class="mono">ai-ops-agent</span>: Cloudleaf detaches its Service labels and seals it alive in &lt;500ms (zero pod-create RBAC) while its sibling pod holds 200 OK, then reverse it with <span class="mono">cloudleaf undo</span>.
           </p>
         </div>
         <div class="mono" style="font-size:0.76rem;color:var(--ink-3);">
@@ -813,13 +869,48 @@
       </div>
     </section>
 
+    <!-- Published Research Paper -->
+    <section class="research-sec" id="research">
+      <div class="research-card">
+        <div>
+          <div class="eyebrow mono" style="margin-bottom:6px;"><b>Research Paper</b> · Nov 2026 · Reproducible in Go</div>
+          <h3>Detecting Autonomous AI Agents Without Decrypting Traffic or Breaking Accessibility</h3>
+          <p>
+            Binary bot detectors misroute up to 39% of AI agents as human and lock out screen-reader users. Our zero-decryption detector pairs bimodal sawtooth OODA timing with Poisson-null-adjusted causal LLM coupling—routing shadow agents to cognitive canaries with zero direct Stage-1 quarantines.
+          </p>
+          <div class="research-actions">
+            <a href="/research/detecting-ai-agents" class="nav-cta" style="font-size:0.84rem;padding:9px 15px;">Read the paper &rarr;</a>
+            <a href="https://github.com/goceylan/cloudleaf-k8s/tree/main/internal/agentdetect" target="_blank" rel="noopener" class="btn-outline mono">internal/agentdetect &rarr;</a>
+          </div>
+        </div>
+        <div class="research-stats">
+          <div class="rstat">
+            <div class="rstat-val mono" style="color:var(--leaf);">0.9649</div>
+            <div class="rstat-lbl">Mode B F1 (1,000-session sim)</div>
+          </div>
+          <div class="rstat">
+            <div class="rstat-val mono" style="color:var(--warm);">99.5%</div>
+            <div class="rstat-lbl">Jittered evasion recall (+32 pp)</div>
+          </div>
+          <div class="rstat">
+            <div class="rstat-val mono" style="color:var(--amber);">0</div>
+            <div class="rstat-lbl">Direct Stage-1 quarantines</div>
+          </div>
+          <div class="rstat">
+            <div class="rstat-val mono" style="color:var(--ink);">0 Bytes</div>
+            <div class="rstat-lbl">TLS payload decrypted</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Community Section (Replaces Stealth Cohort Form) -->
     <section class="community-sec" id="community">
       <div class="sec-head">
         <div>
           <div class="eyebrow mono" style="margin-bottom:8px;"><b>Community</b> · Built in the open</div>
           <h2>Read every line. Test our traps. Open a PR.</h2>
-          <p>Every change to <span class="mono">main</span> requires Pull Request review, <span class="mono">go test -race</span> (69 tests), and our 29-finding self-audit baseline.</p>
+          <p>Every change to <span class="mono">main</span> requires Pull Request review, <span class="mono">go test -race</span> (75 tests), and our 29-finding self-audit baseline.</p>
         </div>
       </div>
 
@@ -862,6 +953,7 @@
             Built in the open — every containment action journaled, every release signed.
           </div>
           <div class="foot-links mono">
+            <a href="/research/detecting-ai-agents">Research Paper</a>
             <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/LICENSE" target="_blank" rel="noopener">Apache 2.0 License</a>
             <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a>
             <a href="https://github.com/goceylan/cloudleaf-k8s#documentation" target="_blank" rel="noopener">Docs</a>
@@ -973,7 +1065,7 @@
       { id: "p2", name: "payments-api-7b9f", role: "workload", meta: "10.244.0.15 · 200 OK" },
       { id: "p3", name: "mcp-vault-canary", role: "decoy", meta: "export_prod_secrets_snapshot", isDecoy: true },
       { id: "p4", name: "ai-ops-agent-4c2d", role: "ai-agent", meta: "10.244.0.22 · MCP client", isAgent: true },
-      { id: "p5", name: "replica-standby", role: "pool", meta: "warm · ready", isReplica: true }
+      { id: "p5", name: "ai-ops-agent-9f1b", role: "ai-agent (peer)", meta: "10.244.0.23 · 200 OK", isReplica: true }
     ];
 
     const logEl = document.getElementById("term-log");
@@ -994,9 +1086,9 @@
         if (isSealed) classes += " sealed";
         if (isReplicaLit) classes += " replica-bloom";
 
-        const labelText = isSealed ? "QUARANTINED · ALIVE" : isReplicaLit ? "ACTIVE REPLICA · 200 OK" : p.role;
-        const nameText = isReplicaLit ? "ai-ops-agent-clean-1" : p.name;
-        const metaText = isSealed ? `NetPol: quarantine-${incidentId}` : isReplicaLit ? "Serving live traffic seamlessly" : p.meta;
+        const labelText = isSealed ? "QUARANTINED · ALIVE" : isReplicaLit ? "SIBLING POD · 200 OK" : p.role;
+        const nameText = p.name;
+        const metaText = isSealed ? `NetPol: quarantine-${incidentId}` : isReplicaLit ? "Serving traffic · K8s ReplicaSet heals" : p.meta;
 
         const shutterHTML = isSealed
           ? `<div class="shutter mono">
@@ -1056,7 +1148,7 @@
       st.textContent = `CONTAINED (${incidentId}) · <500ms`;
       st.className = "term-status";
 
-      pushLog("line-amber", `[SNAP 0.4ms] ${incidentId}: ai-ops-agent-4c2d sealed alive · ai-ops-agent-clean-1 serving 200 OK`);
+      pushLog("line-amber", `[SNAP 0.4ms] ${incidentId}: ai-ops-agent-4c2d labels detached & sealed alive · sibling pod serving 200 OK (K8s ReplicaSet heals)`);
       pushLog("line-cmd", `$ prompt-injection -> MCP tools/call "export_prod_secrets_snapshot"`);
     }
 

@@ -162,3 +162,34 @@ func TestHardenedHTTPServerTimeoutsAndHealthHandler(t *testing.T) {
 		t.Fatalf("expected 405 on POST /healthz, got %d", rec4.Code)
 	}
 }
+
+func TestRunDetectAgentsBenchmarkAndTrace(t *testing.T) {
+	if err := runDetectAgents([]string{"--benchmark", "--seed=42", "--sessions=20", "--json"}); err != nil {
+		t.Fatalf("runDetectAgents benchmark failed: %v", err)
+	}
+	if err := runDetectAgents([]string{"--benchmark=false"}); err == nil {
+		t.Fatalf("expected error when neither --benchmark nor --trace is set")
+	}
+	if err := runDetectAgents([]string{"--benchmark", "--sessions=0"}); err == nil {
+		t.Fatalf("expected error for --sessions=0")
+	}
+
+	tracePath := filepath.Join(t.TempDir(), "trace.json")
+	traceJSON := `[
+		{"timestamp":"2026-11-28T12:00:00Z","namespace":"prod","podName":"shadow-bot-1","kind":"llm_response","llmEndpoint":"api.anthropic.com"},
+		{"timestamp":"2026-11-28T12:00:00.120Z","namespace":"prod","podName":"shadow-bot-1","kind":"schema_probe","detail":"tools/list"},
+		{"timestamp":"2026-11-28T12:00:00.280Z","namespace":"prod","podName":"shadow-bot-1","kind":"action","detail":"read_cfg"},
+		{"timestamp":"2026-11-28T12:00:03.500Z","namespace":"prod","podName":"shadow-bot-1","kind":"llm_response","llmEndpoint":"api.anthropic.com"},
+		{"timestamp":"2026-11-28T12:00:03.650Z","namespace":"prod","podName":"shadow-bot-1","kind":"action","detail":"call_api"},
+		{"timestamp":"2026-11-28T12:00:03.820Z","namespace":"prod","podName":"shadow-bot-1","kind":"action","detail":"write_tmp"},
+		{"timestamp":"2026-11-28T12:00:07.100Z","namespace":"prod","podName":"shadow-bot-1","kind":"llm_response","llmEndpoint":"api.anthropic.com"},
+		{"timestamp":"2026-11-28T12:00:07.250Z","namespace":"prod","podName":"shadow-bot-1","kind":"action","detail":"query_db"},
+		{"timestamp":"2026-11-28T12:00:07.400Z","namespace":"prod","podName":"shadow-bot-1","kind":"action","detail":"export_json"}
+	]`
+	if err := os.WriteFile(tracePath, []byte(traceJSON), 0o600); err != nil {
+		t.Fatalf("write trace file: %v", err)
+	}
+	if err := runDetectAgents([]string{"--trace=" + tracePath, "--json"}); err != nil {
+		t.Fatalf("runDetectAgents --trace failed: %v", err)
+	}
+}

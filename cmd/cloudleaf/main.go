@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/goceylan/cloudleaf-k8s/internal/agentdetect"
 	"github.com/goceylan/cloudleaf-k8s/internal/api"
 	"github.com/goceylan/cloudleaf-k8s/internal/containment"
 	"github.com/goceylan/cloudleaf-k8s/internal/decoy"
@@ -51,6 +52,8 @@ func main() {
 		err = runIncidents(os.Args[2:])
 	case "undo":
 		err = runUndo(os.Args[2:])
+	case "detect-agents":
+		err = runDetectAgents(os.Args[2:])
 	case "-h", "--help", "help":
 		printUsage()
 		return
@@ -78,7 +81,8 @@ Commands:
   apply       Materialize a validated TrapSet into Kubernetes (Services, Canary SAs, Honeytoken Secrets, optional TracingPolicy)
   operator    Run the deterministic containment operator + L7 HTTP/MCP decoy + Audit/Tetragon webhooks
   incidents   List active and restored ContainmentRecords
-  undo        100% reverse containment for an incident ID (restores labels & deletes quarantine NetPol)
+  undo           100% reverse containment for an incident ID (restores labels & deletes quarantine NetPol)
+  detect-agents  Score a telemetry trace or run the reproducible zero-decryption AI agent detection benchmark
 
 Environment:
   CLOUDLEAF_KUBE_API       Local Kubernetes API URL (e.g. http://127.0.0.1:8001 via 'kubectl proxy')
@@ -561,6 +565,74 @@ func runUndo(args []string) error {
 		return err
 	}
 	fmt.Printf("Restored incident %s (pod %s/%s -> %s)\n", rec.IncidentID, rec.Namespace, rec.PodName, rec.Phase)
+	return nil
+}
+
+func runDetectAgents(args []string) error {
+	fs := flag.NewFlagSet("detect-agents", flag.ContinueOnError)
+	benchmark := fs.Bool("benchmark", true, "run the reproducible 5-archetype shadow-agent detection benchmark")
+	seed := fs.Int64("seed", 42, "deterministic PRNG seed for the benchmark")
+	sessions := fs.Int("sessions", 200, "sessions per archetype in the benchmark")
+	traceFile := fs.String("trace", "", "optional path to a JSON file containing []agentdetect.TelemetryEvent to score")
+	asJSON := fs.Bool("json", false, "output structured JSON instead of a human-readable summary")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	if path := strings.TrimSpace(*traceFile); path != "" {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("read trace file %q: %w", path, err)
+		}
+		var events []agentdetect.TelemetryEvent
+		if err := json.Unmarshal(b, &events); err != nil {
+			return fmt.Errorf("parse trace JSON %q: %w", path, err)
+		}
+		ns, pod := "default", "trace-pod"
+		for _, ev := range events {
+			if ev.PodName != "" {
+				pod = ev.PodName
+				if ev.Namespace != "" {
+					ns = ev.Namespace
+				}
+				break
+			}
+		}
+		assess := agentdetect.AssessTrace(ns, pod, events, agentdetect.DefaultConfig())
+		if *asJSON {
+			out, err := json.MarshalIndent(assess, "", "  ")
+			if err != nil {
+				return err
+			}
+			fmt.Println(string(out))
+			return nil
+		}
+		fmt.Printf("Pod: %s/%s | Class: %s | AgentScore: %.3f | RecommendTraps: %v | RecommendQuarantine: %v\n",
+			assess.Namespace, assess.PodName, assess.Classification, assess.AgentScore,
+			assess.RecommendTrapDeployment, assess.RecommendQuarantine)
+		for _, reason := range assess.Reasons {
+			fmt.Printf("  - %s\n", reason)
+		}
+		return nil
+	}
+
+	if !*benchmark {
+		return fmt.Errorf("specify either --benchmark or --trace=<file.json>")
+	}
+	if *sessions <= 0 {
+		return fmt.Errorf("--sessions must be > 0")
+	}
+
+	report := agentdetect.RunBenchmark(*seed, *sessions)
+	if *asJSON {
+		out, err := json.MarshalIndent(report, "", "  ")
+		if err != nil {
+			return err
+		}
+		fmt.Println(string(out))
+		return nil
+	}
+	fmt.Print(report.FormatMarkdown())
 	return nil
 }
 

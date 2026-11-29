@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detecting Autonomous AI Agents Without Decrypting Traffic or Breaking Accessibility — Cloudleaf Research</title>
+  <meta name="description" content="Zero-decryption bimodal causal telemetry and cognitive canaries for detecting autonomous AI agents in Kubernetes. Reproducible Go implementation and 1,000-session benchmark." />
+  <meta property="og:title" content="Detecting Autonomous AI Agents Without Decrypting Traffic or Breaking Accessibility" />
+  <meta property="og:description" content="Cloudleaf Research Paper: Mode B zero-decryption causal LLM coupling lifts F1 from 0.8839 to 0.9649 and jittered evasion recall from 67.5% to 99.5% with 0 direct Stage-1 quarantines." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://cloudleaf.ca/research/detecting-ai-agents" />
+  <meta property="og:image" content="https://cloudleaf.ca/media/poster.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c0b'/%3E%3Cpath d='M9 22C9 13 15 8 23 8c0 8-5 14-14 14z' fill='%234cc97e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b0a;
+      --surface: #0f1210;
+      --card: #131715;
+      --line: #232825;
+      --line-strong: #353c38;
+      --ink: #eff1ec;
+      --ink-2: #a8afa6;
+      --ink-3: #6c736b;
+      --amber: #e8a33d;
+      --amber-soft: rgba(232, 163, 61, 0.12);
+      --warm: #f6d39c;
+      --leaf: #4cc97e;
+      --leaf-soft: rgba(76, 201, 126, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 70% 35% at 50% 0%, rgba(76, 201, 126, 0.05), transparent 62%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.65;
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: inherit; text-decoration: none; }
+
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    .article-wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 11, 10, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 0.82rem;
+      color: var(--ink-2);
+    }
+    .nav-right a:hover { color: var(--ink); }
+    .nav-cta {
+      padding: 7px 14px;
+      border-radius: 6px;
+      background: var(--leaf);
+      color: #06130b;
+      font-weight: 600;
+    }
+    .nav-cta:hover { filter: brightness(1.08); color: #06130b; }
+
+    /* Hero / Paper Header */
+    .paper-head {
+      padding: 52px 0 32px;
+      border-bottom: 1px solid var(--line);
+    }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      margin-bottom: 16px;
+    }
+    .eyebrow b { color: var(--leaf); font-weight: 600; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--line-strong);
+      background: #101412;
+      color: var(--ink-2);
+    }
+    .eyebrow::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--line); }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(1.9rem, 4.3vw, 2.95rem);
+      line-height: 1.08;
+      letter-spacing: -0.028em;
+      font-weight: 900;
+    }
+    .subtitle {
+      margin: 0 0 22px;
+      font-size: 1.08rem;
+      color: var(--ink-2);
+      max-width: 68ch;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      font-size: 0.8rem;
+      color: var(--ink-3);
+      margin-bottom: 24px;
+    }
+    .meta-row strong { color: var(--ink-2); font-weight: 500; }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid var(--line-strong);
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s ease, filter 0.15s ease;
+    }
+    .btn:hover { border-color: var(--leaf); }
+    .btn.primary {
+      background: var(--leaf);
+      border-color: var(--leaf);
+      color: #06130b;
+    }
+    .btn.primary:hover { filter: brightness(1.08); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.15;
+      margin-bottom: 4px;
+    }
+    .kpi-lbl {
+      font-size: 0.78rem;
+      color: var(--ink-2);
+      line-height: 1.35;
+    }
+
+    /* Paper Body */
+    .paper-body { padding: 36px 0 64px; }
+    .abstract-box {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-left: 3px solid var(--leaf);
+      border-radius: 10px;
+      padding: 20px 22px;
+      margin-bottom: 36px;
+    }
+    .abstract-box h2 {
+      margin: 0 0 8px;
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--leaf);
+    }
+    .abstract-box p {
+      margin: 0 0 12px;
+      color: var(--ink-2);
+      font-size: 0.96rem;
+    }
+    .abstract-box p:last-child { margin-bottom: 0; }
+
+    h2.sec {
+      margin: 44px 0 14px;
+      font-size: 1.48rem;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3.sub {
+      margin: 26px 0 10px;
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    p { margin: 0 0 16px; color: var(--ink-2); }
+    p strong, li strong { color: var(--ink); }
+    ul, ol { margin: 0 0 18px; padding-left: 22px; color: var(--ink-2); }
+    li { margin-bottom: 8px; }
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84em;
+      background: #121614;
+      border: 1px solid var(--line);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    /* Formula & Callout Cards */
+    .formula-card {
+      background: #0c0f0d;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin: 16px 0 22px;
+      overflow-x: auto;
+    }
+    .formula-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--amber);
+      margin-bottom: 8px;
+    }
+    .formula-lines {
+      font-size: 0.84rem;
+      line-height: 1.75;
+      color: var(--ink);
+      white-space: pre;
+    }
+
+    .callout {
+      background: var(--amber-soft);
+      border: 1px solid rgba(232, 163, 61, 0.35);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin: 22px 0;
+    }
+    .callout.leaf {
+      background: var(--leaf-soft);
+      border-color: rgba(76, 201, 126, 0.35);
+    }
+    .callout-head {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-weight: 600;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+    .callout.leaf .callout-head { color: var(--leaf); }
+    .callout p { margin: 0; font-size: 0.92rem; color: var(--ink); }
+
+    /* Figures */
+    .figure {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 18px 18px 14px;
+      margin: 24px 0 28px;
+    }
+    .figure svg { display: block; width: 100%; height: auto; }
+    .figcaption {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 0.8rem;
+      color: var(--ink-3);
+    }
+    .figcaption strong { color: var(--ink-2); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 18px 0 24px;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      background: #0c0f0d;
+      line-height: 1.3;
+    }
+    tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .hl-leaf { color: var(--leaf); font-weight: 600; }
+    .hl-amber { color: var(--amber); font-weight: 600; }
+
+    /* Repro & BibTeX blocks */
+    .code-block {
+      position: relative;
+      background: #070908;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin: 16px 0 24px;
+      overflow-x: auto;
+    }
+    .code-block pre {
+      margin: 0;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+    .code-block pre.wrap-code {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding-right: 54px;
+    }
+    .copy-mini {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-2);
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .copy-mini:hover { border-color: var(--leaf); color: var(--ink); }
+
+    .refs li { font-size: 0.88rem; margin-bottom: 10px; }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 40px;
+      font-size: 0.78rem;
+      color: var(--ink-3);
+    }
+    .foot-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .foot-row a { color: var(--ink-2); }
+    .foot-row a:hover { color: var(--leaf); }
+
+    @media (max-width: 780px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .nav-right .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 24C7 13 14 7 25 7c0 10-6 17-18 17z" fill="#4cc97e" />
+        </svg>
+        <span>CLOUDLEAF</span>
+      </a>
+      <nav class="nav-right">
+        <a href="/" class="hide-sm">Home</a>
+        <a href="#method" class="hide-sm">Method</a>
+        <a href="#results">Benchmark</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a>
+        <a href="/#quickstart" class="nav-cta">Quickstart</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="paper-head">
+      <div class="article-wrap">
+        <div class="eyebrow mono">
+          <b>Cloudleaf Research</b> · Technical Paper
+          <span class="badge">Apache 2.0</span>
+          <span class="badge">Reproducible Go Benchmark</span>
+        </div>
+        <h1>Detecting Autonomous AI Agents Without Decrypting Traffic or Breaking Accessibility</h1>
+        <p class="subtitle">
+          Zero-decryption bimodal causal telemetry and cognitive canaries for Kubernetes workloads.
+        </p>
+        <div class="meta-row mono">
+          <span><strong>Author:</strong> Goksu Ceylan (Cloudleaf Project)</span>
+          <span><strong>Date:</strong> November 2026</span>
+          <span><strong>Package:</strong> internal/agentdetect</span>
+          <span><strong>Dataset:</strong> 1,000 seeded sessions (5 classes)</span>
+        </div>
+
+        <div class="action-bar">
+          <a href="#reproduce" class="btn primary mono">$ Reproduce in 5s</a>
+          <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/AGENT_DETECTION_PAPER.md" target="_blank" rel="noopener" class="btn">Read Markdown on GitHub &rarr;</a>
+          <a href="https://github.com/goceylan/cloudleaf-k8s/tree/main/internal/agentdetect" target="_blank" rel="noopener" class="btn">Go Implementation &rarr;</a>
+          <button type="button" class="btn mono" onclick="copyText(document.getElementById('bibtex-src').textContent, this)">Copy BibTeX</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--leaf);">0.9649</div>
+            <div class="kpi-lbl">Mode B F1 score (up from 0.8839 cadence-only, +0.0810)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--warm);">99.5%</div>
+            <div class="kpi-lbl">Jittered stealth agent recall (up from 67.5%, +32.0 pp)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--amber);">0</div>
+            <div class="kpi-lbl">Direct Stage-1 quarantines across all 2,000 evaluations</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--ink);">0 Bytes</div>
+            <div class="kpi-lbl">TLS payload decrypted (SNI &amp; socket timestamps only)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <article class="paper-body">
+      <div class="article-wrap">
+        <div class="abstract-box">
+          <h2 class="mono">Abstract</h2>
+          <p>
+            Binary <em>human vs. bot</em> classifiers break on autonomous AI agents: recent browser benchmarks show they misclassify <strong>34.5%–39.1%</strong> of AI agents as humans, while pointer-sparsity blockers lock out screen-reader and password-manager users and fail completely in headless APIs, MCP servers, and Kubernetes pods. Conversely, runtime eBPF detectors that hook <code>SSL_read</code>/<code>SSL_write</code> to inspect prompt payloads breach zero-secret boundaries.
+          </p>
+          <p>
+            We introduce <strong>Zero-Decryption Two-Stage Agent Detection</strong>, built in pure Go standard library inside Cloudleaf (<code>internal/agentdetect</code>). <strong>Stage 1</strong> combines bimodal sawtooth OODA cadence, Poisson-null-adjusted causal coupling between inbound LLM response timestamps (SNI/IP metadata only) and local actions, and schema-probe density—while enforcing a strict invariant: <strong>Stage 1 never triggers pod quarantine</strong>. Discovered shadow agents are routed to <strong>Stage 2 cognitive canaries</strong> (decoy services, zero-privilege RBAC tokens, break-glass MCP tools), where one unauthorized touch authorizes <code>&lt;500ms</code> reversible containment via <code>cloudleaf undo</code>.
+          </p>
+        </div>
+
+        <h2 class="sec" id="problem">1. Why Legacy Bot Detection Fails on AI Agents</h2>
+        <p>
+          Legacy security stacks assume two populations: slow, organic humans and fast, uniform scripts. Autonomous LLM agents occupy a distinct third regime—plus a fourth <em>hybrid</em> regime when a human hands a live session to an AI assistant mid-flight.
+        </p>
+        <ul>
+          <li><strong>Binary misrouting:</strong> Multi-class browser automation research (<code>arXiv:2607.26935</code>, 2026) demonstrates that binary human-vs-bot models misclassify <strong>39.1% (MLP)</strong> to <strong>34.5% (SAINT)</strong> of AI agents as human because LLM inference latency resembles human reading pauses.</li>
+          <li><strong>Accessibility collisions:</strong> Akamai telemetry reports <strong>&gt;98%</strong> of AI browser agent sessions lack natural mouse or wheel streams. Blocking on sparse pointers or exact element-center clicks misclassifies JAWS, NVDA, VoiceOver, switch-device, and password-manager users—creating WCAG/ADA compliance risk.</li>
+          <li><strong>The headless Kubernetes blind spot:</strong> Backend REST APIs, CLI shells, and MCP servers have no DOM and no mouse cursor. Decrypting TLS via eBPF uprobes exposes sensitive prompts and breaks across runtime TLS upgrades.</li>
+        </ul>
+
+        <h2 class="sec" id="taxonomy">2. Six-Layer Detection Taxonomy</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Layer</th>
+                <th>Signal / Mechanism</th>
+                <th>vs. Human</th>
+                <th>vs. Script</th>
+                <th>Headless K8s</th>
+                <th>Hard-Block FP Risk</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">L1 · Crypto ID</td>
+                <td>IETF Web Bot Auth (RFC 9421), SPIFFE/SPIRE NHI, OAuth OBO</td>
+                <td>High (signed)</td>
+                <td>High (signed)</td>
+                <td class="hl-leaf">Yes</td>
+                <td class="hl-leaf">Zero (fails open on rogues)</td>
+              </tr>
+              <tr>
+                <td class="mono">L2 · Transport</td>
+                <td>JA4/JA4H, cloud browser ASNs, CDP leaks, missing subresources</td>
+                <td>Medium</td>
+                <td>Low–Med</td>
+                <td>Partial</td>
+                <td>Medium</td>
+              </tr>
+              <tr>
+                <td class="mono">L3 · Browser UI</td>
+                <td>Pointer sparsity, bounding-box clicks, UI-trace pauses (<code>arXiv:2605.14786</code>, up to 96% model F1)</td>
+                <td>High</td>
+                <td>High</td>
+                <td>No</td>
+                <td class="hl-amber">High (screen readers / AT)</td>
+              </tr>
+              <tr>
+                <td class="mono">L4 · Cadence</td>
+                <td>Bimodal sawtooth OODA timing (1–15s pauses + &lt;500ms bursts) + schema probes</td>
+                <td>Med–High</td>
+                <td class="hl-leaf">Very High</td>
+                <td class="hl-leaf">Yes</td>
+                <td class="hl-amber">Medium (3.8%–8% on CI/CLI)</td>
+              </tr>
+              <tr>
+                <td class="mono">L5 · Causal eBPF</td>
+                <td>LLM endpoint SNI/socket response timestamp causally preceding syscalls/MCP calls</td>
+                <td class="hl-leaf">Very High</td>
+                <td class="hl-leaf">Very High</td>
+                <td class="hl-leaf">Yes</td>
+                <td>Low–Med (shared CI pods)</td>
+              </tr>
+              <tr>
+                <td class="mono">L6 · Canaries</td>
+                <td>Unused decoy services, zero-priv RBAC tokens, forbidden break-glass MCP tools</td>
+                <td class="hl-leaf">Near-Exact</td>
+                <td class="hl-leaf">Very High</td>
+                <td class="hl-leaf">Yes</td>
+                <td class="hl-leaf">Near-Zero</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="sec" id="method">3. Zero-Decryption Two-Stage Architecture</h2>
+        <p>
+          Cloudleaf decouples <strong>probabilistic discovery (Stage 1)</strong> from <strong>deterministic containment (Stage 2)</strong>. Passive telemetry finds shadow agents so the offline planner surrounds them with tailored traps; only an actual trap touch can isolate a pod.
+        </p>
+
+        <div class="figure">
+          <svg viewBox="0 0 760 250" role="img" aria-label="Cloudleaf Zero-Decryption Two-Stage Agent Detection Architecture">
+            <defs>
+              <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4cc97e" />
+              </marker>
+              <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#e8a33d" />
+              </marker>
+            </defs>
+
+            <!-- Box 1: Telemetry -->
+            <rect x="10" y="34" width="165" height="178" rx="9" fill="#101412" stroke="#353c38" stroke-width="1.2" />
+            <text x="24" y="58" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.2">ZERO-PAYLOAD INPUTS</text>
+            <text x="24" y="84" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="13" font-weight="700">Pod Metadata</text>
+            <text x="24" y="108" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="10.5">• EventAction</text>
+            <text x="34" y="123" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="9.5">execve / connect / MCP</text>
+            <text x="24" y="145" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="10.5">• EventSchemaProbe</text>
+            <text x="34" y="160" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="9.5">tools/list · --help</text>
+            <text x="24" y="182" fill="#e8a33d" font-family="IBM Plex Mono, monospace" font-size="10.5">• EventLLMResponse</text>
+            <text x="34" y="197" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="9.5">SNI/IP timestamp only</text>
+
+            <line x1="175" y1="123" x2="203" y2="123" stroke="#4cc97e" stroke-width="1.5" marker-end="url(#arr-g)" />
+
+            <!-- Box 2: Stage 1 -->
+            <rect x="208" y="22" width="218" height="202" rx="9" fill="#131815" stroke="#4cc97e" stroke-width="1.3" />
+            <text x="222" y="46" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.2">STAGE 1 · PASSIVE DISCOVERY</text>
+            <text x="222" y="70" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="13.5" font-weight="800">internal/agentdetect</text>
+            <text x="222" y="96" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10">1. Bimodal OODA Sawtooth</text>
+            <text x="222" y="114" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10">2. Poisson Causal Lift</text>
+            <text x="222" y="132" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10">3. Schema Probe Density</text>
+            <text x="222" y="150" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10">4. Flat-Script Penalty</text>
+            <rect x="222" y="168" width="190" height="42" rx="6" fill="rgba(76,201,126,0.12)" stroke="rgba(76,201,126,0.45)" />
+            <text x="232" y="185" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600">HARD SAFETY INVARIANT</text>
+            <text x="232" y="200" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="9.5">RecommendQuarantine = false</text>
+
+            <line x1="426" y1="123" x2="454" y2="123" stroke="#4cc97e" stroke-width="1.5" marker-end="url(#arr-g)" />
+
+            <!-- Box 3: Stage 2 -->
+            <rect x="459" y="22" width="142" height="202" rx="9" fill="#151410" stroke="#e8a33d" stroke-width="1.3" />
+            <text x="472" y="46" fill="#e8a33d" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.1">STAGE 2 · TRAPS</text>
+            <text x="472" y="70" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="13" font-weight="800">Canaries</text>
+            <text x="472" y="98" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10">• Decoy Services</text>
+            <text x="472" y="118" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10">• Canary RBAC SA</text>
+            <text x="472" y="138" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10">• Break-Glass MCP</text>
+            <text x="472" y="176" fill="#f6d39c" font-family="IBM Plex Mono, monospace" font-size="9.5">0 secrets read</text>
+            <text x="472" y="192" fill="#f6d39c" font-family="IBM Plex Mono, monospace" font-size="9.5">0-FP on benign</text>
+            <text x="472" y="208" fill="#f6d39c" font-family="IBM Plex Mono, monospace" font-size="9.5">traffic &amp; CI</text>
+
+            <line x1="601" y1="123" x2="627" y2="123" stroke="#e8a33d" stroke-width="1.5" marker-end="url(#arr-a)" />
+
+            <!-- Box 4: Containment -->
+            <rect x="632" y="42" width="118" height="162" rx="9" fill="#171210" stroke="#e8a33d" stroke-width="1.3" />
+            <text x="644" y="66" fill="#e8a33d" font-family="IBM Plex Mono, monospace" font-size="9.5">ON CANARY HIT</text>
+            <text x="644" y="90" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="14" font-weight="900">&lt;500ms</text>
+            <text x="644" y="112" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">Seal pod alive</text>
+            <text x="644" y="128" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">Replica 200 OK</text>
+            <text x="644" y="158" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600">cloudleaf undo</text>
+            <text x="644" y="174" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="9">100% reversible</text>
+          </svg>
+          <div class="figcaption">
+            <strong>Figure 1.</strong> Cloudleaf separates Stage 1 passive discovery (<code>internal/agentdetect</code>) from Stage 2 deterministic containment. Passive behavioral false positives never quarantine pods; they only ensure dormant canary traps exist in the namespace.
+          </div>
+        </div>
+
+        <h3 class="sub">3.1 Mathematical Formulation</h3>
+        <p>
+          For a time-ordered pod trace with <em>m</em> &ge; 6 actions <em>A</em> = (<em>t</em><sub>1</sub>, &hellip;, <em>t</em><sub><em>m</em></sub>) and <em>k</em> inbound LLM-endpoint response timestamps <em>L</em> = (&#x2113;<sub>1</sub>, &hellip;, &#x2113;<sub><em>k</em></sub>) matched via TLS SNI/DNS metadata (<code>api.anthropic.com</code>, <code>api.openai.com</code>, Vertex AI, Bedrock, Azure OpenAI, internal <code>vllm</code>/<code>ollama</code>), Cloudleaf extracts three interpretable signals:
+        </p>
+
+        <div class="formula-card mono">
+          <div class="formula-title">Signal 1 · Bimodal Sawtooth OODA Cadence</div>
+          <div class="formula-lines">Burst gap (g=1):   Δt ≤ 500ms     |  Inference pause (g=2): 1.0s ≤ Δt ≤ 15.0s
+BimodalBalance   = clamp01( 2 · sqrt(BurstRatio · InferencePauseRatio) / 0.75 )
+AlternationScore = clamp01( transitions(1↔2) / (0.35 · (m − 2)) )
+CadenceSignal    = 0.55 · BimodalBalance + 0.45 · AlternationScore</div>
+        </div>
+
+        <div class="formula-card mono">
+          <div class="formula-title">Signal 2 · Zero-Decryption Causal Coupling (Poisson-Null Adjusted)</div>
+          <div class="formula-lines">Coupled(t_i)     = 1  iff  nearest preceding ℓ* ≤ t_i satisfies  20ms ≤ t_i − ℓ* ≤ 1500ms
+λ                = |L| / max(T_span, 1.0s)        |  Window |W| = 1.48s
+P_null           = 1 − exp(−λ · |W|)              (chance baseline for random LLM traffic)
+CausalLift       = clamp01( CausalCouplingRaw − P_null )</div>
+        </div>
+
+        <div class="formula-card mono">
+          <div class="formula-title">Combined Score, Graceful Degradation &amp; Flat-Script Penalty</div>
+          <div class="formula-lines">Mode B (|L| > 0):  S = 0.50·clamp01(CausalLift/0.30) + 0.35·CadenceSignal + 0.15·ProbeSignal
+Mode A (|L| = 0):  S = 0.80·CadenceSignal + 0.20·ProbeSignal   (fallback for local in-pod LLMs)
+Flat-script guard: if (CV &lt; 0.20 or (BurstRatio &gt; 0.92 and PauseRatio &lt; 0.05)) and CausalLift &lt; 0.15:
+                     S = 0.25 · S  →  class = deterministic-script
+Threshold:         S ≥ 0.58  →  class = autonomous-agent, RecommendTraps = true, RecommendQuarantine = false</div>
+        </div>
+
+        <h2 class="sec" id="results">4. Controlled Simulation Benchmark (n = 1,000)</h2>
+        <p>
+          We evaluated both modes on a deterministic, seeded simulation (<code>seed=42</code>, 200 sessions per class across 5 archetypes = <strong>1,000 total sessions</strong>) implemented in <code>internal/agentdetect/benchmark.go</code>:
+          <code>human_operator</code>, <code>cron_polling_script</code>, <code>noisy_ci_pipeline</code> (multi-stage bursty build steps + 15% uncorrelated background LLM calls), <code>llm_agent_standard</code>, and <code>llm_agent_jittered_evasion</code> (injecting 150–950ms reaction jitter, 120–1220ms inter-tool delays, and skipping schema probes 50% of the time).
+        </p>
+
+        <div class="figure">
+          <svg viewBox="0 0 760 304" role="img" aria-label="Mode A vs Mode B Benchmark Comparison Bar Chart">
+            <text x="16" y="22" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="14" font-weight="800">Mode A (Cadence Only) vs. Mode B (Zero-Decryption eBPF Causal Coupling)</text>
+            <rect x="16" y="34" width="11" height="11" rx="2" fill="#5b6660" />
+            <text x="33" y="43" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10.5">Mode A: Cadence + Schema Only</text>
+            <rect x="260" y="34" width="11" height="11" rx="2" fill="#4cc97e" />
+            <text x="277" y="43" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="10.5">Mode B: Zero-Decryption eBPF Causal Coupling</text>
+
+            <!-- Gridlines (x=210 to x=670 => width=460px = 100%) -->
+            <line x1="210" y1="62" x2="210" y2="268" stroke="#353c38" stroke-width="1" />
+            <line x1="325" y1="62" x2="325" y2="268" stroke="#1e2320" stroke-width="1" stroke-dasharray="3 3" />
+            <line x1="440" y1="62" x2="440" y2="268" stroke="#1e2320" stroke-width="1" stroke-dasharray="3 3" />
+            <line x1="555" y1="62" x2="555" y2="268" stroke="#1e2320" stroke-width="1" stroke-dasharray="3 3" />
+            <line x1="670" y1="62" x2="670" y2="268" stroke="#1e2320" stroke-width="1" stroke-dasharray="3 3" />
+
+            <!-- Row 1: F1 Score (88.39% vs 96.49%) -->
+            <text x="16" y="90" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="11.5">F1 Score</text>
+            <rect x="210" y="70" width="406.6" height="14" rx="3" fill="#5b6660" />
+            <text x="624" y="81" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10.5">0.8839</text>
+            <rect x="210" y="87" width="443.9" height="14" rx="3" fill="#4cc97e" />
+            <text x="661" y="98" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600">0.9649</text>
+
+            <!-- Row 2: Overall Recall (83.75% vs 99.75%) -->
+            <text x="16" y="132" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="11.5">Overall Recall</text>
+            <rect x="210" y="112" width="385.3" height="14" rx="3" fill="#5b6660" />
+            <text x="602" y="123" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10.5">83.75%</text>
+            <rect x="210" y="129" width="458.9" height="14" rx="3" fill="#4cc97e" />
+            <text x="676" y="140" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600">99.75%</text>
+
+            <!-- Row 3: Jittered Evasion Recall (67.5% vs 99.5%) -->
+            <text x="16" y="174" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="11.5">Jittered Agent Recall</text>
+            <rect x="210" y="154" width="310.5" height="14" rx="3" fill="#5b6660" />
+            <text x="528" y="165" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10.5">67.5%</text>
+            <rect x="210" y="171" width="457.7" height="14" rx="3" fill="#4cc97e" />
+            <text x="675" y="182" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600">99.5%</text>
+
+            <!-- Row 4: Precision (93.58% vs 93.44%) -->
+            <text x="16" y="216" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="11.5">Precision</text>
+            <rect x="210" y="196" width="430.5" height="14" rx="3" fill="#5b6660" />
+            <text x="648" y="207" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10.5">93.58%</text>
+            <rect x="210" y="213" width="429.8" height="14" rx="3" fill="#4cc97e" />
+            <text x="647" y="224" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="10.5">93.44%</text>
+
+            <!-- Row 5: Non-Agent Passive FPR (3.83% vs 4.67%) -->
+            <text x="16" y="256" fill="#e8a33d" font-family="IBM Plex Mono, monospace" font-size="11.5">Passive FPR (lower=better)</text>
+            <rect x="210" y="238" width="17.6" height="12" rx="3" fill="#8b6b36" />
+            <text x="235" y="248" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10">3.83% (0 quarantines)</text>
+            <rect x="210" y="253" width="21.5" height="12" rx="3" fill="#e8a33d" />
+            <text x="239" y="263" fill="#e8a33d" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">4.67% (0 quarantines)</text>
+
+            <!-- Axis ticks -->
+            <text x="206" y="286" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="10">0%</text>
+            <text x="315" y="286" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="10">25%</text>
+            <text x="430" y="286" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="10">50%</text>
+            <text x="545" y="286" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="10">75%</text>
+            <text x="656" y="286" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="10">100%</text>
+          </svg>
+          <div class="figcaption">
+            <strong>Figure 2.</strong> Exact measured results from <code>cloudleaf detect-agents --benchmark --seed=42 --sessions=200</code> (1,000 total sessions). Adding zero-decryption causal LLM coupling recovers 64 of 65 missed stealth agents (+32.0 pp recall on jittered evasion) without reading TLS payloads.
+          </div>
+        </div>
+
+        <h3 class="sub">4.1 Per-Archetype Detection Table</h3>
+        <div class="table-wrap">
+          <table style="font-size:0.78rem;">
+            <thead>
+              <tr>
+                <th>Archetype</th>
+                <th>Class</th>
+                <th class="num">Mode A</th>
+                <th class="num">A Score</th>
+                <th class="num">Mode B</th>
+                <th class="num">B Score</th>
+                <th class="num">Quar.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">human_operator</td>
+                <td>Non-Agent</td>
+                <td class="num mono">16/200 (8.0%)</td>
+                <td class="num mono">0.276</td>
+                <td class="num mono">16/200 (8.0%)</td>
+                <td class="num mono">0.276</td>
+                <td class="num mono hl-leaf">0</td>
+              </tr>
+              <tr>
+                <td class="mono">cron_polling_script</td>
+                <td>Non-Agent</td>
+                <td class="num mono">0/200 (0.0%)</td>
+                <td class="num mono">0.000</td>
+                <td class="num mono">0/200 (0.0%)</td>
+                <td class="num mono">0.000</td>
+                <td class="num mono hl-leaf">0</td>
+              </tr>
+              <tr>
+                <td class="mono">noisy_ci_pipeline</td>
+                <td>Non-Agent</td>
+                <td class="num mono">7/200 (3.5%)</td>
+                <td class="num mono">0.292</td>
+                <td class="num mono">12/200 (6.0%)</td>
+                <td class="num mono">0.293</td>
+                <td class="num mono hl-leaf">0</td>
+              </tr>
+              <tr>
+                <td class="mono">llm_agent_standard</td>
+                <td class="hl-leaf">AI Agent</td>
+                <td class="num mono">200/200 (100%)</td>
+                <td class="num mono">0.884</td>
+                <td class="num mono hl-leaf">200/200 (100%)</td>
+                <td class="num mono hl-leaf">0.913</td>
+                <td class="num mono hl-leaf">0</td>
+              </tr>
+              <tr>
+                <td class="mono">llm_agent_jittered_evasion</td>
+                <td class="hl-leaf">AI Agent</td>
+                <td class="num mono hl-amber">135/200 (67.5%)</td>
+                <td class="num mono">0.660</td>
+                <td class="num mono hl-leaf">199/200 (99.5%)</td>
+                <td class="num mono hl-leaf">0.794</td>
+                <td class="num mono hl-leaf">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout leaf">
+          <div class="callout-head mono">Key Empirical Proof of the Two-Stage Invariant</div>
+          <p>
+            Even with a <strong>0.9649 F1</strong> detector, Mode B still flags <strong>8.0%</strong> of fast human CLI sessions and <strong>6.0%</strong> of noisy CI pods passively. Wiring any probabilistic agent classifier directly to pod quarantine would disrupt production operators and builds on day one. Under Cloudleaf's invariant, those 28 passive false positives trigger <strong>zero quarantines and zero alerts</strong>—they only verify that dormant canary traps are present in the namespace.
+          </p>
+        </div>
+
+        <h2 class="sec" id="limitations">5. Limitations &amp; Threats to Validity</h2>
+        <div class="callout">
+          <div class="callout-head mono">Controlled Simulation vs. Production Cluster Telemetry</div>
+          <p>
+            All benchmark numbers above come from our deterministic synthetic trace generators (<code>internal/agentdetect/benchmark.go</code>, <code>seed=42</code>), not live enterprise Kubernetes traces. Production clusters introduce richer confounders—long-tail SSE token streaming, NATed egress proxies, and multi-tenant pods—which must be validated in live <code>dry-run</code> cluster trials before tuning production thresholds.
+          </p>
+        </div>
+        <ul>
+          <li><strong>Causal sleep evasion:</strong> An evasion-aware agent can sleep <code>&gt;2s</code> after every LLM response to exit the <code>1500ms</code> causal window. Doing so imposes a heavy latency tax on multi-step workflows and still cannot evade <strong>Stage 2 cognitive canaries</strong>, which are timing-independent.</li>
+          <li><strong>Unmapped internal LLM gateways:</strong> Pods routing through custom reverse proxies or loopback local models fall back gracefully to Mode A cadence scoring until operators register their internal gateway hostnames in <code>KnownLLMEndpoints</code>.</li>
+        </ul>
+
+        <h2 class="sec" id="reproduce">6. Reproduce Every Number Locally</h2>
+        <p>
+          Zero external Go dependencies. Zero Kubernetes cluster required. Clone and run in under five seconds:
+        </p>
+        <div class="code-block">
+          <button type="button" class="copy-mini mono" onclick="copyText(document.getElementById('repro-cmd').textContent, this)">Copy</button>
+          <pre id="repro-cmd">git clone https://github.com/goceylan/cloudleaf-k8s.git
+cd cloudleaf-k8s
+go test -count=1 -race -v ./internal/agentdetect/...
+go run ./cmd/cloudleaf detect-agents --benchmark --seed=42 --sessions=200</pre>
+        </div>
+
+        <h3 class="sub">Cite This Paper (BibTeX)</h3>
+        <div class="code-block">
+          <button type="button" class="copy-mini mono" onclick="copyText(document.getElementById('bibtex-src').textContent, this)">Copy</button>
+          <pre id="bibtex-src" class="wrap-code">@techreport{ceylan2026cloudleaf_agentdetect,
+  author      = {Ceylan, Goksu},
+  title       = {Detecting Autonomous AI Agents Without Decrypting Traffic or Breaking Accessibility: Zero-Decryption Bimodal Causal Telemetry and Cognitive Canaries for Kubernetes Workloads},
+  institution = {Cloudleaf Project},
+  year        = {2026},
+  month       = {November},
+  url         = {https://cloudleaf.ca/research/detecting-ai-agents},
+  note        = {Open-source Go implementation (Apache 2.0): https://github.com/goceylan/cloudleaf-k8s}
+}</pre>
+        </div>
+
+        <h2 class="sec" id="references">7. References</h2>
+        <ol class="refs">
+          <li>Lugoloobi et al., <em>"Known By Their Actions: Fingerprinting LLM Browser Agents via UI Traces,"</em> arXiv:2605.14786 / NeurIPS 2026.</li>
+          <li><em>"What Does It Take to Detect an AI Agent? Minimal Feature Sets for Behavioral Detection under Browser Automation,"</em> arXiv:2607.26935 (July 2026).</li>
+          <li>IETF HTTP Message Signatures (<strong>RFC 9421</strong>) &amp; Web Bot Auth (<code>Signature-Agent</code> Card drafts), 2024–2026.</li>
+          <li>Cloudflare Research, <em>Precursor</em> (continuous mid-session hybrid handoff detection) &amp; <em>BotBase</em>, 2025–2026.</li>
+          <li>Akamai Security Research, Sparse Pointer/Wheel Telemetry and Masked Autoencoders for AI Browser Agent Detection, 2025–2026.</li>
+          <li>Cloudleaf Architecture &amp; Security Audit: <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/DESIGN.md" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">DESIGN.md</a> and <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/SECURITY_AUDIT.md" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">SECURITY_AUDIT.md</a>.</li>
+        </ol>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row mono">
+      <span><strong style="color:var(--ink);">CLOUDLEAF RESEARCH</strong> · Apache 2.0 · Zero-Decryption Kubernetes Deception</span>
+      <span>
+        <a href="/">cloudleaf.ca</a> &nbsp;·&nbsp;
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp;
+        <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/AGENT_DETECTION_PAPER.md" target="_blank" rel="noopener">Markdown Source</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    function copyText(text, btn) {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>
