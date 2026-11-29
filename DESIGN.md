@@ -142,3 +142,20 @@ To prove Cloudleaf's claims credibly for both engineering teams and investors:
 2. **Containment Latency:** `<500ms` p99 in live `kind` cluster (`<5ms` in local in-memory state machine) from trap trigger to Deny-All NetworkPolicy + Service label detach.
 3. **Zero-Downtime Replacement:** `frontend` → `payments-api` stays `200 OK` while the compromised `payments-api` pod is quarantined and replaced.
 4. **Reversibility:** `cloudleaf undo <id>` restores 100% of original Pod labels and removes quarantine policies with zero orphaned resources.
+
+---
+
+## 8. Roadmap (v0.2–v0.3)
+
+### v0.2 — Empirical Benchmarks & Deep Forensic Freeze
+- **Published Benchmark Results:** Execute the pre-registered protocols in `docs/BENCHMARK_PAPER.md` (100-Benign vs. 20-Prompt-Injection MCP Canary Eval and `kindnet` vs. `Calico iptables` vs. `Calico eBPF` vs. `Cilium eBPF` active-socket cutoff).
+- **Optional Reversible Process Freeze (`cgroup.freeze`):** Pause threads and open sockets mid-flight on legacy iptables CNIs without destroying memory forensics; `cloudleaf undo` writes `0` to resume cleanly.
+- **Automated Trap Rotation:** Periodic background rotation of canary tokens, file honeytokens, and decoy names synchronized with Deployment rollouts.
+
+### v0.3 — Identity-Scoped Perimeter Canaries (Kubernetes Gateway API / Envoy)
+Extend Cloudleaf from in-cluster post-breach containment to the **public API edge** without compromising zero false positives or inline latency budgets:
+- **App-Specific Lures (Not Generic Fuzz Paths):** Materialize cluster-matched decoy API routes (e.g., `/api/v2/settlement-export` or canary MCP endpoints) advertised via realistic lures rather than `/wp-admin`—filtering out internet background scanner noise (Shodan/Censys).
+- **Surgical Credential/Session Containment (Never Global NAT IP Bans):**
+  - Unauthenticated scanner hits decoy → telemetry + optional tarpit/step-up challenge (zero collateral impact on corporate VPN/CGNAT users).
+  - Authenticated JWT, API key, or AI-agent token hits decoy → deterministic, **100% reversible token/session quarantine** at Envoy/Gateway API, recorded in the same `ContainmentRecord` ledger and reversed via `cloudleaf undo`.
+- **Fail-Open Edge Contract:** Edge filters run out-of-band or strict fail-open (`<1ms` overhead) so Cloudleaf never blocks legitimate revenue traffic.
