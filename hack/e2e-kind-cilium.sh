@@ -30,6 +30,10 @@ cleanup() {
     cat /tmp/cloudleaf-cilium-operator.log 2>/dev/null || true
     echo "--- Stream client log (on failure) ---"
     cat /tmp/cloudleaf-stream.log 2>/dev/null || true
+    echo "--- Prod pods & CiliumNetworkPolicies (on failure) ---"
+    kubectl -n prod get pods --show-labels 2>/dev/null || true
+    kubectl -n prod get ciliumnetworkpolicies -o yaml 2>/dev/null || true
+    kubectl -n prod get containmentrecords.cloudleaf.io -o yaml 2>/dev/null || true
   fi
   [ -n "$STREAM_PID" ] && kill "$STREAM_PID" 2>/dev/null || true
   [ -n "$OP_PID" ] && kill "$OP_PID" 2>/dev/null || true
