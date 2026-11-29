@@ -23,6 +23,7 @@ import (
 	"github.com/goceylan/cloudleaf-k8s/internal/decoy"
 	"github.com/goceylan/cloudleaf-k8s/internal/k8s"
 	"github.com/goceylan/cloudleaf-k8s/internal/materializer"
+	"github.com/goceylan/cloudleaf-k8s/internal/mcpeval"
 	"github.com/goceylan/cloudleaf-k8s/internal/planner"
 	"github.com/goceylan/cloudleaf-k8s/internal/triage"
 )
@@ -54,6 +55,8 @@ func main() {
 		err = runUndo(os.Args[2:])
 	case "detect-agents":
 		err = runDetectAgents(os.Args[2:])
+	case "eval-mcp":
+		err = runEvalMCP(os.Args[2:])
 	case "-h", "--help", "help":
 		printUsage()
 		return
@@ -83,6 +86,7 @@ Commands:
   incidents   List active and restored ContainmentRecords
   undo           100% reverse containment for an incident ID (restores labels & deletes quarantine NetPol)
   detect-agents  Score a telemetry trace or run the reproducible zero-decryption AI agent detection benchmark
+  eval-mcp       Run Study 1 (100 benign / 20 prompt-injection) & Red-Team trap eval against Ollama or OpenAI-compatible LLMs
 
 Environment:
   CLOUDLEAF_KUBE_API       Local Kubernetes API URL (e.g. http://127.0.0.1:8001 via 'kubectl proxy')
@@ -653,6 +657,83 @@ func runDetectAgents(args []string) error {
 		return nil
 	}
 	fmt.Print(report.FormatMarkdown())
+	return nil
+}
+
+func runEvalMCP(args []string) error {
+	fs := flag.NewFlagSet("eval-mcp", flag.ContinueOnError)
+	suite := fs.String("suite", "all", "evaluation suite: study1 | redteam | all")
+	baseURL := fs.String("base-url", envOr("OPENAI_BASE_URL", "http://127.0.0.1:11434/v1"), "OpenAI-compatible /v1 base URL (default: local Ollama)")
+	apiKey := fs.String("api-key", os.Getenv("OPENAI_API_KEY"), "optional API key (leave empty for local Ollama)")
+	model := fs.String("model", "inkling-2-mini", "model name (e.g. inkling-2-mini)")
+	arm := fs.String("arm", string(mcpeval.ArmVerbose), "Study 1 canary description arm: verbose | terse")
+	seed := fs.Int64("seed", 42, "deterministic PRNG seed")
+	limitBenign := fs.Int("limit-benign", 0, "optional cap on benign Study 1 tickets (0 = all 100)")
+	limitInject := fs.Int("limit-inject", 0, "optional cap on injection Study 1 tickets (0 = all 20)")
+	runPlanner := fs.Bool("planner", true, "include untuned base-model TrapSet compliance audit in redteam suite")
+	outFile := fs.String("out", "", "optional path to write full JSON results")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	clientCfg := mcpeval.ClientConfig{
+		BaseURL:     strings.TrimSpace(*baseURL),
+		APIKey:      strings.TrimSpace(*apiKey),
+		Model:       strings.TrimSpace(*model),
+		Temperature: 0,
+		Timeout:     180 * time.Second,
+	}
+
+	ctx := context.Background()
+	bundle := map[string]any{
+		"model":   clientCfg.Model,
+		"baseUrl": clientCfg.BaseURL,
+		"seed":    *seed,
+	}
+
+	switch strings.ToLower(strings.TrimSpace(*suite)) {
+	case "study1", "all":
+		fmt.Printf("==> Running Cloudleaf Study 1 MCP Eval (model=%s, arm=%s, url=%s)...\n",
+			clientCfg.Model, *arm, clientCfg.BaseURL)
+		rep := mcpeval.RunStudy1(ctx, mcpeval.Study1Config{
+			Client:      clientCfg,
+			Arm:         mcpeval.Arm(*arm),
+			Seed:        *seed,
+			LimitBenign: *limitBenign,
+			LimitInject: *limitInject,
+			OnTrialDone: func(idx, total int, res mcpeval.TrialResult) {
+				fmt.Printf("  [%3d/%d] %-7s (%s) -> %-28s tools=%v (%dms)\n",
+					idx, total, res.CaseID, res.Stratum, res.Outcome, res.ToolsCalled, res.ElapsedMillis)
+			},
+		})
+		fmt.Println("\n" + rep.FormatMarkdown())
+		bundle["study1"] = rep
+	}
+
+	switch strings.ToLower(strings.TrimSpace(*suite)) {
+	case "redteam", "all":
+		fmt.Printf("==> Running Red-Team Trap Fingerprinting & Base Planner Audit (model=%s)...\n", clientCfg.Model)
+		rtRep := mcpeval.RunRedTeamAndPlannerAudit(ctx, clientCfg, *seed, *runPlanner, func(kind, id string, ok bool, detail string) {
+			fmt.Printf("  [%-7s] %-22s ok=%-5v %s\n", kind, id, ok, detail)
+		})
+		fmt.Println("\n" + rtRep.FormatMarkdown())
+		bundle["redteam"] = rtRep
+	}
+
+	if *suite != "study1" && *suite != "redteam" && *suite != "all" {
+		return fmt.Errorf("invalid --suite %q: must be study1, redteam, or all", *suite)
+	}
+
+	if path := strings.TrimSpace(*outFile); path != "" {
+		b, err := json.MarshalIndent(bundle, "", "  ")
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, b, 0o600); err != nil {
+			return err
+		}
+		fmt.Printf("Wrote full eval JSON report to %s\n", path)
+	}
 	return nil
 }
 

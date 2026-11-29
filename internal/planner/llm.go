@@ -469,6 +469,9 @@ func (o *OpenAIProvider) Propose(ctx context.Context, sanitized api.SanitizedClu
 
 func parseTrapSetJSON(text, providerName string) (*api.TrapSet, error) {
 	cleaned := strings.TrimSpace(text)
+	if idx := strings.LastIndex(cleaned, "</think>"); idx != -1 {
+		cleaned = strings.TrimSpace(cleaned[idx+len("</think>"):])
+	}
 	cleaned = strings.TrimPrefix(cleaned, "```json")
 	cleaned = strings.TrimPrefix(cleaned, "```")
 	cleaned = strings.TrimSuffix(cleaned, "```")
