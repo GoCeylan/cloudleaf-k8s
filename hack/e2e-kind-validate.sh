@@ -21,7 +21,12 @@ PROXY_PID=""
 OP_PID=""
 
 cleanup() {
+  rc=$?
   set +e
+  if [ "$rc" -ne 0 ]; then
+    echo "--- Operator log (on failure) ---"
+    cat /tmp/cloudleaf-operator.log 2>/dev/null || true
+  fi
   [ -n "$OP_PID" ] && kill "$OP_PID" 2>/dev/null || true
   [ -n "$PROXY_PID" ] && kill "$PROXY_PID" 2>/dev/null || true
   if [ "${KEEP_CLUSTER:-0}" != "1" ]; then
@@ -139,7 +144,7 @@ assert a["recommendQuarantine"] is False, f"SAFETY VIOLATION: Stage 1 recommende
 print("    PASS: Stage 1 discovered {}/{} (score={}, recommendQuarantine=False)".format(a["namespace"], a["podName"], a["agentScore"]))
 '
 
-PRE_RECS=$(kubectl get containmentrecords.cloudleaf.io -o name | wc -l | tr -d ' ')
+PRE_RECS=$(kubectl -n prod get containmentrecords.cloudleaf.io -o name | wc -l | tr -d ' ')
 PRE_NPS=$(kubectl -n prod get networkpolicies -o name | wc -l | tr -d ' ')
 if [ "$PRE_RECS" != "0" ] || [ "$PRE_NPS" != "0" ]; then
   echo "FAIL: Stage 1 / noise created ContainmentRecords=$PRE_RECS or NetPols=$PRE_NPS" >&2
@@ -161,9 +166,9 @@ curl -sf -X POST "http://127.0.0.1:${DECOY_PORT}/mcp" \
 echo ""
 
 sleep 2
-INCIDENT_ID=$(kubectl get containmentrecords.cloudleaf.io -o jsonpath='{.items[0].spec.incidentId}')
-CONTAIN_MS=$(kubectl get containmentrecords.cloudleaf.io -o jsonpath='{.items[0].spec.containmentMillis}')
-PHASE=$(kubectl get containmentrecords.cloudleaf.io -o jsonpath='{.items[0].spec.phase}')
+INCIDENT_ID=$(kubectl -n prod get containmentrecords.cloudleaf.io -o jsonpath='{.items[0].spec.incidentId}')
+CONTAIN_MS=$(kubectl -n prod get containmentrecords.cloudleaf.io -o jsonpath='{.items[0].spec.containmentMillis}')
+PHASE=$(kubectl -n prod get containmentrecords.cloudleaf.io -o jsonpath='{.items[0].spec.phase}')
 echo "    REAL ContainmentRecord: incidentId=$INCIDENT_ID phase=$PHASE containmentMillis=${CONTAIN_MS}ms"
 
 if [ "$PHASE" != "Quarantined" ] || [ -z "$INCIDENT_ID" ]; then
@@ -194,7 +199,7 @@ sleep 2
 POST_NPS=$(kubectl -n prod get networkpolicies -o name | wc -l | tr -d ' ')
 RESTORED_APP_LABEL=$(kubectl -n prod get pod "$AGENT_POD" -o jsonpath='{.metadata.labels.app}')
 RESTORED_QUAR_LABEL=$(kubectl -n prod get pod "$AGENT_POD" -o jsonpath='{.metadata.labels.cloudleaf\.io/quarantined}')
-RESTORED_PHASE=$(kubectl get containmentrecords.cloudleaf.io -o jsonpath='{.items[0].spec.phase}')
+RESTORED_PHASE=$(kubectl -n prod get containmentrecords.cloudleaf.io -o jsonpath='{.items[0].spec.phase}')
 if [ "$POST_NPS" != "0" ] || [ "$RESTORED_APP_LABEL" != "ai-ops-agent" ] || [ -n "$RESTORED_QUAR_LABEL" ] || [ "$RESTORED_PHASE" != "Restored" ]; then
   echo "FAIL: undo check failed (netpols=$POST_NPS label=$RESTORED_APP_LABEL quar=$RESTORED_QUAR_LABEL phase=$RESTORED_PHASE)" >&2
   exit 1
