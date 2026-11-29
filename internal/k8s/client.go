@@ -516,18 +516,24 @@ func (c *RESTClient) CreateOrUpdateCiliumNetworkPolicy(ctx context.Context, poli
 	if err := validateDNS1123Subdomain(policy.Name, "ciliumNetworkPolicy name"); err != nil {
 		return err
 	}
-	// Cilium eBPF datapath evaluates policy on active flows and cuts established
-	// TCP sockets immediately when ingress/egress are explicitly empty lists.
+	// Use explicit ingressDeny / egressDeny targeting entity "all" (cluster + host + world).
+	// Unlike empty ingress:[] / egress:[] slices (which Cilium v2 omitempty ignores or allows
+	// other cluster policies to override), explicit deny rules take absolute precedence and
+	// cause the Cilium eBPF datapath to drop active established flows immediately.
 	spec := map[string]any{
 		"endpointSelector": map[string]any{
 			"matchLabels": policy.PodSelector,
 		},
 	}
 	if policy.DenyIngress {
-		spec["ingress"] = []any{}
+		spec["ingressDeny"] = []map[string]any{
+			{"fromEntities": []string{"all"}},
+		}
 	}
 	if policy.DenyEgress {
-		spec["egress"] = []any{}
+		spec["egressDeny"] = []map[string]any{
+			{"toEntities": []string{"all"}},
+		}
 	}
 	labels := cloneMap(policy.Labels)
 	if labels[api.LabelManagedTrap] == "" {
