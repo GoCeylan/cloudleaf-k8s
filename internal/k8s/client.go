@@ -524,6 +524,10 @@ func (c *RESTClient) CreateOrUpdateCiliumNetworkPolicy(ctx context.Context, poli
 		"endpointSelector": map[string]any{
 			"matchLabels": policy.PodSelector,
 		},
+		"enableDefaultDeny": map[string]bool{
+			"ingress": policy.DenyIngress,
+			"egress":  policy.DenyEgress,
+		},
 	}
 	if policy.DenyIngress {
 		spec["ingressDeny"] = []map[string]any{
