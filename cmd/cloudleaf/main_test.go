@@ -41,6 +41,7 @@ func TestParseOperatorConfigDefaultsAndValidation(t *testing.T) {
 	if cfg.Mode != api.ModeDryRun || cfg.TrustSourceHeaders || cfg.Listen != ":8443" ||
 		cfg.WebhookListen != ":8444" || cfg.HealthListen != ":8081" ||
 		cfg.MaxPerNS != 2 || cfg.MaxClusterPct != 10 || !cfg.EnableMCP || !cfg.EnableTetragon ||
+		!cfg.EnableAgentDetect || len(cfg.ExtraLLMEndpoints) != 0 ||
 		cfg.OperatorNamespace != "cloudleaf-system" {
 		t.Fatalf("unexpected default operatorConfig: %+v", cfg)
 	}
@@ -57,6 +58,8 @@ func TestParseOperatorConfigDefaultsAndValidation(t *testing.T) {
 		"--max-cluster-pct=25",
 		"--enable-mcp=false",
 		"--enable-tetragon=false",
+		"--enable-agent-detect=false",
+		"--llm-endpoints=vllm.ai.svc,ollama-gw.internal",
 		"--webhook-token=tok-abc",
 		"--trust-source-headers=true",
 		"--trusted-proxy-cidrs=10.0.0.0/8,127.0.0.1/32",
@@ -67,7 +70,8 @@ func TestParseOperatorConfigDefaultsAndValidation(t *testing.T) {
 	}
 	if cfg2.Mode != api.ModeEnforce || !cfg2.TrustSourceHeaders || cfg2.WebhookToken != "tok-abc" ||
 		len(cfg2.Namespaces) != 2 || len(cfg2.TrustedProxyCIDRs) != 2 || cfg2.OperatorNamespace != "sec-ops" ||
-		cfg2.EnableMCP || cfg2.EnableTetragon || !cfg2.AllowUnenforcedCNI || cfg2.MaxPerNS != 5 || cfg2.MaxClusterPct != 25 {
+		cfg2.EnableMCP || cfg2.EnableTetragon || cfg2.EnableAgentDetect || len(cfg2.ExtraLLMEndpoints) != 2 ||
+		!cfg2.AllowUnenforcedCNI || cfg2.MaxPerNS != 5 || cfg2.MaxClusterPct != 25 {
 		t.Fatalf("unexpected parsed operatorConfig: %+v", cfg2)
 	}
 
