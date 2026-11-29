@@ -167,7 +167,18 @@ kubectl -n prod rollout status deployment/ai-ops-stream --timeout=180s
 
 AGENT_POD=$(kubectl -n prod get pods -l app=ai-ops-stream -o jsonpath='{.items[0].metadata.name}')
 AGENT_IP=$(kubectl -n prod get pod "$AGENT_POD" -o jsonpath='{.status.podIP}')
-echo "    Target streaming agent pod: prod/$AGENT_POD (IP=$AGENT_IP)"
+AGENT_NODE=$(kubectl -n prod get pod "$AGENT_POD" -o jsonpath='{.spec.nodeName}')
+CILIUM_POD=$(kubectl -n kube-system get pods -l k8s-app=cilium --field-selector "spec.nodeName=${AGENT_NODE}" -o jsonpath='{.items[0].metadata.name}')
+echo "    Target streaming agent pod: prod/$AGENT_POD (IP=$AGENT_IP node=$AGENT_NODE cilium=$CILIUM_POD)"
+
+echo "==> Waiting for Cilium endpoint for $AGENT_POD ($AGENT_IP) to reach ready state before test..."
+for i in $(seq 1 30); do
+  if kubectl -n kube-system exec "$CILIUM_POD" -- cilium-dbg endpoint list 2>/dev/null | grep "$AGENT_IP" | grep -q "ready"; then
+    break
+  fi
+  sleep 1
+done
+kubectl -n kube-system exec "$CILIUM_POD" -- cilium-dbg endpoint list 2>/dev/null | grep -E "ENDPOINT|$AGENT_IP" || true
 
 echo "==> [4/7] Starting kubectl proxy + real cloudleaf operator (verifying Cilium detection)..."
 kubectl proxy --port="$PROXY_PORT" >/tmp/cloudleaf-cilium-proxy.log 2>&1 &
@@ -297,12 +308,20 @@ CNI_KIND=$(kubectl -n prod get containmentrecords.cloudleaf.io -o jsonpath='{.it
 
 echo "    REAL ContainmentRecord: incident=$INCIDENT_ID cni=$CNI_KIND policyKind=$POLICY_KIND apiContainment=${CONTAIN_MS}ms"
 kubectl -n prod get ciliumnetworkpolicies
-echo "    Cilium endpoint policy enforcement state:"
-for cpod in $(kubectl -n kube-system get pods -l k8s-app=cilium -o name); do
-  echo "    --- $cpod ---"
-  kubectl -n kube-system exec "$cpod" -- cilium-dbg endpoint list 2>/dev/null | grep -E "ENDPOINT|namespace=prod|quarantined|ai-ops-stream" || true
-  kubectl -n kube-system exec "$cpod" -- cilium-dbg policy get 2>/dev/null | head -n 45 || true
+
+echo "    Waiting up to 20s for Cilium endpoint to apply quarantine identity & policy..."
+for i in $(seq 1 20); do
+  EP_LINE=$(kubectl -n kube-system exec "$CILIUM_POD" -- cilium-dbg endpoint list 2>/dev/null | grep "$AGENT_IP" || true)
+  echo "    [+${i}s] $EP_LINE"
+  if echo "$EP_LINE" | grep -q "Enabled" && echo "$EP_LINE" | grep -q "ready"; then
+    break
+  fi
+  sleep 1
 done
+EP_ID=$(kubectl -n kube-system exec "$CILIUM_POD" -- cilium-dbg endpoint list 2>/dev/null | grep "$AGENT_IP" | awk '{print $1}' || true)
+if [ -n "$EP_ID" ]; then
+  kubectl -n kube-system exec "$CILIUM_POD" -- cilium-dbg endpoint log "$EP_ID" 2>/dev/null | tail -n 15 || true
+fi
 
 if [ "$POLICY_KIND" != "CiliumNetworkPolicy" ] || [ "$CNI_KIND" != "cilium" ]; then
   echo "FAIL: expected CiliumNetworkPolicy / cilium, got $POLICY_KIND / $CNI_KIND" >&2
