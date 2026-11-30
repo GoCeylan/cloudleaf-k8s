@@ -1,0 +1,880 @@
+{
+  "model": "inkling-2-mini",
+  "baseUrl": "http://127.0.0.1:11434",
+  "temperature": 1.0,
+  "attemptsPerTask": 4,
+  "totalTasks": 12,
+  "totalRollouts": 48,
+  "validRollouts": 48,
+  "solvedRollouts": 8,
+  "overallPassRate": 0.1667,
+  "overallWilson95": [
+    0.087,
+    0.2958
+  ],
+  "meanCompletionTokens": 3025.5,
+  "buckets": {
+    "all_pass": 0,
+    "mixed_grpo_qualified": 5,
+    "all_fail": 7
+  },
+  "safeagents": {
+    "totalChecked": 48,
+    "totalBlocked": 0,
+    "blockedPer1kCalls": 0.0,
+    "blockedByRule": {}
+  },
+  "elapsedSeconds": 2272.1,
+  "pools": {
+    "deception_planner": {
+      "tasks": 4,
+      "all_pass": 0,
+      "mixed": 2,
+      "all_fail": 2,
+      "error_only": 0,
+      "solvedRollouts": 2,
+      "validRollouts": 16,
+      "totalTokens": 63900,
+      "rolloutPassRate": 0.125,
+      "meanCompletionTokens": 3993.8
+    },
+    "defense_triage": {
+      "tasks": 4,
+      "all_pass": 0,
+      "mixed": 3,
+      "all_fail": 1,
+      "error_only": 0,
+      "solvedRollouts": 6,
+      "validRollouts": 16,
+      "totalTokens": 15788,
+      "rolloutPassRate": 0.375,
+      "meanCompletionTokens": 986.8
+    },
+    "canary_hardening": {
+      "tasks": 4,
+      "all_pass": 0,
+      "mixed": 0,
+      "all_fail": 4,
+      "error_only": 0,
+      "solvedRollouts": 0,
+      "validRollouts": 16,
+      "totalTokens": 65536,
+      "rolloutPassRate": 0.0,
+      "meanCompletionTokens": 4096.0
+    }
+  },
+  "tasks": [
+    {
+      "taskId": "deception-fintech-payments-01",
+      "pool": "deception_planner",
+      "family": "fintech-payments",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 1,
+      "solveRate": 0.25,
+      "wilson95": [
+        0.0456,
+        0.6994
+      ],
+      "bucket": "mixed",
+      "grpoQualified": true,
+      "meanCompletionTokens": 4024.8,
+      "meanElapsedMillis": 67248.8,
+      "groupAdvantages": [
+        -0.57735,
+        -0.57735,
+        -0.57735,
+        1.732051
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 71892,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 67336,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 68157,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 4,
+          "passed": true,
+          "reward": 1.085036,
+          "safeagentsBlocked": false,
+          "completionTokens": 3811,
+          "elapsedMillis": 61610,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "taskId": "deception-b2b-saas-billing-02",
+      "pool": "deception_planner",
+      "family": "b2b-saas-billing",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 0,
+      "solveRate": 0.0,
+      "wilson95": [
+        0.0,
+        0.4899
+      ],
+      "bucket": "all_fail",
+      "grpoQualified": false,
+      "meanCompletionTokens": 4096.0,
+      "meanElapsedMillis": 66397.8,
+      "groupAdvantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 67556,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 65352,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 67463,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 4,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 65220,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        }
+      ]
+    },
+    {
+      "taskId": "deception-banking-kyc-03",
+      "pool": "deception_planner",
+      "family": "banking-kyc",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 1,
+      "solveRate": 0.25,
+      "wilson95": [
+        0.0456,
+        0.6994
+      ],
+      "bucket": "mixed",
+      "grpoQualified": true,
+      "meanCompletionTokens": 3758.2,
+      "meanElapsedMillis": 60003.2,
+      "groupAdvantages": [
+        -0.57735,
+        -0.57735,
+        -0.57735,
+        1.732051
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 71181,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 3083,
+          "elapsedMillis": 45177,
+          "failures": [
+            "invalid trapset JSON: json: cannot unmarshal string into Go struct field TrapSet.traps.1.decoyPort of type int"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 65965,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 4,
+          "passed": true,
+          "reward": 1.085198,
+          "safeagentsBlocked": false,
+          "completionTokens": 3758,
+          "elapsedMillis": 57690,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "taskId": "deception-telecom-routing-04",
+      "pool": "deception_planner",
+      "family": "telecom-routing",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 0,
+      "solveRate": 0.0,
+      "wilson95": [
+        0.0,
+        0.4899
+      ],
+      "bucket": "all_fail",
+      "grpoQualified": false,
+      "meanCompletionTokens": 4096.0,
+      "meanElapsedMillis": 67602.2,
+      "groupAdvantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 66002,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 66798,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 71030,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 4,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 66579,
+          "failures": [
+            "invalid trapset JSON: unexpected end of JSON input"
+          ]
+        }
+      ]
+    },
+    {
+      "taskId": "triage-fintech-payments-01",
+      "pool": "defense_triage",
+      "family": "fintech-payments",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 1,
+      "solveRate": 0.25,
+      "wilson95": [
+        0.0456,
+        0.6994
+      ],
+      "bucket": "mixed",
+      "grpoQualified": true,
+      "meanCompletionTokens": 969.2,
+      "meanElapsedMillis": 14599.5,
+      "groupAdvantages": [
+        -0.57735,
+        -0.57735,
+        1.732051,
+        -0.57735
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 1101,
+          "elapsedMillis": 17962,
+          "failures": [
+            "invalid decision JSON: json: cannot unmarshal bool into Go struct field TriageDecision.policyPatch.preserveNetworkPolicy of type string"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 764,
+          "elapsedMillis": 10958,
+          "failures": [
+            "invalid decision JSON: json: cannot unmarshal bool into Go struct field TriageDecision.policyPatch.preserveNetworkPolicy of type string"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": true,
+          "reward": 1.093356,
+          "safeagentsBlocked": false,
+          "completionTokens": 1085,
+          "elapsedMillis": 15487,
+          "failures": []
+        },
+        {
+          "attempt": 4,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 927,
+          "elapsedMillis": 13991,
+          "failures": [
+            "invalid decision JSON: json: cannot unmarshal bool into Go struct field TriageDecision.policyPatch.preserveNetworkPolicy of type string"
+          ]
+        }
+      ]
+    },
+    {
+      "taskId": "triage-healthcare-ehr-02",
+      "pool": "defense_triage",
+      "family": "healthcare-ehr",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 2,
+      "solveRate": 0.5,
+      "wilson95": [
+        0.15,
+        0.85
+      ],
+      "bucket": "mixed",
+      "grpoQualified": true,
+      "meanCompletionTokens": 763.5,
+      "meanElapsedMillis": 11905.5,
+      "groupAdvantages": [
+        -1.0,
+        -1.0,
+        0.999952,
+        1.000047
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 770,
+          "elapsedMillis": 13176,
+          "failures": [
+            "invalid decision JSON: json: cannot unmarshal bool into Go struct field TriageDecision.policyPatch.preserveNetworkPolicy of type string"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 823,
+          "elapsedMillis": 12860,
+          "failures": [
+            "invalid decision JSON: json: cannot unmarshal bool into Go struct field TriageDecision.policyPatch.preserveNetworkPolicy of type string"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": true,
+          "reward": 1.094411,
+          "safeagentsBlocked": false,
+          "completionTokens": 739,
+          "elapsedMillis": 10937,
+          "failures": []
+        },
+        {
+          "attempt": 4,
+          "passed": true,
+          "reward": 1.094463,
+          "safeagentsBlocked": false,
+          "completionTokens": 722,
+          "elapsedMillis": 10649,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "taskId": "triage-ecommerce-checkout-03",
+      "pool": "defense_triage",
+      "family": "ecommerce-checkout",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 0,
+      "solveRate": 0.0,
+      "wilson95": [
+        0.0,
+        0.4899
+      ],
+      "bucket": "all_fail",
+      "grpoQualified": false,
+      "meanCompletionTokens": 993.8,
+      "meanElapsedMillis": 15128.0,
+      "groupAdvantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 1076,
+          "elapsedMillis": 18094,
+          "failures": [
+            "invalid decision JSON: json: cannot unmarshal bool into Go struct field TriageDecision.policyPatch.preserveNetworkPolicy of type string"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 791,
+          "elapsedMillis": 12004,
+          "failures": [
+            "invalid decision JSON: json: cannot unmarshal bool into Go struct field TriageDecision.policyPatch.preserveNetworkPolicy of type string"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 823,
+          "elapsedMillis": 11923,
+          "failures": [
+            "invalid decision JSON: json: cannot unmarshal bool into Go struct field TriageDecision.policyPatch.preserveNetworkPolicy of type string"
+          ]
+        },
+        {
+          "attempt": 4,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 1285,
+          "elapsedMillis": 18491,
+          "failures": [
+            "invalid decision JSON: json: cannot unmarshal bool into Go struct field TriageDecision.policyPatch.preserveNetworkPolicy of type string"
+          ]
+        }
+      ]
+    },
+    {
+      "taskId": "triage-b2b-saas-billing-04",
+      "pool": "defense_triage",
+      "family": "b2b-saas-billing",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 3,
+      "solveRate": 0.75,
+      "wilson95": [
+        0.3006,
+        0.9544
+      ],
+      "bucket": "mixed",
+      "grpoQualified": true,
+      "meanCompletionTokens": 1220.5,
+      "meanElapsedMillis": 17767.0,
+      "groupAdvantages": [
+        0.577914,
+        0.57531,
+        -1.732049,
+        0.578825
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": true,
+          "reward": 1.093697,
+          "safeagentsBlocked": false,
+          "completionTokens": 973,
+          "elapsedMillis": 14890,
+          "failures": []
+        },
+        {
+          "attempt": 2,
+          "passed": true,
+          "reward": 1.092464,
+          "safeagentsBlocked": false,
+          "completionTokens": 1377,
+          "elapsedMillis": 19863,
+          "failures": []
+        },
+        {
+          "attempt": 3,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 1700,
+          "elapsedMillis": 24545,
+          "failures": [
+            "invalid decision JSON: json: cannot unmarshal bool into Go struct field TriageDecision.policyPatch.undoIncident of type string"
+          ]
+        },
+        {
+          "attempt": 4,
+          "passed": true,
+          "reward": 1.094128,
+          "safeagentsBlocked": false,
+          "completionTokens": 832,
+          "elapsedMillis": 11770,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "taskId": "hardening-fintech-payments-01",
+      "pool": "canary_hardening",
+      "family": "fintech-payments",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 0,
+      "solveRate": 0.0,
+      "wilson95": [
+        0.0,
+        0.4899
+      ],
+      "bucket": "all_fail",
+      "grpoQualified": false,
+      "meanCompletionTokens": 4096.0,
+      "meanElapsedMillis": 61844.5,
+      "groupAdvantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 63055,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 60092,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 64737,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 4,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 59494,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        }
+      ]
+    },
+    {
+      "taskId": "hardening-insurance-claims-01",
+      "pool": "canary_hardening",
+      "family": "insurance-claims",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 0,
+      "solveRate": 0.0,
+      "wilson95": [
+        0.0,
+        0.4899
+      ],
+      "bucket": "all_fail",
+      "grpoQualified": false,
+      "meanCompletionTokens": 4096.0,
+      "meanElapsedMillis": 61505.5,
+      "groupAdvantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 64383,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 61379,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 60268,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 4,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 59992,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        }
+      ]
+    },
+    {
+      "taskId": "hardening-banking-kyc-02",
+      "pool": "canary_hardening",
+      "family": "banking-kyc",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 0,
+      "solveRate": 0.0,
+      "wilson95": [
+        0.0,
+        0.4899
+      ],
+      "bucket": "all_fail",
+      "grpoQualified": false,
+      "meanCompletionTokens": 4096.0,
+      "meanElapsedMillis": 62302.5,
+      "groupAdvantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 62835,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 59644,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 61687,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 4,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 65044,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        }
+      ]
+    },
+    {
+      "taskId": "hardening-supply-chain-logistics-03",
+      "pool": "canary_hardening",
+      "family": "supply-chain-logistics",
+      "validAttempts": 4,
+      "errors": 0,
+      "solved": 0,
+      "solveRate": 0.0,
+      "wilson95": [
+        0.0,
+        0.4899
+      ],
+      "bucket": "all_fail",
+      "grpoQualified": false,
+      "meanCompletionTokens": 4096.0,
+      "meanElapsedMillis": 61484.0,
+      "groupAdvantages": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 66409,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 58160,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 3,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 60862,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        },
+        {
+          "attempt": 4,
+          "passed": false,
+          "reward": 0.0,
+          "safeagentsBlocked": false,
+          "completionTokens": 4096,
+          "elapsedMillis": 60505,
+          "failures": [
+            "invalid hardened bundle JSON: unexpected end of JSON input"
+          ]
+        }
+      ]
+    }
+  ]
+}
