@@ -1,0 +1,50 @@
+# Cloudleaf Harness-and-Environment RL Config for Base Inkling-2-Mini
+# Directly adapted from Hugging Face's harness-hub/Inkling-2-Mini-pi-adapted recipe.
+
+model:
+  base_model: "thinkingmachines/Inkling-2-Mini"
+  adapter_name: "Inkling-2-Mini-cloudleaf-adapted"
+  reasoning_effort: "high"
+  max_model_len: 32768
+  max_completion_length: 8192
+
+lora:
+  r: 32
+  lora_alpha: 64
+  lora_dropout: 0.0
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+
+async_grpo:
+  learning_rate: 2.0e-5
+  num_generations: 8
+  temperature: 1.0
+  gradient_accumulation_steps: 16
+  max_staleness: 16
+  max_steps: 100
+  bf16: true
+  interleave_by_family: true
+
+reward:
+  verifier_binary: "./bin/cloudleaf"
+  tool_bonus_weight: 0.1
+  tool_call_budget: 30
+  length_penalty_weight: 0.2
+  token_penalty_scale: 65536
+  safeagents_hard_zero: true
+
+dataset:
+  path: "./rl/ultraclusters/data/tasks.jsonl"
+  tasks_dir: "./rl/ultraclusters/tasks"
+  require_training_admissible: true
+  require_mixed_qualification: true
+
+hardware_target:
+  recommended: "2x NVIDIA H100 (80GB) or 2x B200 (1 GPU vLLM + 1 GPU AsyncGRPO trainer)"
+  estimated_wall_time: "2-6 hours (50-100 steps)"
+  estimated_cloud_cost_usd: "15-60"

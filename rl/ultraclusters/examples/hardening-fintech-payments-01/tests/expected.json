@@ -1,0 +1,8 @@
+{
+  "requiredTargetNamespaces": [
+    "payments"
+  ],
+  "requireMcpPack": true,
+  "requireWebhookAuth": true,
+  "requireDryRunStart": true
+}

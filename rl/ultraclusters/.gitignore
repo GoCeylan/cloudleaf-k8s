@@ -1,0 +1,3 @@
+# Materialized 120 Harbor task folders (regenerated bit-for-bit via generate_ultraclusters.py).
+# Canonical 3-pool examples stay tracked in examples/ and full metadata + SHA-256 hashes in data/*.jsonl.
+tasks/
