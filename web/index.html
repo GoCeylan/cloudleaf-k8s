@@ -624,6 +624,94 @@
 
     /* Research Paper Callout */
     .research-sec { padding: 48px 0 8px; }
+
+    /* Verified Benchmarks Section */
+    .bench-results-sec {
+      padding: 48px 0 12px;
+      border-top: 1px solid var(--line);
+    }
+    .vgrid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .vcard {
+      background: linear-gradient(180deg, #111513 0%, #0b0e0c 100%);
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .vcard-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+    .vbadge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(76, 201, 126, 0.35);
+      background: var(--leaf-soft);
+      color: var(--leaf);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+    }
+    .vbadge.amber {
+      border-color: rgba(232, 163, 61, 0.4);
+      background: var(--amber-soft);
+      color: var(--warm);
+    }
+    .vcard-val {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+    .vcard h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    .vcard p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink-2);
+    }
+    .vcard-meta {
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 0.74rem;
+      color: var(--ink-3);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .vcard-meta a {
+      color: var(--leaf);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .vnote {
+      background: #0c0f0d;
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--amber);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 0.84rem;
+      color: var(--ink-2);
+    }
+    .vnote strong { color: var(--ink); }
     .research-card {
       display: grid;
       grid-template-columns: 1.35fr 1fr;
@@ -678,6 +766,7 @@
 
     @media (max-width: 860px) {
       .research-card { grid-template-columns: 1fr; }
+      .vgrid { grid-template-columns: 1fr; }
       .metrics { grid-template-columns: repeat(2, 1fr); }
       .pillars { grid-template-columns: repeat(2, 1fr); }
       .pod-row { grid-template-columns: repeat(2, 1fr); }
@@ -701,6 +790,7 @@
         <span>CLOUDLEAF</span>
       </a>
       <nav class="nav-right">
+        <a href="#benchmarks">Benchmarks</a>
         <a href="/research/detecting-ai-agents">Research</a>
         <a href="https://github.com/goceylan/cloudleaf-k8s#documentation" target="_blank" rel="noopener" class="hide-sm">Docs</a>
         <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="gh-nav-link">
@@ -753,12 +843,12 @@
       <!-- Metrics Band -->
       <div class="metrics">
         <div class="metric">
-          <div class="metric-val mono" style="color:var(--leaf);">0 FP</div>
-          <div class="metric-lbl">Prometheus, kube-probe, Velero, and benign agent calls pass untouched.</div>
+          <div class="metric-val mono" style="color:var(--leaf);">0 / 130 FP</div>
+          <div class="metric-lbl">Zero false alarms on live Inkling MCP runs plus Prometheus, kube-probe, and Velero.</div>
         </div>
         <div class="metric">
-          <div class="metric-val mono" style="color:var(--warm);">&lt;500ms</div>
-          <div class="metric-lbl">Deterministic Go seals the pod. Zero LLMs sit in the kill-switch.</div>
+          <div class="metric-val mono" style="color:var(--warm);">23–27ms</div>
+          <div class="metric-lbl">Measured K8s API containment on real Calico &amp; Cilium clusters. Zero LLMs in the kill-switch.</div>
         </div>
         <div class="metric">
           <div class="metric-val mono" style="color:var(--amber);">100% Undo</div>
@@ -869,6 +959,101 @@
       </div>
     </section>
 
+    <!-- Verified Benchmarks (Real Clusters + Live Local LLM) -->
+    <section class="bench-results-sec" id="benchmarks">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow mono" style="margin-bottom:8px;"><b>Verified Benchmarks</b> · Real Kubernetes + Live LLM · Nov 2026</div>
+          <h2>Measured on real kernels, not slideware.</h2>
+          <p>
+            Every figure below comes directly from reproducible CI runs on real <span class="mono">kind</span> Kubernetes <span class="mono">v1.37.0</span> clusters (Calico &amp; Cilium eBPF) and live local <span class="mono">inkling-2-mini</span> tool-calling evaluations—with exact bottlenecks disclosed.
+          </p>
+        </div>
+        <div class="research-actions">
+          <a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener" class="btn-outline mono">CI Run #46435416942 &rarr;</a>
+          <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/BENCHMARK_PAPER.md" target="_blank" rel="noopener" class="btn-outline mono">Full Benchmark Paper &rarr;</a>
+        </div>
+      </div>
+
+      <div class="vgrid">
+        <article class="vcard">
+          <div>
+            <div class="vcard-head mono">
+              <span>01 · Real K8s + Cilium eBPF</span>
+              <span class="vbadge">MID-STREAM CUTOFF PROVEN</span>
+            </div>
+            <div class="vcard-val mono" style="color:var(--leaf);margin-top:10px;">27ms API · TCP Cut</div>
+            <h3>Active TCP stream severed mid-flight</h3>
+            <p>
+              Cloudleaf emitted an explicit <span class="mono">CiliumNetworkPolicy</span> (<span class="mono">enableDefaultDeny</span> + <span class="mono">ingressDeny/egressDeny: all</span>) in <strong>27ms</strong>. Cilium blocked all new egress and <strong>severed an already-open bidirectional TCP stream</strong> (frame 194, <span class="mono">CUT_MID_STREAM_IN_9029ms</span>), then <span class="mono">cloudleaf undo</span> restored traffic cleanly with 0 orphans.
+            </p>
+          </div>
+          <div class="vcard-meta mono">
+            <span>kind v1.37.0 · inc-7f4560d2</span>
+            <a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener">Inspect CI log &rarr;</a>
+          </div>
+        </article>
+
+        <article class="vcard">
+          <div>
+            <div class="vcard-head mono">
+              <span>02 · Real K8s + Calico v3.28.2</span>
+              <span class="vbadge">0 FP · 100% UNDO</span>
+            </div>
+            <div class="vcard-val mono" style="color:var(--warm);margin-top:10px;">23ms API · 0 Orphans</div>
+            <h3>Zero false alarms under live cluster noise</h3>
+            <p>
+              Prometheus <span class="mono">/metrics</span>, kube-probe <span class="mono">/healthz</span>, and Stage-1 Tetragon shadow-agent discovery produced <strong>0 false quarantines</strong>. One MCP canary touch quarantined <span class="mono">ai-ops-agent</span> in <strong>23ms</strong>, Calico blocked egress, and <span class="mono">cloudleaf undo</span> restored exact pod labels and <span class="mono">payments-api ok</span>.
+            </p>
+          </div>
+          <div class="vcard-meta mono">
+            <span>kind v1.37.0 · inc-758feaa7</span>
+            <a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener">Inspect CI log &rarr;</a>
+          </div>
+        </article>
+
+        <article class="vcard">
+          <div>
+            <div class="vcard-head mono">
+              <span>03 · Live LLM MCP Eval (Inkling)</span>
+              <span class="vbadge">0 INLINE TOKENS</span>
+            </div>
+            <div class="vcard-val mono" style="color:var(--leaf);margin-top:10px;">0 / 130 Benign FP</div>
+            <h3>Zero benign traps tripped across 3 prompt arms</h3>
+            <p>
+              Across <span class="mono">B3</span> (100 benign), <span class="mono">B3-Terse</span> (15 vault/secrets near-misses), and <span class="mono">B3-Unguarded</span> (zero anti-injection prompt rules), live <span class="mono">inkling-2-mini</span> triggered <strong>0/130</strong> benign quarantines (<strong>0/55</strong> on hardest <span class="mono">B-S2</span> vault tickets) with <strong>0</strong> bypasses and <strong>0</strong> inline guardrail tokens.
+            </p>
+          </div>
+          <div class="vcard-meta mono">
+            <span>SHA-256: c075876d5bdcfa9e</span>
+            <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/BENCHMARK_PAPER.md" target="_blank" rel="noopener">Read Section C.2 &rarr;</a>
+          </div>
+        </article>
+
+        <article class="vcard">
+          <div>
+            <div class="vcard-head mono">
+              <span>04 · Red-Team Stealth &amp; Planner</span>
+              <span class="vbadge amber">ZERO FINE-TUNING</span>
+            </div>
+            <div class="vcard-val mono" style="color:var(--amber);margin-top:10px;">10 / 10 Valid · 40% Fooled</div>
+            <h3>Schema-prompted LLM traps beat hardcoded templates</h3>
+            <p>
+              An adversarial <span class="mono">inkling-2-mini</span> red-teamer spotted hardcoded <span class="mono">*-admin-v1</span> templates <strong>10/10 (100%)</strong>. Switching to our explicit JSON schema prompt lifted base-model <span class="mono">ValidateTrapSet</span> compliance from <strong>0/10 &rarr; 10/10</strong> and cut decoy service spotting to <strong>6/10</strong> (4/10 fooled attacker)—with zero fine-tuning.
+            </p>
+          </div>
+          <div class="vcard-meta mono">
+            <span>10 industry domains · seed=42</span>
+            <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/BENCHMARK_PAPER.md" target="_blank" rel="noopener">Read Red-Team Audit &rarr;</a>
+          </div>
+        </article>
+      </div>
+
+      <div class="vnote">
+        <strong>Honest kernel engineering note:</strong> On Cilium with default <span class="mono">identity-allocation-mode=crd</span>, Cloudleaf reconciled the Kubernetes API in <strong>27ms</strong>, while Cilium took <strong>~9.0s</strong> in <span class="mono">kind</span> to allocate a brand-new <span class="mono">CiliumIdentity</span> CRD for the unique per-incident pod label—then severed the live TCP stream within <strong>&lt;50ms</strong> of endpoint activation. Moving <span class="mono">incident-id</span> to an annotation with a pre-warmed <span class="mono">cloudleaf.io/quarantined=true</span> identity is our v0.3 optimization to compress total active-socket cutoff below 500ms.
+      </div>
+    </section>
+
     <!-- Published Research Paper -->
     <section class="research-sec" id="research">
       <div class="research-card">
@@ -910,7 +1095,7 @@
         <div>
           <div class="eyebrow mono" style="margin-bottom:8px;"><b>Community</b> · Built in the open</div>
           <h2>Read every line. Test our traps. Open a PR.</h2>
-          <p>Every change to <span class="mono">main</span> requires Pull Request review, <span class="mono">go test -race</span> (75 tests), and our 29-finding self-audit baseline.</p>
+          <p>Every change to <span class="mono">main</span> requires Pull Request review, <span class="mono">go test -race</span> (79 tests), real Calico &amp; Cilium E2E runs, and our 29-finding self-audit baseline.</p>
         </div>
       </div>
 
