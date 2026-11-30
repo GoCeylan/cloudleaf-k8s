@@ -25,6 +25,7 @@ import (
 	"github.com/goceylan/cloudleaf-k8s/internal/materializer"
 	"github.com/goceylan/cloudleaf-k8s/internal/mcpeval"
 	"github.com/goceylan/cloudleaf-k8s/internal/planner"
+	"github.com/goceylan/cloudleaf-k8s/internal/rlenv"
 	"github.com/goceylan/cloudleaf-k8s/internal/triage"
 )
 
@@ -57,6 +58,8 @@ func main() {
 		err = runDetectAgents(os.Args[2:])
 	case "eval-mcp":
 		err = runEvalMCP(os.Args[2:])
+	case "rl-verify":
+		err = runRLVerify(os.Args[2:])
 	case "-h", "--help", "help":
 		printUsage()
 		return
@@ -87,6 +90,7 @@ Commands:
   undo           100% reverse containment for an incident ID (restores labels & deletes quarantine NetPol)
   detect-agents  Score a telemetry trace or run the reproducible zero-decryption AI agent detection benchmark
   eval-mcp       Run Study 1 (100 benign / 20 prompt-injection) & Red-Team trap eval against Ollama or OpenAI-compatible LLMs
+  rl-verify      Deterministically grade a Harbor/OpenEnv RL task output (deception_planner, defense_triage, canary_hardening)
 
 Environment:
   CLOUDLEAF_KUBE_API       Local Kubernetes API URL (e.g. http://127.0.0.1:8001 via 'kubectl proxy')
@@ -954,4 +958,43 @@ func envOr(k, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func runRLVerify(args []string) error {
+	fs := flag.NewFlagSet("rl-verify", flag.ContinueOnError)
+	pool := fs.String("pool", "", "RL pool: deception_planner, defense_triage, or canary_hardening")
+	envPath := fs.String("env", "", "Path to public task environment JSON")
+	expectedPath := fs.String("expected", "", "Path to private expected JSON (required for defense_triage and canary_hardening)")
+	candidatePath := fs.String("candidate", "", "Path to candidate output JSON produced by the agent")
+	rewardOut := fs.String("reward-out", "", "Optional path to write scalar reward (0 or 1, e.g. /logs/verifier/reward.txt)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *pool == "" || *envPath == "" || *candidatePath == "" {
+		return errors.New("--pool, --env, and --candidate are required")
+	}
+
+	res, err := rlenv.VerifyFiles(rlenv.Pool(*pool), *envPath, *expectedPath, *candidatePath)
+	if err != nil {
+		return err
+	}
+	if *rewardOut != "" {
+		scalar := "0\n"
+		if res.Passed {
+			scalar = "1\n"
+		}
+		if err := os.WriteFile(*rewardOut, []byte(scalar), 0o600); err != nil {
+			return fmt.Errorf("write reward file %q: %w", *rewardOut, err)
+		}
+	}
+
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(res); err != nil {
+		return err
+	}
+	if !res.Passed {
+		os.Exit(1)
+	}
+	return nil
 }
