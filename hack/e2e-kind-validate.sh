@@ -66,7 +66,13 @@ AGENT_IP=$(kubectl -n prod get pod "$AGENT_POD" -o jsonpath='{.status.podIP}')
 echo "    Target agent pod: prod/$AGENT_POD (IP=$AGENT_IP)"
 
 echo "==> Verifying baseline east-west connectivity BEFORE quarantine..."
-PRE_RESP=$(kubectl -n prod exec "$AGENT_POD" -- curl -sfS --max-time 5 http://payments-api.prod.svc.cluster.local:8080)
+PRE_RESP=""
+for i in $(seq 1 15); do
+  if PRE_RESP=$(kubectl -n prod exec "$AGENT_POD" -- curl -sfS --max-time 3 http://payments-api.prod.svc.cluster.local:8080 2>/dev/null); then
+    break
+  fi
+  sleep 1
+done
 echo "    Pre-quarantine curl response: $PRE_RESP"
 if [[ "$PRE_RESP" != *"payments-api ok"* ]]; then
   echo "FAIL: baseline connectivity check failed" >&2

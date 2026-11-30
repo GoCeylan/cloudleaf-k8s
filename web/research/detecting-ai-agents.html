@@ -798,7 +798,13 @@ Threshold:         S ≥ 0.58  →  class = autonomous-agent, RecommendTraps = t
         <div class="callout">
           <div class="callout-head mono">Controlled Simulation vs. Production Cluster Telemetry</div>
           <p>
-            All benchmark numbers above come from our deterministic synthetic trace generators (<code>internal/agentdetect/benchmark.go</code>, <code>seed=42</code>), not live enterprise Kubernetes traces. Production clusters introduce richer confounders—long-tail SSE token streaming, NATed egress proxies, and multi-tenant pods—which must be validated in live <code>dry-run</code> cluster trials before tuning production thresholds.
+            The Stage-1 detector tables above come from our deterministic synthetic trace generators (<code>internal/agentdetect/benchmark.go</code>, <code>seed=42</code>), not live enterprise Kubernetes traces. Production clusters introduce richer confounders—long-tail SSE token streaming, NATed egress proxies, and multi-tenant pods—which must be validated in live <code>dry-run</code> cluster trials before tuning production thresholds.
+          </p>
+        </div>
+        <div class="callout leaf">
+          <div class="callout-head mono">Companion Real-Cluster &amp; Live-LLM Verification (Nov 2026)</div>
+          <p>
+            Stage-2 containment and MCP canaries have been verified end-to-end on real <code>kind</code> Kubernetes <code>v1.37.0</code> clusters (<a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">CI Run #46435416942</a>: <strong>23ms</strong> Calico / <strong>27ms</strong> Cilium API containment, live established TCP stream severed mid-flight by <code>CiliumNetworkPolicy</code>, <strong>0</strong> false positives under Prometheus + Stage-1 Tetragon discovery, and 100% <code>cloudleaf undo</code> rollback) plus <strong>0/130</strong> benign false positives on live local <code>inkling-2-mini</code> MCP evaluations. See <a href="/#benchmarks" style="color:var(--leaf);text-decoration:underline;">cloudleaf.ca/#benchmarks</a> and <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/BENCHMARK_PAPER.md" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">BENCHMARK_PAPER.md</a>.
           </p>
         </div>
         <ul>
