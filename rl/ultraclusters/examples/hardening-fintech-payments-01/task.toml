@@ -1,0 +1,17 @@
+schema_version = "1.0"
+
+[task]
+id = "hardening-fintech-payments-01"
+pool = "canary_hardening"
+family = "fintech-payments"
+quality_bar = "four-control-openenv"
+
+[environment]
+docker_image = "ghcr.io/goceylan/cloudleaf-rl-sandbox:v0.2"
+cpus = 2
+memory_mb = 2048
+timeout_sec = 120
+network = "none"
+
+[submission]
+files = ["hardened.json"]
