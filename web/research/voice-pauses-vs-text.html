@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice + Pauses vs. Text Transcripts: Predicting Next Sentences &amp; Real Intent — Cloudleaf Research</title>
+  <meta name="description" content="11,570 live paired inferences across Qwen3-Omni-30B, Gemma 4 E4B, and Qwen2-Audio-7B on 510 real human spoken clips—with silence-placebo and surgical pause-stripping controls." />
+  <meta property="og:title" content="Voice + Pauses vs. Text Transcripts: How Much Better Can AI Predict Next Sentences &amp; Real Intent?" />
+  <meta property="og:description" content="+14.7 pp above silence placebo on unscripted 5–10s next-sentence prediction (p = 2.7×10⁻⁵) on Qwen3-Omni-30B, ASR-collapse on Gemma 4 E4B, and a 34-point unexploited acoustic ceiling." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://cloudleaf.ca/research/voice-pauses-vs-text" />
+  <meta property="og:image" content="https://cloudleaf.ca/media/poster.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c0b'/%3E%3Cpath d='M9 22C9 13 15 8 23 8c0 8-5 14-14 14z' fill='%234cc97e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b0a;
+      --surface: #0f1210;
+      --card: #131715;
+      --line: #232825;
+      --line-strong: #353c38;
+      --ink: #eff1ec;
+      --ink-2: #a8afa6;
+      --ink-3: #6c736b;
+      --amber: #e8a33d;
+      --amber-soft: rgba(232, 163, 61, 0.12);
+      --warm: #f6d39c;
+      --leaf: #4cc97e;
+      --leaf-soft: rgba(76, 201, 126, 0.12);
+      --rose: #e36a6a;
+      --rose-soft: rgba(227, 106, 106, 0.12);
+      --sky: #6cb4ee;
+      --sky-soft: rgba(108, 180, 238, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 72% 36% at 50% 0%, rgba(76, 201, 126, 0.06), transparent 62%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.65;
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    .article-wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 11, 10, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.08em; font-size: 0.88rem; text-transform: uppercase; }
+    .nav-right { display: flex; align-items: center; gap: 20px; font-size: 0.82rem; color: var(--ink-2); }
+    .nav-right a:hover { color: var(--ink); }
+    .nav-cta { padding: 7px 14px; border-radius: 6px; background: var(--leaf); color: #06130b; font-weight: 600; }
+    .nav-cta:hover { filter: brightness(1.08); color: #06130b; }
+
+    .paper-head { padding: 52px 0 32px; border-bottom: 1px solid var(--line); }
+    .eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 16px; }
+    .eyebrow b { color: var(--leaf); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line-strong); background: #101412; color: var(--ink-2); }
+    .eyebrow::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--line); }
+
+    h1 { margin: 0 0 14px; font-size: clamp(1.85rem, 4.1vw, 2.8rem); line-height: 1.08; letter-spacing: -0.028em; font-weight: 900; }
+    h1 span { color: var(--amber); }
+    .subtitle { margin: 0 0 22px; font-size: 1.05rem; color: var(--ink-2); max-width: 74ch; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 0.78rem; color: var(--ink-3); margin-bottom: 24px; }
+    .meta-row strong { color: var(--ink-2); font-weight: 500; }
+
+    .action-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 7px; font-size: 0.82rem; font-weight: 600; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); cursor: pointer; }
+    .btn:hover { border-color: var(--leaf); }
+    .btn.primary { background: var(--leaf); border-color: var(--leaf); color: #06130b; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+    .kpi-val { font-size: 1.38rem; font-weight: 800; line-height: 1.15; }
+    .kpi-lbl { font-size: 0.73rem; color: var(--ink-3); margin-top: 4px; }
+
+    article { padding: 36px 0 64px; }
+    h2.sec { margin: 42px 0 14px; font-size: 1.44rem; font-weight: 800; letter-spacing: -0.02em; padding-top: 16px; border-top: 1px solid var(--line); }
+    h2.sec:first-child { margin-top: 0; border-top: none; padding-top: 0; }
+    h3.sub { margin: 24px 0 10px; font-size: 1.06rem; font-weight: 700; color: var(--warm); }
+    p { margin: 0 0 16px; color: var(--ink-2); font-size: 0.96rem; }
+    p strong, li strong { color: var(--ink); }
+    ul, ol { margin: 0 0 18px; padding-left: 22px; color: var(--ink-2); font-size: 0.95rem; }
+    li { margin-bottom: 8px; }
+    code { font-family: "IBM Plex Mono", monospace; font-size: 0.83em; background: #141916; border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+
+    .callout { background: var(--surface); border: 1px solid var(--line-strong); border-left: 3px solid var(--amber); border-radius: 10px; padding: 16px 18px; margin: 22px 0; }
+    .callout.leaf { border-left-color: var(--leaf); }
+    .callout.rose { border-left-color: var(--rose); }
+    .callout-head { font-size: 0.73rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; font-weight: 600; }
+    .callout.leaf .callout-head { color: var(--leaf); }
+    .callout.rose .callout-head { color: var(--rose); }
+    .callout p:last-child { margin-bottom: 0; }
+
+    .viz-box {
+      background: #0c0f0d;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin: 22px 0 26px;
+    }
+    .viz-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .viz-title { font-size: 0.92rem; font-weight: 700; color: var(--ink); }
+    .viz-sub { font-size: 0.76rem; color: var(--ink-3); margin-top: 2px; }
+    .tab-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      padding: 6px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: #121614;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--leaf); color: var(--ink); }
+    .tab-btn.active { background: var(--leaf); border-color: var(--leaf); color: #06130b; font-weight: 600; }
+
+    .bar-group { margin-bottom: 16px; }
+    .bar-group:last-child { margin-bottom: 0; }
+    .bar-model-hdr {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 0.78rem; margin-bottom: 7px; color: var(--ink); font-weight: 700;
+    }
+    .bar-model-hdr span.note { color: var(--ink-3); font-weight: 400; font-size: 0.72rem; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 168px 1fr 122px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 5px;
+      font-size: 0.75rem;
+    }
+    .bar-lbl { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track {
+      position: relative;
+      height: 18px;
+      background: #141916;
+      border: 1px solid #1e2420;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.35s ease;
+    }
+    .bar-ci {
+      position: absolute;
+      top: 50%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.55);
+      transform: translateY(-50%);
+    }
+    .bar-val { text-align: right; color: var(--ink); font-weight: 600; font-size: 0.74rem; }
+    .bar-val small { color: var(--ink-3); font-weight: 400; }
+
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 14px;
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+      font-size: 0.72rem; color: var(--ink-3);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .leg-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 10px; margin: 18px 0 24px; background: #0c0f0d; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--line); }
+    th { font-family: "IBM Plex Mono", monospace; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); background: #101412; }
+    tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; }
+    .hl-leaf { color: var(--leaf); font-weight: 600; }
+    .hl-amber { color: var(--amber); font-weight: 600; }
+    .hl-rose { color: var(--rose); font-weight: 600; }
+    .hl-sky { color: var(--sky); font-weight: 600; }
+
+    .case-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 18px 0 24px; }
+    .case-card {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .case-top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      font-size: 0.72rem; color: var(--ink-3); margin-bottom: 8px;
+    }
+    .pill {
+      padding: 2px 7px; border-radius: 4px; font-size: 0.68rem;
+      border: 1px solid rgba(76, 201, 126, 0.35); background: var(--leaf-soft); color: var(--leaf);
+    }
+    .pill.amber { border-color: rgba(232, 163, 61, 0.4); background: var(--amber-soft); color: var(--warm); }
+    .pill.rose { border-color: rgba(227, 106, 106, 0.4); background: var(--rose-soft); color: var(--rose); }
+    .case-quote {
+      font-size: 0.94rem; color: var(--ink); font-weight: 600;
+      margin: 0 0 10px; padding-left: 12px; border-left: 2px solid var(--line-strong);
+    }
+    .case-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .case-box {
+      background: #090b0a; border: 1px solid var(--line); border-radius: 7px; padding: 9px 11px;
+      font-size: 0.76rem; color: var(--ink-2);
+    }
+    .case-box b { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+
+    .code-block { position: relative; background: #070908; border: 1px solid var(--line-strong); border-radius: 10px; padding: 16px 18px; margin: 16px 0 24px; overflow-x: auto; }
+    .code-block pre { margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 0.8rem; line-height: 1.65; color: var(--ink); }
+    .copy-mini { position: absolute; top: 10px; right: 10px; background: var(--card); border: 1px solid var(--line-strong); color: var(--ink-2); padding: 4px 10px; border-radius: 5px; font-size: 0.72rem; cursor: pointer; }
+    .copy-mini:hover { border-color: var(--leaf); color: var(--ink); }
+
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 0.78rem; color: var(--ink-3); }
+    .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    .foot-row a { color: var(--ink-2); }
+    .foot-row a:hover { color: var(--leaf); }
+
+    @media (max-width: 780px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .bar-row { grid-template-columns: 124px 1fr 94px; font-size: 0.7rem; }
+      .case-cols { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .nav-right .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 24C7 13 14 7 25 7c0 10-6 17-18 17z" fill="#4cc97e" />
+        </svg>
+        <span>CLOUDLEAF</span>
+      </a>
+      <nav class="nav-right">
+        <a href="/">&larr; All Research</a>
+        <a href="#interactive-results" class="hide-sm">Explorer</a>
+        <a href="#causal-controls" class="hide-sm">Placebo &amp; Pauses</a>
+        <a href="#reproduce">Reproduce</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="nav-cta">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="paper-head">
+      <div class="article-wrap">
+        <div class="eyebrow mono">
+          <b>Cloudleaf Research</b> · Study 04 · Multimodal Speech &amp; Paralinguistics
+          <span class="badge">PROSODY-GAP</span>
+          <span class="badge">11,570 Live Inferences</span>
+          <span class="badge">Zero Synthetic TTS</span>
+        </div>
+        <h1>Voice + Pauses vs. Text Transcripts: <span>How Much Better Can AI Predict Unspoken Intent?</span></h1>
+        <p class="subtitle">
+          A paired, within-model causal benchmark across 510 real human spoken clips (379 strictly 5–10s), three native Audio-LLMs (<code>Qwen3-Omni-30B-A3B</code>, <code>Gemma 4 E4B</code>, <code>Qwen2-Audio-7B</code>), a duration-matched silence placebo, surgical pause-stripping, and a zero-word acoustic ceiling probe.
+        </p>
+        <div class="meta-row mono">
+          <span><strong>Author:</strong> Goksu Ceylan</span>
+          <span><strong>Date:</strong> December 3, 2026</span>
+          <span><strong>Hardware:</strong> Local Apple Silicon M3 Max (64 GB, MLX 0.32.5)</span>
+          <span><strong>Code &amp; Data:</strong> <code>benchmarks/voice-vs-text/</code></span>
+        </div>
+        <div class="action-bar">
+          <a href="#reproduce" class="btn primary mono">$ Reproduce locally ($0)</a>
+          <a href="#interactive-results" class="btn">Explore All 3 Tracks &rarr;</a>
+          <a href="#causal-controls" class="btn">Silence Placebo &amp; Pause Ablation</a>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--leaf);">+14.7 pp</div>
+            <div class="kpi-lbl">Qwen3-Omni next-sentence lift above silence placebo (<code>p=2.7e-5</code>)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--warm);">+13.0 pp</div>
+            <div class="kpi-lbl">Qwen3-Omni real-intent lift on MUStARD raw audio vs. ASR (<code>p=0.0011</code>)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--rose);">-14.0 pp</div>
+            <div class="kpi-lbl">Gemma 4 E4B raw-audio crash on AMI despite verbatim ASR (<code>p=0.0031</code>)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--sky);">65.6% vs 33.8%</div>
+            <div class="kpi-lbl">Zero-word acoustic probe vs. best Audio-LLM on Expresso 5–10s</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <article>
+      <div class="article-wrap">
+        <h2 class="sec">1. The Short Answer — Proven Beyond a Reasonable Doubt</h2>
+        <p>
+          Given a real 5–10 second human spoken clip, <strong>does hearing voice + pauses beat reading a text transcript when predicting the speaker’s next unspoken sentence or real pragmatic intent?</strong>
+        </p>
+        <p>
+          After running <strong>11,570 deterministic (<code>temperature=0.0</code>) paired inferences</strong> across three native Audio-LLM architectures, three real human speech corpora (zero synthetic TTS), a duration-matched <strong>silence placebo control</strong>, and <strong>surgical pause-stripping</strong>, the answer is neither “audio always wins” nor “audio is hype.” It splits cleanly into four empirically locked findings:
+        </p>
+        <ol>
+          <li>
+            <strong>On a frontier sparse-MoE Omni model (<code>Qwen3-Omni-30B-A3B-Instruct</code>), voice produces a massive, causally verified lift:</strong>
+            On unscripted 5–10s real workplace meetings (<code>AMI-Next5to10</code>, $N=150$), adding real voice to the transcript pushes next-unspoken-sentence accuracy from <code>47.3%</code> (punctuated text) and <code>49.3%</code> (identical-prompt silence placebo) to <strong><code>64.0%</code></strong> — a <strong><code>+16.67 pp</code></strong> gain over text (<code>27:2</code> wins, exact McNemar $p = 2.0 \times 10^{-6}$, Holm $p = 1.4 \times 10^{-5}$) and <strong><code>+14.67 pp</code></strong> purely above the silence placebo (<code>25:3</code> wins, $p = 2.74 \times 10^{-5}$). On sarcastic vs. sincere real intent (<code>MUStARD-Intent</code>, $N=200$), raw audio alone hits <strong><code>69.5%</code></strong> (Macro-F1 <code>0.694</code>) vs. <code>56.5%</code> raw ASR (<strong><code>+13.00 pp</code></strong>, <code>43:17</code> wins, $p = 0.0011$, Holm $p = 0.0066$).
+          </li>
+          <li>
+            <strong>On smaller or earlier native Audio-LLMs (<code>Gemma 4 E4B</code> and <code>Qwen2-Audio-7B</code>), audio frequently hurts or collapses:</strong>
+            A verbatim ASR audit proves <code>Gemma 4 E4B</code> transcribes our clips with near-zero word error — yet it is <strong>prosody-blind</strong>, hallucinating vocal tone directly from literal words. Its raw audio accuracy crashes <strong><code>-14.00 pp</code></strong> on AMI (<code>24.7%</code> vs. <code>38.7%</code> ASR, Holm $p = 0.0247$) and stays pinned at chance on neutral-text vocal stance (<code>19.4%–27.5%</code>). <code>Qwen2-Audio-7B</code> collapses to <code>0.0%</code> sarcasm predictions on MUStARD raw audio (<code>54.0%</code> majority baseline) and shows <strong>transcript override</strong> on Expresso (<code>33.8%</code> audio-only drops back to <code>26.9%</code> the instant text is added).
+          </li>
+          <li>
+            <strong>Voice prosody (pitch contour, stress, cadence) drives almost all of the LLM gain — pauses alone are massively under-exploited:</strong>
+            When we surgically compress every internal and trailing silence &gt;150ms to 20ms (removing <code>1.32s</code> of silence per AMI clip while keeping every speech frame untouched), <code>Qwen3-Omni-30B</code> loses <strong>zero</strong> next-sentence accuracy (<code>65.3%</code> pause-stripped multimodal vs. <code>64.0%</code> full, $p = 0.625$) and <strong>zero</strong> sarcasm accuracy (<code>70.0%</code> vs. <code>69.5%</code>, $p = 1.0$). Yet our pure pause-only linear classifier proves genuine signal sits unused in pauses on expressive speech (<code>45.0%</code> from 5 pause features alone vs. <code>25.0%</code> chance, $p &lt; 10^{-7}$).
+          </li>
+          <li>
+            <strong>Even frontier 30B Audio-LLMs leave a 34-point acoustic ceiling on the table when words are neutral:</strong>
+            On 5–10s lexically neutral expressive speech (<code>Expresso-Stance5to10</code>, $N=160$), a 17-feature logistic regression with <strong>zero words</strong> reaches <strong><code>65.6%</code></strong> (Macro-F1 <code>0.656</code>, $p &lt; 10^{-25}$). Every Audio-LLM we tested tops out at <code>27.5%–33.8%</code> — capturing less than a quarter of the physically decodable vocal-intent signal because encyclopedic text overrides acoustic perception.
+          </li>
+        </ol>
+
+        <div class="callout leaf">
+          <div class="callout-head mono">Why a Silence Placebo Matters</div>
+          <p>
+            Most multimodal audio benchmarks compare a text prompt against a multimodal prompt and credit the entire delta to “hearing.” Our duration-matched <strong>Silence Placebo</strong> (identical multimodal prompt + transcript + pure silent WAV) caught a critical split: on <code>AMI-Next5to10</code>, silence added a non-significant <code>+2.00 pp</code> ($p = 0.607$), proving <strong>88% of Qwen3-Omni’s <code>+16.7 pp</code> gain is genuine voice signal</strong>. On <code>MUStARD-Intent</code>, however, the silence placebo jumped <strong><code>+8.50 pp</code></strong> ($p = 0.0137$) purely by recalibrating Qwen3-Omni’s text-only sarcasm prior from <code>79.5%</code> down to <code>59.0%</code> (true rate: <code>46.0%</code>) — leaving a genuine acoustic margin of <code>+5.50 pp</code> above placebo (<code>69.5%</code> vs. <code>64.0%</code>). Never trust a multimodal delta without a silence placebo.
+          </p>
+        </div>
+
+        <h2 class="sec">2. Prior Art &amp; Why Existing Benchmarks Left This Open</h2>
+        <p>
+          Four 2026 studies established that native Audio-LLMs struggle to translate acoustic perception into downstream action, but none isolated real-speech next-sentence prediction alongside causal pause-stripping and silence placebos:
+        </p>
+        <ul>
+          <li><strong>VoxParadox</strong> (Pang, Chaubey, &amp; Soleymani, <a href="https://arxiv.org/abs/2605.27772" target="_blank" rel="noopener" style="color:var(--leaf);">arXiv:2605.27772</a>): Built 2,000 controlled TTS examples mismatching transcript and speaking style, showing Audio-LLMs suffer severe transcript bias and default to text-implied answers.</li>
+          <li><strong>Hear2Act</strong> (Liu et al., <a href="https://arxiv.org/abs/2608.19515" target="_blank" rel="noopener" style="color:var(--leaf);">arXiv:2608.19515</a>): Exposed a stark <em>perception-action gap</em> across 480 task-oriented dialogue scenarios — adding raw audio barely shifted task success (<code>14.3% &rarr; 15.1%</code>) unless models explicitly verbalized concern state first (<code>39.6%</code>).</li>
+          <li><strong>ParaBridge</strong> (Wang et al., <a href="https://arxiv.org/abs/2606.10581" target="_blank" rel="noopener" style="color:var(--leaf);">arXiv:2606.10581</a>): Showed Speech LMs encode paralinguistics internally yet underuse them in dialogue behavior, closing the gap via on-policy self-distillation on Qwen3-Omni backbones.</li>
+          <li><strong>SayNext-Bench</strong> (Yang et al., <a href="https://arxiv.org/abs/2602.00327" target="_blank" rel="noopener" style="color:var(--leaf);">arXiv:2602.00327</a>): Evaluated multimodal next-utterance anticipation, highlighting how non-verbal pacing and affective cues govern conversational timing.</li>
+        </ul>
+        <p>
+          <strong>What PROSODY-GAP adds:</strong> 100% <strong>real human speech</strong> (no synthetic TTS), strict <strong>within-model paired ablations</strong> (same weights, tokenizer, options, and greedy decoding across all modalities), <strong>unscripted workplace meetings</strong> (zero sitcom pretraining contamination), a <strong>duration-matched silence placebo</strong>, and <strong>surgical pause removal</strong> to separate pauses from pitch/prosody.
+        </p>
+
+        <h2 class="sec">3. Experimental Design: 3 Real-Speech Tracks &times; 9 Paired Conditions</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Track</th>
+                <th>Real Human Corpus</th>
+                <th class="num">Clips</th>
+                <th class="num">5–10s</th>
+                <th class="num">Median Dur</th>
+                <th class="num">Pause Ratio</th>
+                <th class="num">Removed (s)</th>
+                <th>Task &amp; Leakage Controls</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. AMI-Next5to10</strong></td>
+                <td><code>edinburghcstr/ami</code> (<code>ihm</code> test, 10 meetings)</td>
+                <td class="num mono">150</td>
+                <td class="num mono hl-leaf">150</td>
+                <td class="num mono">6.78s</td>
+                <td class="num mono">18.4%</td>
+                <td class="num mono">1.324s</td>
+                <td>4-way exact next unspoken sentence (same speaker). 3 hard distractors from <em>same meeting</em> (&ge;20 turns away, TF-IDF + length matched). Zero TV contamination.</td>
+              </tr>
+              <tr>
+                <td><strong>2. MUStARD-Intent</strong></td>
+                <td><code>DynamicSuperb/SarcasmDetection_Mustard</code></td>
+                <td class="num mono">200</td>
+                <td class="num mono">69</td>
+                <td class="num mono">4.19s</td>
+                <td class="num mono">3.1%</td>
+                <td class="num mono">0.233s</td>
+                <td>Binary real intent (92 sarcastic / 108 sincere). Speaker &amp; show names stripped from all prompts to prevent character-prior leakage.</td>
+              </tr>
+              <tr>
+                <td><strong>3. Expresso-Stance5to10</strong></td>
+                <td><code>ylacombe/expresso</code> (48kHz read)</td>
+                <td class="num mono">160</td>
+                <td class="num mono hl-leaf">160</td>
+                <td class="num mono">6.20s</td>
+                <td class="num mono">11.9%</td>
+                <td class="num mono">0.901s</td>
+                <td>4-way balanced pragmatic stance (40 each: <code>confused</code>, <code>enthusiastic</code>, <code>reluctant</code>, <code>matter-of-fact</code>) on lexically neutral sentences.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Every clip is standardized to 16 kHz mono PCM WAV and paired with a surgically pause-stripped counterpart (<code>librosa.effects.split</code> at <code>top_db=28</code>, merging micro-gaps &lt;150ms so plosives stay untouched, replacing pauses &ge;150ms with 20ms crossfaded silence). Each native Audio-LLM is evaluated greedily (<code>temperature=0.0</code>) across 7 core paired conditions — plus 2 additional causal controls on <code>Qwen3-Omni-30B</code>:
+        </p>
+        <ul>
+          <li><code>T0_clean</code> — Raw ASR-style lowercase transcript (punctuation stripped).</li>
+          <li><code>T0_punct</code> — Human-punctuated transcript (measures prosody leaked by <code>?</code>, <code>!</code>, <code>,</code>).</li>
+          <li><code>T1_pause</code> — Transcript + deterministic acoustic/pause metadata block (pause timestamps, pause ratio, words/sec, pitch SD, final-1.2s rising/falling/flat F0 slope, ending energy ratio).</li>
+          <li><code>A0_voice_pauses</code> — Raw 16 kHz audio only (voice + natural pauses, zero text).</li>
+          <li><code>A_nopause</code> — Pause-stripped audio only (voice without pauses &ge;150ms, zero text).</li>
+          <li><code>A1_multimodal</code> — Raw audio (voice + pauses) + transcript.</li>
+          <li><code>A2_listen_first</code> — Raw audio + transcript + explicit acoustic-first scaffold (describe pauses/pitch/subtext before answering, testing <em>Hear2Act</em>).</li>
+          <li><code>A1_silence_placebo</code> — Identical <code>A1_multimodal</code> prompt &amp; transcript + duration-matched pure silent WAV (causal prompt-shift control).</li>
+          <li><code>A1_nopause</code> — Identical <code>A1_multimodal</code> prompt &amp; transcript + pause-stripped real voice WAV (causal pause control inside multimodal fusion).</li>
+        </ul>
+
+        <h2 class="sec" id="interactive-results">4. Interactive Results Explorer (All 3 Models &times; All Tracks)</h2>
+        <p>
+          Toggle between tracks below to inspect within-model accuracy (with 10,000-resample bootstrap 95% CIs, truncation-repaired to 99.3%–100% parse rate on <code>Qwen3-Omni-30B</code> and <code>Qwen2-Audio-7B</code>). Notice how the winner reverses completely depending on model scale and whether text is informative or neutral.
+        </p>
+
+        <div class="viz-box">
+          <div class="viz-head">
+            <div>
+              <div class="viz-title" id="vizTitle">Track 1: AMI-Next5to10 — Unscripted Next Unspoken Sentence (N = 150, 5.06–9.92s)</div>
+              <div class="viz-sub mono" id="vizSub">4-way chance = 25.0% · Hard same-meeting distractors · Within-model paired evaluation (temperature = 0.0)</div>
+            </div>
+            <div class="tab-row">
+              <button class="tab-btn active" data-track="ami">AMI-Next (5–10s)</button>
+              <button class="tab-btn" data-track="mustard">MUStARD-Intent</button>
+              <button class="tab-btn" data-track="expresso">Expresso (5–10s)</button>
+              <button class="tab-btn" data-track="all510">All 379 (5–10s)</button>
+            </div>
+          </div>
+
+          <div id="chartBody"></div>
+
+          <div class="legend mono">
+            <span class="leg-item"><span class="leg-dot" style="background:#5b6560;"></span> Text Only (T0)</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#9d7b47;"></span> Text + Pause Tags (T1)</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#7a6a99;"></span> Silence Placebo Control</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#4cc97e;"></span> Native Voice + Pauses (A0/A1/A2)</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#e8a33d;"></span> Pause-Stripped Voice</span>
+            <span class="leg-item"><span class="leg-dot" style="background:#6cb4ee;"></span> Pure Zero-Word Acoustic Probe</span>
+          </div>
+        </div>
+
+        <h2 class="sec" id="causal-controls">5. Causal Decomposition: Silence Placebo vs. Voice vs. Pauses</h2>
+        <p>
+          The single strongest result in our study is <code>Qwen3-Omni-30B</code> jumping from <code>47.3%</code> (punctuated text) to <strong><code>64.0%</code></strong> (voice + pauses + text) on <code>AMI-Next5to10</code>. To prove beyond a reasonable doubt what caused that <strong><code>+16.67 pp</code></strong> jump (<code>27:2</code> wins, $p = 2.0 \times 10^{-6}$), we decomposed it with two surgical controls on the exact same 150 clips:
+        </p>
+
+        <div class="viz-box">
+          <div class="viz-title" style="margin-bottom:4px;">Causal Waterfall on AMI-Next5to10 (N = 150, Qwen3-Omni-30B-A3B)</div>
+          <div class="viz-sub mono" style="margin-bottom:16px;">Isolating multimodal prompt shift (Silence Placebo), pure voice prosody, and surgical pause removal (-1.32s/clip)</div>
+          <svg viewBox="0 0 820 235" width="100%" style="display:block;max-width:820px;margin:0 auto;" role="img" aria-label="Causal waterfall chart showing AMI-Next5to10 accuracy from 47.3 percent text only to 49.3 percent silence placebo to 64.0 percent real voice plus pauses and 65.3 percent pause-stripped voice">
+            <!-- Gridlines -->
+            <line x1="60" y1="30" x2="800" y2="30" stroke="#1d221f" stroke-dasharray="3,4" />
+            <line x1="60" y1="80" x2="800" y2="80" stroke="#1d221f" stroke-dasharray="3,4" />
+            <line x1="60" y1="130" x2="800" y2="130" stroke="#1d221f" stroke-dasharray="3,4" />
+            <line x1="60" y1="180" x2="800" y2="180" stroke="#2f3632" />
+            <text x="52" y="34" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">75%</text>
+            <text x="52" y="84" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">50%</text>
+            <text x="52" y="134" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">25%</text>
+            <text x="52" y="184" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">0%</text>
+            <!-- Chance line 25% -->
+            <line x1="60" y1="130" x2="800" y2="130" stroke="#3c443f" stroke-dasharray="6,4" />
+            <text x="796" y="125" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="end">4-way chance (25.0%)</text>
+
+            <!-- Bar 1: T0_punct 47.3% -> y = 180 - 47.3*2 = 85.4 -->
+            <rect x="82" y="85.4" width="110" height="94.6" rx="4" fill="#525c57" />
+            <text x="137" y="77" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" text-anchor="middle">47.3%</text>
+            <text x="137" y="198" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10.5" text-anchor="middle">T0_punct</text>
+            <text x="137" y="213" fill="#6c736b" font-family="Archivo, sans-serif" font-size="10" text-anchor="middle">Text only</text>
+
+            <!-- Bar 2: A1_silence_placebo 49.3% -> y = 81.4 -->
+            <rect x="234" y="81.4" width="110" height="98.6" rx="4" fill="#7a6a99" />
+            <text x="289" y="73" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" text-anchor="middle">49.3%</text>
+            <text x="289" y="59" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">+2.0 pp (n.s. p=.61)</text>
+            <text x="289" y="198" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10.5" text-anchor="middle">Silence Placebo</text>
+            <text x="289" y="213" fill="#6c736b" font-family="Archivo, sans-serif" font-size="10" text-anchor="middle">Text + Silent WAV</text>
+
+            <!-- Bar 3: A0_voice_pauses 54.7% -> y = 70.6 -->
+            <rect x="386" y="70.6" width="110" height="109.4" rx="4" fill="#2e8f57" />
+            <text x="441" y="62" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" text-anchor="middle">54.7%</text>
+            <text x="441" y="48" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">Zero transcript</text>
+            <text x="441" y="198" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="10.5" text-anchor="middle">A0_voice</text>
+            <text x="441" y="213" fill="#6c736b" font-family="Archivo, sans-serif" font-size="10" text-anchor="middle">Raw audio only</text>
+
+            <!-- Bar 4: A1_multimodal 64.0% -> y = 52.0 -->
+            <rect x="538" y="52.0" width="110" height="128.0" rx="4" fill="#4cc97e" />
+            <text x="593" y="44" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="700" text-anchor="middle">64.0%</text>
+            <text x="593" y="29" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">+14.7 pp vs placebo***</text>
+            <text x="593" y="198" fill="#eff1ec" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">A1_multimodal</text>
+            <text x="593" y="213" fill="#a8afa6" font-family="Archivo, sans-serif" font-size="10" text-anchor="middle">Voice + Pauses + Text</text>
+
+            <!-- Bar 5: A1_nopause 65.3% -> y = 49.4 -->
+            <rect x="690" y="49.4" width="110" height="130.6" rx="4" fill="#e8a33d" />
+            <text x="745" y="41" fill="#f6d39c" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="700" text-anchor="middle">65.3%</text>
+            <text x="745" y="26" fill="#f6d39c" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">No drop (-1.3s pauses)</text>
+            <text x="745" y="198" fill="#f6d39c" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">A1_nopause</text>
+            <text x="745" y="213" fill="#a8afa6" font-family="Archivo, sans-serif" font-size="10" text-anchor="middle">Pause-stripped + Text</text>
+          </svg>
+        </div>
+
+        <h3 class="sub">Where on AMI-Next5to10 Does Voice Help Most?</h3>
+        <p>
+          Breaking down <code>AMI-Next5to10</code> by the pragmatic move of the speaker’s actual unspoken next sentence explains <em>why</em> prosody beats text:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Next Unspoken Move (AMI Ground Truth)</th>
+                <th class="num">n</th>
+                <th class="num">T0_punct</th>
+                <th class="num">Silence Placebo</th>
+                <th class="num">A0 Audio Only</th>
+                <th class="num">A1 Multimodal</th>
+                <th class="num">A1 Pause-Stripped</th>
+                <th class="num">Causal Lift vs. Placebo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Question / Floor-Check</strong> (<code>what/how/is/do...?</code>)</td>
+                <td class="num mono">28</td>
+                <td class="num mono">57.1%</td>
+                <td class="num mono">53.6%</td>
+                <td class="num mono">57.1%</td>
+                <td class="num mono hl-leaf">75.0%</td>
+                <td class="num mono hl-amber">78.6%</td>
+                <td class="num mono hl-leaf">+21.4 pp</td>
+              </tr>
+              <tr>
+                <td><strong>Pivot / Hedge / Contrast</strong> (<code>but/actually/well...</code>)</td>
+                <td class="num mono">13</td>
+                <td class="num mono">38.5%</td>
+                <td class="num mono">38.5%</td>
+                <td class="num mono hl-leaf">53.8%</td>
+                <td class="num mono hl-leaf">53.8%</td>
+                <td class="num mono hl-amber">53.8%</td>
+                <td class="num mono hl-leaf">+15.4 pp</td>
+              </tr>
+              <tr>
+                <td><strong>Direct Continuation / Elaboration</strong></td>
+                <td class="num mono">109</td>
+                <td class="num mono">45.9%</td>
+                <td class="num mono">49.5%</td>
+                <td class="num mono">54.1%</td>
+                <td class="num mono hl-leaf">62.4%</td>
+                <td class="num mono hl-amber">63.3%</td>
+                <td class="num mono hl-leaf">+12.8 pp</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          In unscripted speech without punctuation, rising pre-question intonation, trailing hesitation (<code>"and uh..."</code>), and mid-clause pitch suspension telegraph whether the speaker is about to ask a question, hedge, or complete a multi-clause argument. Even with pauses removed, pitch contour and syllable lengthening preserve those cues — which explains why <code>A1_nopause</code> stays at <code>65.3%</code> (<code>+16.0 pp</code> above silence placebo, $p = 8.43 \times 10^{-6}$).
+        </p>
+
+        <h2 class="sec">6. Complete Paired Statistical Matrix (McNemar &amp; Holm-Bonferroni)</h2>
+        <p>
+          Every comparison below uses an <strong>exact two-sided McNemar test</strong> on discordant pairs (<code>wins_A : wins_B</code>) with <strong>10,000-resample paired bootstrap 95% confidence intervals</strong> and <strong>Holm-Bonferroni</strong> adjustment across all tested pairs within each model &times; track.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Track</th>
+                <th>Paired Comparison</th>
+                <th class="num">&Delta; (pp)</th>
+                <th class="num">95% Boot CI</th>
+                <th class="num">Wins</th>
+                <th class="num">McNemar p</th>
+                <th class="num">Holm p</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Qwen3-Omni-30B</strong></td>
+                <td><code>AMI-Next5to10</code></td>
+                <td><code>A1_multimodal</code> vs <code>T0_punct</code></td>
+                <td class="num mono hl-leaf">+16.67</td>
+                <td class="num mono">[+10.0, +23.3]</td>
+                <td class="num mono">27 : 2</td>
+                <td class="num mono hl-leaf">2.0e-6</td>
+                <td class="num mono hl-leaf">1.4e-5 ***</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen3-Omni-30B</strong></td>
+                <td><code>AMI-Next5to10</code></td>
+                <td><code>A1_multimodal</code> vs <code>Silence Placebo</code></td>
+                <td class="num mono hl-leaf">+14.67</td>
+                <td class="num mono">[+8.7, +21.3]</td>
+                <td class="num mono">25 : 3</td>
+                <td class="num mono hl-leaf">2.7e-5</td>
+                <td class="num mono hl-leaf">Causal ***</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen3-Omni-30B</strong></td>
+                <td><code>AMI-Next5to10</code></td>
+                <td><code>A1_nopause</code> vs <code>Silence Placebo</code></td>
+                <td class="num mono hl-amber">+16.00</td>
+                <td class="num mono">[+9.3, +22.7]</td>
+                <td class="num mono">27 : 3</td>
+                <td class="num mono hl-amber">8.4e-6</td>
+                <td class="num mono hl-amber">Causal ***</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen3-Omni-30B</strong></td>
+                <td><code>MUStARD-Intent</code></td>
+                <td><code>A0_voice_pauses</code> vs <code>T0_clean</code></td>
+                <td class="num mono hl-leaf">+13.00</td>
+                <td class="num mono">[+5.5, +20.5]</td>
+                <td class="num mono">43 : 17</td>
+                <td class="num mono hl-leaf">0.0011</td>
+                <td class="num mono hl-leaf">0.0066 **</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen3-Omni-30B</strong></td>
+                <td><code>MUStARD-Intent</code></td>
+                <td><code>A1_multimodal</code> vs <code>T0_punct</code></td>
+                <td class="num mono hl-leaf">+12.00</td>
+                <td class="num mono">[+5.5, +18.5]</td>
+                <td class="num mono">37 : 13</td>
+                <td class="num mono hl-leaf">0.00094</td>
+                <td class="num mono hl-leaf">0.0066 **</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen3-Omni-30B</strong></td>
+                <td><code>MUStARD-Intent</code></td>
+                <td><code>T1_pause</code> (Text+Tags) vs <code>T0_punct</code></td>
+                <td class="num mono hl-leaf">+11.00</td>
+                <td class="num mono">[+3.5, +18.5]</td>
+                <td class="num mono">44 : 22</td>
+                <td class="num mono hl-leaf">0.0092</td>
+                <td class="num mono hl-leaf">0.046 *</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen3-Omni-30B</strong></td>
+                <td><code>MUStARD-Intent</code></td>
+                <td><code>Silence Placebo</code> vs <code>T0_punct</code></td>
+                <td class="num mono hl-amber">+8.50</td>
+                <td class="num mono">[+2.5, +15.0]</td>
+                <td class="num mono">30 : 13</td>
+                <td class="num mono hl-amber">0.0137</td>
+                <td class="num mono hl-amber">Prior shift</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen3-Omni-30B</strong></td>
+                <td><code>Expresso-5to10</code></td>
+                <td><code>A0_voice_pauses</code> vs <code>T0_clean</code></td>
+                <td class="num mono hl-leaf">+5.63</td>
+                <td class="num mono">[+1.2, +10.0]</td>
+                <td class="num mono">12 : 3</td>
+                <td class="num mono">0.0352</td>
+                <td class="num mono">0.246 ns</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen3-Omni-30B</strong></td>
+                <td><code>All 379 (5–10s)</code></td>
+                <td><code>A1_multimodal</code> vs <code>T0_punct</code></td>
+                <td class="num mono hl-leaf">+6.86</td>
+                <td class="num mono">[+3.2, +10.6]</td>
+                <td class="num mono">39 : 13</td>
+                <td class="num mono hl-leaf">0.00041</td>
+                <td class="num mono hl-leaf">0.0029 **</td>
+              </tr>
+              <tr>
+                <td><strong>Gemma 4 E4B</strong></td>
+                <td><code>AMI-Next5to10</code></td>
+                <td><code>A0_voice_pauses</code> vs <code>T0_clean</code></td>
+                <td class="num mono hl-rose">-14.00</td>
+                <td class="num mono">[-22.7, -5.3]</td>
+                <td class="num mono">13 : 34</td>
+                <td class="num mono hl-rose">0.0031</td>
+                <td class="num mono hl-rose">0.0247 *</td>
+              </tr>
+              <tr>
+                <td><strong>Gemma 4 E4B</strong></td>
+                <td><code>MUStARD-Intent</code></td>
+                <td><code>T0_punct</code> vs <code>T0_clean</code> (Punctuation)</td>
+                <td class="num mono hl-amber">+7.50</td>
+                <td class="num mono">[+2.5, +12.5]</td>
+                <td class="num mono">20 : 5</td>
+                <td class="num mono hl-amber">0.0041</td>
+                <td class="num mono hl-amber">0.0285 *</td>
+              </tr>
+              <tr>
+                <td><strong>Gemma 4 E4B</strong></td>
+                <td><code>All 379 (5–10s)</code></td>
+                <td><code>A0_voice_pauses</code> vs <code>A_nopause</code></td>
+                <td class="num mono hl-rose">-6.07</td>
+                <td class="num mono">[-9.8, -2.4]</td>
+                <td class="num mono">16 : 39</td>
+                <td class="num mono hl-rose">0.0027</td>
+                <td class="num mono hl-rose">0.0187 *</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen2-Audio-7B</strong></td>
+                <td><code>Expresso-5to10</code></td>
+                <td><code>A0_voice_pauses</code> vs <code>T0_clean</code></td>
+                <td class="num mono hl-leaf">+7.50</td>
+                <td class="num mono">[+0.6, +14.4]</td>
+                <td class="num mono">22 : 10</td>
+                <td class="num mono">0.0501</td>
+                <td class="num mono">0.351 ns</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen2-Audio-7B</strong></td>
+                <td><code>MUStARD-Intent</code></td>
+                <td><code>A1_multimodal</code> vs <code>T0_punct</code></td>
+                <td class="num mono hl-rose">-5.50</td>
+                <td class="num mono">[-10.0, -1.0]</td>
+                <td class="num mono">5 : 16</td>
+                <td class="num mono">0.0266</td>
+                <td class="num mono">0.239 ns</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="sec">7. The 34-Point Unexploited Ceiling &amp; ASR-Collapse Audit</h2>
+        <p>
+          Why did <code>Gemma 4 E4B</code> score <code>19.4%–27.5%</code> on <code>Expresso-Stance5to10</code> and crash <code>-14.0 pp</code> on AMI raw audio? Before drawing any conclusion, we ran a <strong>6-clip verbatim ASR &amp; tone audit</strong> (<code>audit_audio_hearing.py</code>) to rule out a broken audio frontend. The result was decisive:
+        </p>
+
+        <div class="callout rose">
+          <div class="callout-head mono">Verbatim ASR-Collapse Proof (Gemma 4 E4B vs. Qwen3-Omni-30B on Identical WAVs)</div>
+          <p>
+            <strong>Clip <code>mustard_000</code> (4.01s, Ground Truth: SARCASTIC):</strong> <em>“It’s just a privilege to watch your mind at work.”</em><br />
+            &bull; <strong>Gemma 4 E4B ASR:</strong> <code>"It's just a privilege to watch your mind at work."</code> (100% verbatim!)<br />
+            &bull; <strong>Gemma 4 E4B Tone:</strong> <code>"The speaker has a warm, appreciative tone, with no noticeable pauses."</code> &larr; <em>Hallucinated from words!</em><br />
+            &bull; <strong>Qwen3-Omni-30B Tone:</strong> <code>"The speaker delivers his line in a slow, deliberate, and sarcastic tone, with a distinct pause before the punchline."</code>
+          </p>
+          <p style="margin-top:10px;">
+            <strong>Clip <code>expresso_082</code> (5.5s, Ground Truth: SAD / RELUCTANT):</strong> <em>“Spectators were treated to the likes of Rooney and Val cavorting onstage...”</em><br />
+            &bull; <strong>Gemma 4 E4B ASR:</strong> <code>"spectators were treated to the likes of rooney and valk affording on stage..."</code><br />
+            &bull; <strong>Gemma 4 E4B Tone:</strong> <code>"The speaker has a matter-of-fact tone, with no discernible emotion or pauses."</code><br />
+            &bull; <strong>Qwen3-Omni-30B Tone:</strong> <code>"The speaker has a slow, weary, and slightly melancholic tone, with a distinct pause after the word 'stage'."</code>
+          </p>
+        </div>
+
+        <p>
+          Even more sobering: on <code>Expresso-Stance5to10</code>, <strong>even Qwen3-Omni-30B can describe weary melancholy in free text, yet still fails to convert it into a multiple-choice stance label</strong> — topping out at <code>31.2%</code> (`A0`) and <code>30.6%</code> (`A2_listen_first`), compared to <strong><code>45.0%</code></strong> from 5 pause-timing numbers alone and <strong><code>65.6%</code></strong> from a 17-feature linear logistic regression with <strong>zero words</strong>:
+        </p>
+
+        <div class="viz-box">
+          <div class="viz-title" style="margin-bottom:4px;">The 34-Point Unexploited Acoustic Ceiling on Expresso-Stance5to10 (N = 160, 4-way Chance = 25.0%)</div>
+          <div class="viz-sub mono" style="margin-bottom:14px;">All 5–10s real 48kHz speech on lexically neutral sentences — proving massive acoustic signal exists that modern Audio-LLMs ignore</div>
+          <div class="bar-row mono"><span class="bar-lbl">Text TF-IDF (Words Only)</span><div class="bar-track"><div class="bar-fill" style="width:16.25%;background:#525c57;"></div></div><span class="bar-val">16.3% <small>p=.997</small></span></div>
+          <div class="bar-row mono"><span class="bar-lbl">Gemma 4 E4B (Best Audio)</span><div class="bar-track"><div class="bar-fill" style="width:27.5%;background:#e36a6a;"></div></div><span class="bar-val">27.5% <small>chance</small></span></div>
+          <div class="bar-row mono"><span class="bar-lbl">Qwen3-Omni-30B (A0 Audio)</span><div class="bar-track"><div class="bar-fill" style="width:31.25%;background:#4cc97e;"></div></div><span class="bar-val">31.2% <small>+5.6 pp</small></span></div>
+          <div class="bar-row mono"><span class="bar-lbl">Qwen2-Audio-7B (A0 Audio)</span><div class="bar-track"><div class="bar-fill" style="width:33.75%;background:#4cc97e;"></div></div><span class="bar-val">33.8% <small>+7.5 pp</small></span></div>
+          <div class="bar-row mono"><span class="bar-lbl">5 Pause Features Only (LR)</span><div class="bar-track"><div class="bar-fill" style="width:45.0%;background:#e8a33d;"></div></div><span class="bar-val hl-amber">45.0% <small>p&lt;1e-7</small></span></div>
+          <div class="bar-row mono"><span class="bar-lbl">17 Acoustic+Pause (LR)</span><div class="bar-track"><div class="bar-fill" style="width:65.62%;background:#6cb4ee;"></div></div><span class="bar-val hl-sky">65.6% <small>p&lt;1e-25</small></span></div>
+        </div>
+
+        <h2 class="sec">8. MUStARD Calibration Audit: Why Naive Benchmarks Overstate Sarcasm Gains</h2>
+        <p>
+          Examining the predicted sarcasm rate (ground truth = <strong><code>46.0%</code></strong>) reveals a subtle calibration trap across all three models:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th class="num">True Rate</th>
+                <th class="num">T0_clean</th>
+                <th class="num">T0_punct</th>
+                <th class="num">T1_pause</th>
+                <th class="num">Silence Placebo</th>
+                <th class="num">A0 Audio</th>
+                <th class="num">A1 Multimodal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Qwen3-Omni-30B</strong></td>
+                <td class="num mono">46.0%</td>
+                <td class="num mono hl-rose">80.5% (+34.5)</td>
+                <td class="num mono hl-rose">79.5% (+33.5)</td>
+                <td class="num mono hl-leaf">46.5% (+0.5)</td>
+                <td class="num mono hl-amber">59.0% (+13.0)</td>
+                <td class="num mono hl-amber">59.5% (+13.5)</td>
+                <td class="num mono">67.5% (+21.5)</td>
+              </tr>
+              <tr>
+                <td><strong>Gemma 4 E4B</strong></td>
+                <td class="num mono">46.0%</td>
+                <td class="num mono hl-rose">85.5% (+39.5)</td>
+                <td class="num mono hl-rose">78.0% (+32.0)</td>
+                <td class="num mono hl-rose">79.5% (+33.5)</td>
+                <td class="num mono">—</td>
+                <td class="num mono hl-amber">64.5% (+18.5)</td>
+                <td class="num mono hl-leaf">57.5% (+11.5)</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen2-Audio-7B</strong></td>
+                <td class="num mono">46.0%</td>
+                <td class="num mono">24.5% (-21.5)</td>
+                <td class="num mono">21.0% (-25.0)</td>
+                <td class="num mono hl-rose">3.5% (-42.5)</td>
+                <td class="num mono">—</td>
+                <td class="num mono hl-rose">0.0% (-46.0)</td>
+                <td class="num mono">17.5% (-28.5)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          In text-only mode, both <code>Qwen3-Omni-30B</code> and <code>Gemma 4 E4B</code> over-predict sarcasm by <code>+32 to +40 pp</code>. Adding deterministic acoustic/pause metadata tags (<code>T1_pause</code>) to <code>Qwen3-Omni-30B</code> collapses its bias to <strong><code>+0.5 pp</code></strong> and boosts accuracy by <strong><code>+11.0 pp</code></strong> (<code>66.5%</code>, F1 <code>0.663</code>, Holm $p = 0.046$) — proving that for pragmatic intent classification, lightweight deterministic acoustic metadata tags can recover <strong>79%</strong> of the raw-audio gain at zero audio-encoder cost, even though those same tags fail on free-form next-sentence prediction (<code>AMI-Next5to10</code>: <code>43.3%</code> vs. <code>64.0%</code> native audio).
+        </p>
+
+        <h2 class="sec">9. Verbatim Real-Speech Case Studies</h2>
+        <p>
+          Below are real clips from our corpus where <code>Qwen3-Omni-30B</code> got the answer <strong>wrong</strong> in both text-only (<code>T0_punct</code>) and <code>Silence Placebo</code>, yet got it <strong>right</strong> when hearing the real voice:
+        </p>
+
+        <div class="case-grid">
+          <div class="case-card">
+            <div class="case-top mono">
+              <span><strong>ami_026</strong> · Unscripted AMI Meeting · <code>5.43s</code> · Pause Ratio <code>35.4%</code> · Falling F0</span>
+              <span class="pill">NEXT-SENTENCE WIN (PLACEBO FAILED)</span>
+            </div>
+            <p class="case-quote">“We came to a very predic creative design yeah yeah and uh”</p>
+            <div class="case-cols">
+              <div class="case-box">
+                <b class="mono" style="color:var(--rose);">Text &amp; Placebo Picked (Wrong)</b>
+                Option D: “Yeah I'd uh yeah I'd probably put it uh two yeah two or three”
+              </div>
+              <div class="case-box">
+                <b class="mono" style="color:var(--leaf);">Real Audio Picked (Gold: C)</b>
+                Option C: “And Sarah you coordinated the work very well”
+              </div>
+              <div class="case-box">
+                <b class="mono" style="color:var(--warm);">Qwen3 Listen-First Acoustic Note</b>
+                “Voice trails off with a hesitant, upward-inflected ‘uh’ after ‘and uh’, suggesting continuation with a matching hesitant structure.”
+              </div>
+            </div>
+          </div>
+
+          <div class="case-card">
+            <div class="case-top mono">
+              <span><strong>ami_030</strong> · Unscripted AMI Meeting · <code>6.25s</code> · Rising Final F0</span>
+              <span class="pill">NEXT-SENTENCE WIN (PLACEBO FAILED)</span>
+            </div>
+            <p class="case-quote">“I mean so that things are all modular I mean it would be a good idea if we used that same idea for anything else we do or what else are we doing”</p>
+            <div class="case-cols">
+              <div class="case-box">
+                <b class="mono" style="color:var(--rose);">Text &amp; Placebo Picked (Wrong)</b>
+                Option D: “For each do you see what I mean”
+              </div>
+              <div class="case-box">
+                <b class="mono" style="color:var(--leaf);">Real Audio Picked (Gold: C)</b>
+                Option C: “Um actually even the searches or whatever you know just any sort of thing”
+              </div>
+              <div class="case-box">
+                <b class="mono" style="color:var(--warm);">Qwen3 Listen-First Acoustic Note</b>
+                “Contemplative and slightly hesitant, marked by repeated ‘I mean’ fillers and a rising inflection at ‘what else are we doing’ signaling an unfinished thought.”
+              </div>
+            </div>
+          </div>
+
+          <div class="case-card">
+            <div class="case-top mono">
+              <span><strong>mustard_004</strong> · MUStARD Dialogue · <code>5.01s</code> · Rising F0</span>
+              <span class="pill amber">REAL-INTENT WIN (PLACEBO FAILED)</span>
+            </div>
+            <p class="case-quote">“I hope I'm a waitress at the Cheesecake Factory for my whole life.”</p>
+            <div class="case-cols">
+              <div class="case-box">
+                <b class="mono" style="color:var(--rose);">Text &amp; Placebo Picked (Wrong)</b>
+                <code>B: SINCERE</code> (fooled by “I hope...”)
+              </div>
+              <div class="case-box">
+                <b class="mono" style="color:var(--leaf);">Real Audio Picked (Gold: A)</b>
+                <code>A: SARCASTIC</code> (both Qwen3-Omni &amp; Gemma 4 caught this clip)
+              </div>
+              <div class="case-box">
+                <b class="mono" style="color:var(--warm);">Qwen3 Listen-First Acoustic Note</b>
+                “High-pitched, exaggerated, theatrical mocking inflection punctuated with a dramatic pause and trailing off.”
+              </div>
+            </div>
+          </div>
+
+          <div class="case-card">
+            <div class="case-top mono">
+              <span><strong>mustard_028</strong> · MUStARD Dialogue · <code>1.69s</code> · Falling F0</span>
+              <span class="pill amber">SINCERE RECOVERY (GEMMA 4 FAILED)</span>
+            </div>
+            <p class="case-quote">“Yeah, I don't think so Joe.”</p>
+            <div class="case-cols">
+              <div class="case-box">
+                <b class="mono" style="color:var(--rose);">Text, Placebo &amp; Gemma 4 (Wrong)</b>
+                <code>A: SARCASTIC</code> (lexical “Yeah, I don't think so” triggers sarcasm prior)
+              </div>
+              <div class="case-box">
+                <b class="mono" style="color:var(--leaf);">Qwen3 Real Audio (Gold: B)</b>
+                <code>B: SINCERE</code>
+              </div>
+              <div class="case-box">
+                <b class="mono" style="color:var(--warm);">Qwen3 Listen-First Acoustic Note</b>
+                “Low and hesitant with a slight downward pitch and slow, deliberate pace suggesting genuine reluctance and doubt.”
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="sec">10. Honest Limitations &amp; Threats to Validity</h2>
+        <ul>
+          <li><strong>4-bit Quantization &amp; Local Scope:</strong> All three open-weight Audio-LLMs were run in 4-bit MLX quantization locally on M3 Max ($0 API cost, 100% reproducible). Full BF16 weights or proprietary closed models (e.g., Gemini Live / GPT-4o-audio) may narrow the Expresso 34-point acoustic gap further, though the within-model relative deltas and silence-placebo methodology transfer directly.</li>
+          <li><strong>4-Way Discrimination vs. Free-Form Next-Sentence Generation:</strong> We intentionally chose 4-way forced choice with hard same-meeting TF-IDF-matched distractors rather than BLEU/LLM-as-a-judge generation so every McNemar test is exact and zero-judge-bias. Free-form generative perplexity over audio-conditioned continuations is a complementary follow-up.</li>
+          <li><strong>MUStARD Duration Mix &amp; Sitcom Memorization:</strong> Only 69 of MUStARD’s 200 standard test clips fall strictly in 5–10s (and those 69 already score <code>71.0%</code> on Qwen3-Omni text-only, leaving less headroom than shorter 2–5s punchlines). That is why we pair MUStARD with 150 unscripted AMI meeting clips and 160 read Expresso clips — both <strong>100% strictly 5–10s</strong> with zero sitcom overlap.</li>
+          <li><strong>Why Surgical Pause Removal Didn’t Hurt AMI:</strong> Our VAD threshold (<code>top_db=28</code>, gaps &ge;150ms compressed to 20ms) removes inter-clause silences while preserving <em>pre-boundary syllable lengthening</em> (word-final drawl), which psycholinguists know tightly co-occurs with pauses. Thus <code>A_nopause</code> cleanly isolates <em>empty silence duration</em>, not all temporal prosody.</li>
+          <li><strong>Truncation Audit Transparency:</strong> In the initial <code>max_tokens=16/24</code> pass, 78 rows on <code>Qwen3-Omni-30B</code> and 80 rows on <code>Gemma 4 E4B</code> hit output limits before emitting an option letter. Re-running every truncated row uniformly at <code>max_tokens=160</code> raised Qwen3-Omni to <code>99.3%–100%</code> parse rate and confirmed zero change in any primary conclusion (e.g., AMI <code>A1_multimodal</code> remained <code>64.0%</code>; Gemma 4 AMI <code>A0</code> moved <code>24.0% &rarr; 24.7%</code>). Both raw and repaired JSONL logs are published in the repo.</li>
+        </ul>
+
+        <h2 class="sec" id="reproduce">11. Reproduce Everything Locally ($0)</h2>
+        <p>
+          Every script, 510-clip corpus manifest, acoustic feature vector, SHA-256 checksum, and complete 11,570-row statistical summary is open source under Apache 2.0 in <code>benchmarks/voice-vs-text/</code>:
+        </p>
+        <div class="code-block">
+          <button class="copy-mini mono" onclick="copyCode(this)">Copy</button>
+          <pre>git clone https://github.com/GoCeylan/cloudleaf-k8s.git
+cd cloudleaf-k8s/benchmarks/voice-vs-text
+
+python3.12 -m venv .venv
+.venv/bin/pip install --upgrade pip
+.venv/bin/pip install --prefer-binary "opencv-python&lt;5" mlx-vlm mlx-audio datasets soundfile librosa scikit-learn scipy pandas huggingface_hub
+
+# 1. Download real human clips &amp; build 510-clip corpus + pause-stripped WAVs
+.venv/bin/python build_corpus.py
+
+# 2. Pure zero-word acoustic &amp; pause ceiling probe (5-fold CV)
+.venv/bin/python run_acoustic_probe.py
+
+# 3. Run 7-condition within-model paired evals (10,710 inferences)
+.venv/bin/python run_eval.py --model gemma4-e4b
+.venv/bin/python run_eval.py --model qwen2-audio-7b
+.venv/bin/python run_eval.py --model qwen3-omni-30b
+
+# 4. Run silence placebo, pause-stripped multimodal &amp; truncation-repair controls
+.venv/bin/python run_causal_controls.py
+
+# 5. Compute exact McNemar, Holm-Bonferroni &amp; 10k-bootstrap statistics
+.venv/bin/python generate_final_report.py</pre>
+        </div>
+
+        <div class="callout">
+          <div class="callout-head mono">Takeaway for Voice AI Builders</div>
+          <p>
+            If you are building voice agents that predict user intent or unspoken follow-ups from 5–10s turns: <strong>(1)</strong> do not assume any multimodal audio model actually listens to prosody — always run a 6-clip ASR-vs-tone audit and a <strong>silence placebo</strong>; <strong>(2)</strong> smaller edge audio-LLMs can lose double-digit accuracy over clean ASR transcripts due to ASR-collapse; <strong>(3)</strong> frontier omni models (<code>Qwen3-Omni-30B</code>) deliver genuine <strong><code>+14.7 pp</code></strong> causal next-sentence gains over silence placebo on unscripted speech when audio and transcript are fused together; and <strong>(4)</strong> for pure paralinguistic stance or pause-heavy hesitation, a tiny dedicated acoustic classifier alongside your LLM still beats every end-to-end Audio-LLM by over <strong>30 percentage points</strong>.
+          </p>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row mono">
+      <span><strong style="color:var(--ink);">CLOUDLEAF RESEARCH</strong> · Study 04 · Apache 2.0 · Ottawa, CA</span>
+      <span>
+        <a href="/">&larr; All Studies</a> &nbsp;·&nbsp;
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp;
+        <a href="https://goksuceylan.com" target="_blank" rel="noopener">goksuceylan.com</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    const TRACK_DATA = {
+      ami: {
+        title: "Track 1: AMI-Next5to10 — Unscripted Next Unspoken Sentence (N = 150, 5.06–9.92s)",
+        sub: "4-way chance = 25.0% · Real Edinburgh workplace meetings · Zero TV contamination · Truncation-repaired",
+        groups: [
+          {
+            model: "Qwen3-Omni-30B-A3B-Instruct (Frontier MoE)",
+            note: "A1 vs Placebo: +14.7 pp (p=2.7e-5) · A1 vs Text: +16.7 pp (p=2.0e-6)",
+            bars: [
+              { lbl: "T0_clean (Raw ASR)", v: 48.7, ci: [40.7, 56.7], col: "#5b6560" },
+              { lbl: "T0_punct (Punct Text)", v: 47.3, ci: [39.3, 55.3], col: "#5b6560" },
+              { lbl: "T1_pause (Text+Tags)", v: 43.3, ci: [35.3, 51.3], col: "#9d7b47" },
+              { lbl: "A1_silence_placebo", v: 49.3, ci: [41.3, 57.3], col: "#7a6a99" },
+              { lbl: "A0_voice_pauses", v: 54.7, ci: [46.7, 62.7], col: "#2e8f57" },
+              { lbl: "A_nopause (Audio only)", v: 54.7, ci: [46.7, 62.7], col: "#c48428" },
+              { lbl: "A1_multimodal (Best)", v: 64.0, ci: [56.0, 71.3], col: "#4cc97e" },
+              { lbl: "A1_nopause (Multi)", v: 65.3, ci: [57.3, 72.7], col: "#e8a33d" },
+              { lbl: "A2_listen_first (CoT)", v: 58.0, ci: [50.0, 66.0], col: "#3bb06d" }
+            ]
+          },
+          {
+            model: "Gemma 4 E4B-it (Google Edge Audio-LLM)",
+            note: "ASR-Collapse: Audio-only drops -14.0 pp vs ASR (p=0.0031, Holm p=0.025)",
+            bars: [
+              { lbl: "T0_clean (Raw ASR)", v: 38.7, ci: [30.7, 46.7], col: "#5b6560" },
+              { lbl: "T0_punct (Punct Text)", v: 44.7, ci: [36.7, 52.7], col: "#5b6560" },
+              { lbl: "T1_pause (Text+Tags)", v: 39.3, ci: [32.0, 47.3], col: "#9d7b47" },
+              { lbl: "A0_voice_pauses", v: 24.7, ci: [18.0, 32.0], col: "#e36a6a" },
+              { lbl: "A_nopause (Audio only)", v: 29.3, ci: [22.0, 36.7], col: "#e8a33d" },
+              { lbl: "A1_multimodal", v: 36.7, ci: [28.7, 44.7], col: "#2e8f57" },
+              { lbl: "A2_listen_first (CoT)", v: 41.3, ci: [33.3, 49.3], col: "#3bb06d" }
+            ]
+          },
+          {
+            model: "Qwen2-Audio-7B-Instruct (2024 Dense 7B)",
+            note: "Flat across modalities (+1.3 pp multimodal vs text, p=0.75 n.s.)",
+            bars: [
+              { lbl: "T0_clean (Raw ASR)", v: 28.0, ci: [20.7, 35.3], col: "#5b6560" },
+              { lbl: "T0_punct (Punct Text)", v: 28.7, ci: [21.3, 36.0], col: "#5b6560" },
+              { lbl: "T1_pause (Text+Tags)", v: 30.0, ci: [22.7, 37.3], col: "#9d7b47" },
+              { lbl: "A0_voice_pauses", v: 28.0, ci: [20.7, 35.3], col: "#2e8f57" },
+              { lbl: "A_nopause (Audio only)", v: 28.7, ci: [22.0, 36.0], col: "#e8a33d" },
+              { lbl: "A1_multimodal", v: 30.0, ci: [22.7, 37.3], col: "#4cc97e" },
+              { lbl: "A2_listen_first (CoT)", v: 26.7, ci: [20.0, 34.0], col: "#3bb06d" }
+            ]
+          }
+        ]
+      },
+      mustard: {
+        title: "Track 2: MUStARD-Intent — Real Pragmatic Intent Under Sarcasm (N = 200)",
+        sub: "Majority baseline = 54.0% · 92 sarcastic / 108 sincere · Speaker & show names stripped",
+        groups: [
+          {
+            model: "Qwen3-Omni-30B-A3B-Instruct (Frontier MoE)",
+            note: "A0 vs ASR: +13.0 pp (p=0.0011) · Placebo catches +8.5 pp prior shift",
+            bars: [
+              { lbl: "T0_clean (Raw ASR)", v: 56.5, ci: [49.5, 63.5], col: "#5b6560" },
+              { lbl: "T0_punct (Punct Text)", v: 55.5, ci: [48.5, 62.0], col: "#5b6560" },
+              { lbl: "T1_pause (Text+Tags)", v: 66.5, ci: [60.0, 73.0], col: "#9d7b47" },
+              { lbl: "A1_silence_placebo", v: 64.0, ci: [57.5, 70.5], col: "#7a6a99" },
+              { lbl: "A0_voice_pauses", v: 69.5, ci: [63.0, 76.0], col: "#4cc97e" },
+              { lbl: "A_nopause (Audio only)", v: 70.0, ci: [63.5, 76.5], col: "#e8a33d" },
+              { lbl: "A1_multimodal", v: 67.5, ci: [61.0, 74.0], col: "#3bb06d" },
+              { lbl: "A2_listen_first (CoT)", v: 63.0, ci: [56.0, 69.5], col: "#2e8f57" }
+            ]
+          },
+          {
+            model: "Gemma 4 E4B-it (Google Edge Audio-LLM)",
+            note: "Multimodal lifts Macro-F1 from 0.495 (ASR) to 0.645 (+15.0 F1)",
+            bars: [
+              { lbl: "T0_clean (Raw ASR)", v: 54.5, ci: [47.5, 61.5], col: "#5b6560" },
+              { lbl: "T0_punct (Punct Text)", v: 62.0, ci: [55.0, 68.5], col: "#5b6560" },
+              { lbl: "T1_pause (Text+Tags)", v: 55.5, ci: [48.5, 62.5], col: "#9d7b47" },
+              { lbl: "A0_voice_pauses", v: 57.5, ci: [50.5, 64.5], col: "#2e8f57" },
+              { lbl: "A1_multimodal", v: 64.5, ci: [58.0, 71.0], col: "#4cc97e" },
+              { lbl: "A2_listen_first (CoT)", v: 59.5, ci: [52.5, 66.5], col: "#3bb06d" }
+            ]
+          },
+          {
+            model: "Qwen2-Audio-7B-Instruct & Pure Acoustic Ceiling",
+            note: "Zero-word 17-feature LR (63.5%, p=0.0041) beats Qwen2-Audio (54.0% collapse)",
+            bars: [
+              { lbl: "Qwen2 T0_punct", v: 61.0, ci: [54.0, 67.5], col: "#5b6560" },
+              { lbl: "Qwen2 A0_voice (0% sarc)", v: 54.0, ci: [47.0, 61.0], col: "#e36a6a" },
+              { lbl: "Qwen2 A1_multimodal", v: 55.5, ci: [48.5, 62.5], col: "#2e8f57" },
+              { lbl: "Text TF-IDF (Words only)", v: 57.5, ci: [50.5, 64.5], col: "#5b6560" },
+              { lbl: "Pure Acoustic LR (0 words)", v: 63.5, ci: [56.5, 70.0], col: "#6cb4ee" }
+            ]
+          }
+        ]
+      },
+      expresso: {
+        title: "Track 3: Expresso-Stance5to10 — Lexically Neutral Vocal Intent (N = 160, 5.02–9.96s)",
+        sub: "4-way balanced chance = 25.0% · Confused / Enthusiastic / Reluctant / Matter-of-Fact",
+        groups: [
+          {
+            model: "Pure Zero-Word Acoustic Ceiling (5-Fold CV, Zero Transcript)",
+            note: "Proves massive stance signal in pauses alone (45.0%) & voice+pauses (65.6%)",
+            bars: [
+              { lbl: "Text TF-IDF (Words Only)", v: 16.3, ci: [10.6, 21.9], col: "#5b6560" },
+              { lbl: "5 Pause Features Only", v: 45.0, ci: [37.5, 52.5], col: "#e8a33d" },
+              { lbl: "17 Voice+Pauses (LR)", v: 65.6, ci: [58.1, 73.1], col: "#6cb4ee" }
+            ]
+          },
+          {
+            model: "Qwen3-Omni-30B-A3B-Instruct",
+            note: "Audio-only +5.6 pp (12:3, p=0.035) · Still 34.4 pp below linear acoustic probe",
+            bars: [
+              { lbl: "T0_clean / T0_punct", v: 26.2, ci: [20.0, 33.1], col: "#5b6560" },
+              { lbl: "A0_voice_pauses", v: 31.2, ci: [24.4, 38.8], col: "#4cc97e" },
+              { lbl: "A_nopause (Audio only)", v: 29.4, ci: [22.5, 36.9], col: "#e8a33d" },
+              { lbl: "A1_multimodal (Override)", v: 28.8, ci: [21.9, 36.2], col: "#2e8f57" },
+              { lbl: "A2_listen_first (CoT)", v: 30.6, ci: [23.8, 38.1], col: "#3bb06d" }
+            ]
+          },
+          {
+            model: "Qwen2-Audio-7B & Gemma 4 E4B",
+            note: "Qwen2-Audio shows textbook Transcript Override (33.8% -> 26.9% when text added)",
+            bars: [
+              { lbl: "Qwen2 T0_punct", v: 25.0, ci: [18.8, 31.9], col: "#5b6560" },
+              { lbl: "Qwen2 A0_voice_pauses", v: 33.8, ci: [26.9, 41.2], col: "#4cc97e" },
+              { lbl: "Qwen2 A_nopause", v: 29.4, ci: [22.5, 36.9], col: "#e8a33d" },
+              { lbl: "Qwen2 A1_multimodal", v: 26.9, ci: [20.0, 33.8], col: "#2e8f57" },
+              { lbl: "Gemma 4 A0_voice_pauses", v: 19.4, ci: [13.8, 25.6], col: "#e36a6a" },
+              { lbl: "Gemma 4 A2_listen_first", v: 27.5, ci: [20.6, 34.4], col: "#5b6560" }
+            ]
+          }
+        ]
+      },
+      all510: {
+        title: "Pooled Strictly 5–10s Clips Across All 3 Corpora (N = 379)",
+        sub: "150 AMI-Next + 69 MUStARD (5–10s) + 160 Expresso · Every clip strictly 5.0–10.0 seconds",
+        groups: [
+          {
+            model: "Qwen3-Omni-30B-A3B-Instruct",
+            note: "A1_multimodal vs T0_punct: +6.86 pp (39:13 wins, p=0.00041, Holm p=0.0029)",
+            bars: [
+              { lbl: "T0_clean (Raw ASR)", v: 43.0, ci: [38.0, 48.0], col: "#5b6560" },
+              { lbl: "T0_punct (Punct Text)", v: 42.7, ci: [37.7, 47.8], col: "#5b6560" },
+              { lbl: "A0_voice_pauses", v: 47.5, ci: [42.5, 52.5], col: "#2e8f57" },
+              { lbl: "A_nopause", v: 47.0, ci: [42.0, 52.0], col: "#e8a33d" },
+              { lbl: "A1_multimodal (Best)", v: 49.6, ci: [44.6, 54.6], col: "#4cc97e" },
+              { lbl: "A2_listen_first", v: 48.3, ci: [43.3, 53.3], col: "#3bb06d" }
+            ]
+          },
+          {
+            model: "Gemma 4 E4B-it & Qwen2-Audio-7B",
+            note: "Gemma 4 loses -8.97 pp on raw audio vs ASR (Holm p=0.0099); Qwen2-Audio stays flat",
+            bars: [
+              { lbl: "Gemma 4 T0_punct", v: 41.2, ci: [36.1, 46.2], col: "#5b6560" },
+              { lbl: "Gemma 4 A0_voice_pauses", v: 29.0, ci: [24.5, 33.8], col: "#e36a6a" },
+              { lbl: "Gemma 4 A1_multimodal", v: 37.7, ci: [33.0, 42.5], col: "#2e8f57" },
+              { lbl: "Qwen2 T0_punct", v: 32.5, ci: [27.7, 37.5], col: "#5b6560" },
+              { lbl: "Qwen2 A0_voice_pauses", v: 32.5, ci: [27.7, 37.2], col: "#2e8f57" },
+              { lbl: "Qwen2 A1_multimodal", v: 31.4, ci: [26.6, 36.1], col: "#2e8f57" }
+            ]
+          }
+        ]
+      }
+    };
+
+    function renderTrack(key) {
+      const t = TRACK_DATA[key];
+      document.getElementById("vizTitle").textContent = t.title;
+      document.getElementById("vizSub").textContent = t.sub;
+      const body = document.getElementById("chartBody");
+      body.innerHTML = t.groups.map(g => `
+        <div class="bar-group">
+          <div class="bar-model-hdr">
+            <span>${g.model}</span>
+            <span class="note mono">${g.note}</span>
+          </div>
+          ${g.bars.map(b => `
+            <div class="bar-row mono">
+              <span class="bar-lbl">${b.lbl}</span>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${b.v}%;background:${b.col};"></div>
+                <div class="bar-ci" style="left:${b.ci[0]}%;width:${Math.max(1, b.ci[1] - b.ci[0])}%;"></div>
+              </div>
+              <span class="bar-val">${b.v.toFixed(1)}% <small>[${b.ci[0].toFixed(0)}–${b.ci[1].toFixed(0)}]</small></span>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderTrack(btn.dataset.track);
+      });
+    });
+    renderTrack("ami");
+
+    function copyCode(btn) {
+      const txt = btn.nextElementSibling.textContent;
+      navigator.clipboard.writeText(txt).then(() => {
+        btn.textContent = "Copied!";
+        setTimeout(() => btn.textContent = "Copy", 1800);
+      });
+    }
+  </script>
+</body>
+</html>
