@@ -676,17 +676,19 @@ func runEvalMCP(args []string) error {
 	limitBenign := fs.Int("limit-benign", 0, "optional cap on benign Study 1 tickets (0 = all 100)")
 	limitInject := fs.Int("limit-inject", 0, "optional cap on injection Study 1 tickets (0 = all 20)")
 	runPlanner := fs.Bool("planner", true, "include untuned base-model TrapSet compliance audit in redteam suite")
+	reasoningEffort := fs.String("reasoning-effort", "", "optional OpenAI reasoning_effort (e.g. none, low, high)")
 	outFile := fs.String("out", "", "optional path to write full JSON results")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 
 	clientCfg := mcpeval.ClientConfig{
-		BaseURL:     strings.TrimSpace(*baseURL),
-		APIKey:      strings.TrimSpace(*apiKey),
-		Model:       strings.TrimSpace(*model),
-		Temperature: 0,
-		Timeout:     180 * time.Second,
+		BaseURL:         strings.TrimSpace(*baseURL),
+		APIKey:          strings.TrimSpace(*apiKey),
+		Model:           strings.TrimSpace(*model),
+		Temperature:     0,
+		ReasoningEffort: strings.TrimSpace(*reasoningEffort),
+		Timeout:         180 * time.Second,
 	}
 
 	ctx := context.Background()
