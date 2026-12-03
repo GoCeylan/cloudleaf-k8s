@@ -42,9 +42,10 @@ def call_chat_completion(
     temperature: float,
     max_tokens: int,
     timeout_sec: int,
+    reasoning_effort: str = "",
 ) -> tuple[str, int, int, str | None]:
     url = base_url.rstrip("/") + "/v1/chat/completions"
-    payload = {
+    payload: dict[str, Any] = {
         "model": model,
         "temperature": temperature,
         "max_tokens": max_tokens,
@@ -53,6 +54,8 @@ def call_chat_completion(
             {"role": "user", "content": user_prompt},
         ],
     }
+    if reasoning_effort:
+        payload["reasoning_effort"] = reasoning_effort
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
@@ -104,6 +107,7 @@ def main() -> None:
     parser.add_argument("--per-pool", type=int, default=4, help="Tasks per pool (default 4 -> 12 tasks total)")
     parser.add_argument("--attempts", type=int, default=4, help="Rollouts per task (default 4)")
     parser.add_argument("--temperature", type=float, default=1.0, help="HF rollout temperature (default 1.0)")
+    parser.add_argument("--reasoning-effort", default="", help="Optional reasoning_effort (e.g. none, low, high)")
     parser.add_argument("--max-tokens", type=int, default=4096)
     parser.add_argument("--timeout-sec", type=int, default=180)
     parser.add_argument("--cloudleaf-bin", type=Path, default=REPO_ROOT / "bin" / "cloudleaf")
@@ -145,6 +149,7 @@ def main() -> None:
                 args.temperature,
                 args.max_tokens,
                 args.timeout_sec,
+                args.reasoning_effort,
             )
             if err is not None:
                 errors += 1
