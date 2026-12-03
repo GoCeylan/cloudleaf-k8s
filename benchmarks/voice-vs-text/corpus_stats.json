@@ -1,0 +1,49 @@
+{
+  "total_clips": 510,
+  "strict_5_to_10s_clips": 379,
+  "tracks": {
+    "ami_next": {
+      "n": 150,
+      "n_5_to_10s": 150,
+      "dur_min": 5.06,
+      "dur_med": 6.78,
+      "dur_max": 9.92,
+      "mean_pause_ratio": 0.1839,
+      "mean_pause_sec_removed": 1.324,
+      "gold_distribution": {
+        "A": 38,
+        "B": 38,
+        "C": 37,
+        "D": 37
+      }
+    },
+    "mustard_intent": {
+      "n": 200,
+      "n_5_to_10s": 69,
+      "dur_min": 0.36,
+      "dur_med": 4.19,
+      "dur_max": 18.0,
+      "mean_pause_ratio": 0.0313,
+      "mean_pause_sec_removed": 0.233,
+      "gold_distribution": {
+        "A": 92,
+        "B": 108
+      }
+    },
+    "expresso_stance": {
+      "n": 160,
+      "n_5_to_10s": 160,
+      "dur_min": 5.02,
+      "dur_med": 6.2,
+      "dur_max": 9.96,
+      "mean_pause_ratio": 0.1186,
+      "mean_pause_sec_removed": 0.901,
+      "gold_distribution": {
+        "B": 40,
+        "C": 40,
+        "A": 40,
+        "D": 40
+      }
+    }
+  }
+}
