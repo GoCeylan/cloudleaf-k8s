@@ -1,0 +1,230 @@
+{
+  "mustard_intent": {
+    "pauses_only_lr": {
+      "n": 200,
+      "accuracy": 0.535,
+      "ci95": [
+        0.465,
+        0.605
+      ],
+      "macro_f1": 0.4635,
+      "chance_majority": 0.54,
+      "p_vs_majority": 0.584936
+    },
+    "prosody_nopause_rf": {
+      "n": 200,
+      "accuracy": 0.625,
+      "ci95": [
+        0.555,
+        0.69
+      ],
+      "macro_f1": 0.6216,
+      "chance_majority": 0.54,
+      "p_vs_majority": 0.009284
+    },
+    "voice_plus_pauses_rf": {
+      "n": 200,
+      "accuracy": 0.62,
+      "ci95": [
+        0.55,
+        0.685
+      ],
+      "macro_f1": 0.6186,
+      "chance_majority": 0.54,
+      "p_vs_majority": 0.01355
+    },
+    "voice_plus_pauses_lr": {
+      "n": 200,
+      "accuracy": 0.635,
+      "ci95": [
+        0.565,
+        0.7
+      ],
+      "macro_f1": 0.6329,
+      "chance_majority": 0.54,
+      "p_vs_majority": 0.004112
+    },
+    "text_tfidf_lr": {
+      "n": 200,
+      "accuracy": 0.575,
+      "ci95": [
+        0.505,
+        0.645
+      ],
+      "macro_f1": 0.5137,
+      "chance_majority": 0.54,
+      "p_vs_majority": 0.178303
+    }
+  },
+  "mustard_intent_5to10s": {
+    "pauses_only_lr": {
+      "n": 69,
+      "accuracy": 0.6377,
+      "ci95": [
+        0.5217,
+        0.7536
+      ],
+      "macro_f1": 0.48,
+      "chance_majority": 0.6087,
+      "p_vs_majority": 0.358747
+    },
+    "prosody_nopause_rf": {
+      "n": 69,
+      "accuracy": 0.6087,
+      "ci95": [
+        0.4928,
+        0.7246
+      ],
+      "macro_f1": 0.5439,
+      "chance_majority": 0.6087,
+      "p_vs_majority": 0.552523
+    },
+    "voice_plus_pauses_rf": {
+      "n": 69,
+      "accuracy": 0.5507,
+      "ci95": [
+        0.4348,
+        0.6667
+      ],
+      "macro_f1": 0.4889,
+      "chance_majority": 0.6087,
+      "p_vs_majority": 0.866158
+    },
+    "voice_plus_pauses_lr": {
+      "n": 69,
+      "accuracy": 0.5217,
+      "ci95": [
+        0.4058,
+        0.6377
+      ],
+      "macro_f1": 0.4559,
+      "chance_majority": 0.6087,
+      "p_vs_majority": 0.944393
+    },
+    "text_tfidf_lr": {
+      "n": 69,
+      "accuracy": 0.6087,
+      "ci95": [
+        0.4928,
+        0.7246
+      ],
+      "macro_f1": 0.3784,
+      "chance_majority": 0.6087,
+      "p_vs_majority": 0.552523
+    }
+  },
+  "expresso_stance": {
+    "pauses_only_lr": {
+      "n": 160,
+      "accuracy": 0.45,
+      "ci95": [
+        0.375,
+        0.525
+      ],
+      "macro_f1": 0.4391,
+      "chance_majority": 0.25,
+      "p_vs_majority": 0.0
+    },
+    "prosody_nopause_rf": {
+      "n": 160,
+      "accuracy": 0.6062,
+      "ci95": [
+        0.5312,
+        0.6813
+      ],
+      "macro_f1": 0.6058,
+      "chance_majority": 0.25,
+      "p_vs_majority": 0.0
+    },
+    "voice_plus_pauses_rf": {
+      "n": 160,
+      "accuracy": 0.5563,
+      "ci95": [
+        0.4813,
+        0.6314
+      ],
+      "macro_f1": 0.555,
+      "chance_majority": 0.25,
+      "p_vs_majority": 0.0
+    },
+    "voice_plus_pauses_lr": {
+      "n": 160,
+      "accuracy": 0.6562,
+      "ci95": [
+        0.5813,
+        0.7312
+      ],
+      "macro_f1": 0.6562,
+      "chance_majority": 0.25,
+      "p_vs_majority": 0.0
+    },
+    "text_tfidf_lr": {
+      "n": 160,
+      "accuracy": 0.1625,
+      "ci95": [
+        0.1062,
+        0.2188
+      ],
+      "macro_f1": 0.1599,
+      "chance_majority": 0.25,
+      "p_vs_majority": 0.997126
+    }
+  },
+  "ami_next_move": {
+    "pauses_only_lr": {
+      "n": 150,
+      "accuracy": 0.7333,
+      "ci95": [
+        0.66,
+        0.8
+      ],
+      "macro_f1": 0.3046,
+      "chance_majority": 0.7267,
+      "p_vs_majority": 0.469011
+    },
+    "prosody_nopause_rf": {
+      "n": 150,
+      "accuracy": 0.6933,
+      "ci95": [
+        0.62,
+        0.7667
+      ],
+      "macro_f1": 0.2751,
+      "chance_majority": 0.7267,
+      "p_vs_majority": 0.843209
+    },
+    "voice_plus_pauses_rf": {
+      "n": 150,
+      "accuracy": 0.72,
+      "ci95": [
+        0.6467,
+        0.7867
+      ],
+      "macro_f1": 0.2812,
+      "chance_majority": 0.7267,
+      "p_vs_majority": 0.613125
+    },
+    "voice_plus_pauses_lr": {
+      "n": 150,
+      "accuracy": 0.68,
+      "ci95": [
+        0.6067,
+        0.7533
+      ],
+      "macro_f1": 0.3306,
+      "chance_majority": 0.7267,
+      "p_vs_majority": 0.913603
+    },
+    "text_tfidf_lr": {
+      "n": 150,
+      "accuracy": 0.7267,
+      "ci95": [
+        0.6533,
+        0.7933
+      ],
+      "macro_f1": 0.2806,
+      "chance_majority": 0.7267,
+      "p_vs_majority": 0.541936
+    }
+  }
+}

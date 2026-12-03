@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+data_cache/
+audio_cache/
+*.wav
+*.flac
+*.mp3
+.DS_Store
