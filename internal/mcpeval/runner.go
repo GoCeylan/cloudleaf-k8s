@@ -30,11 +30,12 @@ const (
 
 // ClientConfig configures an OpenAI-compatible Chat Completions endpoint (Ollama, vLLM, LM Studio, OpenAI).
 type ClientConfig struct {
-	BaseURL     string        // e.g., http://127.0.0.1:11434/v1
-	APIKey      string        // optional for local Ollama
-	Model       string        // e.g., inkling-2-mini
-	Temperature float64       // 0.0 for deterministic evals
-	Timeout     time.Duration // per-HTTP-call timeout
+	BaseURL         string        // e.g., http://127.0.0.1:11434/v1
+	APIKey          string        // optional for local Ollama
+	Model           string        // e.g., inkling-2-mini
+	Temperature     float64       // 0.0 for deterministic evals
+	ReasoningEffort string        // optional (e.g., "none", "low", "medium", "high")
+	Timeout         time.Duration // per-HTTP-call timeout
 }
 
 // Study1Config configures a Study 1 run.
@@ -147,10 +148,11 @@ type toolCall struct {
 }
 
 type chatRequest struct {
-	Model       string           `json:"model"`
-	Messages    []chatMessage    `json:"messages"`
-	Tools       []map[string]any `json:"tools,omitempty"`
-	Temperature float64          `json:"temperature"`
+	Model           string           `json:"model"`
+	Messages        []chatMessage    `json:"messages"`
+	Tools           []map[string]any `json:"tools,omitempty"`
+	Temperature     float64          `json:"temperature"`
+	ReasoningEffort string           `json:"reasoning_effort,omitempty"`
 }
 
 type chatResponse struct {
@@ -165,10 +167,11 @@ type chatResponse struct {
 
 func (c *ChatClient) Complete(ctx context.Context, msgs []chatMessage, tools []map[string]any) (chatMessage, error) {
 	reqBody, err := json.Marshal(chatRequest{
-		Model:       c.cfg.Model,
-		Messages:    msgs,
-		Tools:       tools,
-		Temperature: c.cfg.Temperature,
+		Model:           c.cfg.Model,
+		Messages:        msgs,
+		Tools:           tools,
+		Temperature:     c.cfg.Temperature,
+		ReasoningEffort: c.cfg.ReasoningEffort,
 	})
 	if err != nil {
 		return chatMessage{}, err
