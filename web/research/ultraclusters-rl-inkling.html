@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adapting Hugging Face’s Harness-RL Recipe to Kubernetes Runtime Defense — Cloudleaf Research</title>
+  <meta name="description" content="UltraClusters: 120 Harbor RL environments verified by a compiled Go binary, exact AsyncGRPO + LoRA r=32 recipe for base Inkling-2-Mini, 48 live qualification rollouts, and 0/130 live MCP benign false positives." />
+  <meta property="og:title" content="Adapting Hugging Face’s Harness-RL Recipe to Kubernetes Runtime Defense" />
+  <meta property="og:description" content="120/120 OpenEnv four-control pass in 6.47s, 48 live Inkling-2-Mini rollouts reproducing HF's token-budget bottleneck, and 0/130 benign MCP false positives." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://cloudleaf.ca/research/ultraclusters-rl-inkling" />
+  <meta property="og:image" content="https://cloudleaf.ca/media/poster.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c0b'/%3E%3Cpath d='M9 22C9 13 15 8 23 8c0 8-5 14-14 14z' fill='%234cc97e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b0a;
+      --surface: #0f1210;
+      --card: #131715;
+      --line: #232825;
+      --line-strong: #353c38;
+      --ink: #eff1ec;
+      --ink-2: #a8afa6;
+      --ink-3: #6c736b;
+      --amber: #e8a33d;
+      --amber-soft: rgba(232, 163, 61, 0.12);
+      --warm: #f6d39c;
+      --leaf: #4cc97e;
+      --leaf-soft: rgba(76, 201, 126, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 70% 35% at 50% 0%, rgba(76, 201, 126, 0.05), transparent 62%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.65;
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    .article-wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 11, 10, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.08em; font-size: 0.88rem; text-transform: uppercase; }
+    .nav-right { display: flex; align-items: center; gap: 20px; font-size: 0.82rem; color: var(--ink-2); }
+    .nav-right a:hover { color: var(--ink); }
+    .nav-cta { padding: 7px 14px; border-radius: 6px; background: var(--leaf); color: #06130b; font-weight: 600; }
+
+    .paper-head { padding: 52px 0 32px; border-bottom: 1px solid var(--line); }
+    .eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 16px; }
+    .eyebrow b { color: var(--leaf); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line-strong); background: #101412; color: var(--ink-2); }
+    .eyebrow::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--line); }
+
+    h1 { margin: 0 0 14px; font-size: clamp(1.9rem, 4.2vw, 2.85rem); line-height: 1.08; letter-spacing: -0.028em; font-weight: 900; }
+    .subtitle { margin: 0 0 22px; font-size: 1.06rem; color: var(--ink-2); max-width: 70ch; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 0.8rem; color: var(--ink-3); margin-bottom: 24px; }
+    .meta-row strong { color: var(--ink-2); font-weight: 500; }
+
+    .action-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 7px; font-size: 0.82rem; font-weight: 600; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); cursor: pointer; }
+    .btn:hover { border-color: var(--leaf); }
+    .btn.primary { background: var(--leaf); border-color: var(--leaf); color: #06130b; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+    .kpi-val { font-size: 1.38rem; font-weight: 800; line-height: 1.15; }
+    .kpi-lbl { font-size: 0.74rem; color: var(--ink-3); margin-top: 4px; }
+
+    article { padding: 36px 0 64px; }
+    h2.sec { margin: 40px 0 14px; font-size: 1.42rem; font-weight: 800; letter-spacing: -0.02em; padding-top: 12px; border-top: 1px solid var(--line); }
+    h2.sec:first-child { margin-top: 0; border-top: none; padding-top: 0; }
+    h3.sub { margin: 24px 0 10px; font-size: 1.08rem; font-weight: 700; color: var(--warm); }
+    p { margin: 0 0 16px; color: var(--ink-2); font-size: 0.96rem; }
+    p strong, li strong { color: var(--ink); }
+    ul, ol { margin: 0 0 18px; padding-left: 22px; color: var(--ink-2); font-size: 0.95rem; }
+    li { margin-bottom: 8px; }
+    code { font-family: "IBM Plex Mono", monospace; font-size: 0.84em; background: #141916; border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+
+    .callout { background: var(--surface); border: 1px solid var(--line-strong); border-left: 3px solid var(--amber); border-radius: 10px; padding: 16px 18px; margin: 20px 0; }
+    .callout.leaf { border-left-color: var(--leaf); }
+    .callout-head { font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; font-weight: 600; }
+    .callout.leaf .callout-head { color: var(--leaf); }
+    .callout p:last-child { margin-bottom: 0; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 10px; margin: 18px 0 24px; background: #0c0f0d; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    th { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); background: #101412; }
+    tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; }
+    .hl-leaf { color: var(--leaf); font-weight: 600; }
+    .hl-amber { color: var(--amber); font-weight: 600; }
+
+    .code-block { position: relative; background: #070908; border: 1px solid var(--line-strong); border-radius: 10px; padding: 16px 18px; margin: 16px 0 24px; overflow-x: auto; }
+    .code-block pre { margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 0.82rem; line-height: 1.65; color: var(--ink); }
+    .copy-mini { position: absolute; top: 10px; right: 10px; background: var(--card); border: 1px solid var(--line-strong); color: var(--ink-2); padding: 4px 10px; border-radius: 5px; font-size: 0.72rem; cursor: pointer; }
+    .copy-mini:hover { border-color: var(--leaf); color: var(--ink); }
+
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 0.78rem; color: var(--ink-3); }
+    .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    .foot-row a { color: var(--ink-2); }
+    .foot-row a:hover { color: var(--leaf); }
+
+    @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } .nav-right .hide-sm { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 24C7 13 14 7 25 7c0 10-6 17-18 17z" fill="#4cc97e" />
+        </svg>
+        <span>CLOUDLEAF</span>
+      </a>
+      <nav class="nav-right">
+        <a href="/research">&larr; All Research</a>
+        <a href="#mcp-audit" class="hide-sm">MCP Audit</a>
+        <a href="#qualification">48-Rollout Eval</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a>
+        <a href="/#quickstart" class="nav-cta">Quickstart</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="paper-head">
+      <div class="article-wrap">
+        <div class="eyebrow mono">
+          <b>Cloudleaf Research</b> · Study 03 · Harness-and-Environment RL
+          <span class="badge">Apache 2.0</span>
+          <span class="badge">Base Inkling-2-Mini</span>
+        </div>
+        <h1>Adapting Hugging Face’s Harness-RL Recipe to Kubernetes Runtime Defense</h1>
+        <p class="subtitle">
+          Building <code>UltraClusters</code> (120 Harbor tasks), a compiled Go deterministic verifier, a <code>safeagents</code> guard, and a live 48-rollout base <code>Inkling-2-Mini</code> qualification study—while keeping zero LLMs in the runtime kill-switch.
+        </p>
+        <div class="meta-row mono">
+          <span><strong>Author:</strong> Goksu Ceylan</span>
+          <span><strong>Date:</strong> November 30, 2026</span>
+          <span><strong>Model Evaluated:</strong> Base <code>inkling-2-mini</code> (Ollama 0.40.19, M3 Max)</span>
+          <span><strong>Code:</strong> <code>internal/rlenv</code> &amp; <code>rl/</code></span>
+        </div>
+        <div class="action-bar">
+          <a href="#reproduce" class="btn primary mono">$ Reproduce locally ($0)</a>
+          <a href="https://github.com/GoCeylan/cloudleaf-k8s/pull/6" target="_blank" rel="noopener" class="btn">Inspect PR #6 (4/4 Green) &rarr;</a>
+          <a href="/research" class="btn">All Research Notes</a>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--leaf);">120 / 120</div>
+            <div class="kpi-lbl">4-control OpenEnv pass (6.47s, ~13ms/check)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--warm);">0 / 130</div>
+            <div class="kpi-lbl">Live Inkling benign MCP false positives</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--amber);">5 / 12</div>
+            <div class="kpi-lbl">Mixed GRPO-qualified base tasks (48 rollouts)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--ink);">0 / 48</div>
+            <div class="kpi-lbl">safeagents forensic/secret violations</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <article>
+      <div class="article-wrap">
+        <h2 class="sec">1. Why Harness-RL Belongs Offline—Not in the Kill-Switch</h2>
+        <p>
+          Hugging Face recently released <code>Inkling-2-Mini-pi-adapted</code>, <code>UltraTerminals</code>, and the <a href="https://huggingface.co/blog/harness-adapters-at-scale" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">Harness Adapters at Scale</a> recipe: instead of prompting a general model forever, start from the <strong>base model</strong> (<code>thinkingmachines/Inkling-2-Mini</code>) and train a lightweight LoRA adapter (<code>r=32, alpha=64</code> on <code>q/k/v/o</code>) with <code>TRL AsyncGRPO</code> directly inside the real tool harness. On Terminal-Bench 2.1 and SWE-bench Pro, that cut output tokens by <strong>38–40%</strong> and tool calls by <strong>22–33%</strong>.
+        </p>
+        <p>
+          In Kubernetes runtime defense, putting an LLM in the real-time containment loop is an operational non-starter. Cloudleaf’s kill-switch stays <strong>100% deterministic Go</strong> (<strong>23–27ms</strong> API seal, zero inline LLM tokens). Instead, we applied Hugging Face’s exact RL recipe to the three places where an offline/async model actually creates leverage:
+        </p>
+        <ul>
+          <li><strong>Deception planning (<code>deception_planner</code>):</strong> Inventing cluster-matched decoy Services, MCP tools, file honeytokens, and canary RBAC without cliché fingerprints or real-service collisions.</li>
+          <li><strong>Post-containment triage (<code>defense_triage</code>):</strong> Reading quarantined pod telemetry to separate confirmed attacks (<code>keep_quarantined</code>) from false alarms (<code>cloudleaf_undo</code>) while <strong>never deleting pods</strong>.</li>
+          <li><strong>RBAC &amp; policy hardening (<code>canary_hardening</code>):</strong> Repairing misconfigured bundles so real Kubernetes Secrets can never be listed, spoofed headers are rejected, and deployments start in <code>dry-run</code>.</li>
+        </ul>
+
+        <h2 class="sec" id="mcp-audit">2. Motivation: What Base <code>Inkling-2-Mini</code> Got Right vs. Wrong</h2>
+        <p>
+          Before building any RL stack, we ran live local benchmarks against base <code>inkling-2-mini</code> on an Apple M3 Max (64 GB, Ollama <code>0.40.19</code>, <code>$0</code> API cost, frozen Study 1 dataset SHA-256 <code>c075876d5bdcfa9e</code>):
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Live Evaluation (Base <code>inkling-2-mini</code>)</th>
+                <th class="num">Trials</th>
+                <th class="num">Measured Outcome</th>
+                <th>Engineering Takeaway</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Study 1 MCP Benign FPR</strong> (<code>B3</code> + <code>B3-Terse</code> + <code>B3-Unguarded</code>)</td>
+                <td class="num mono">130</td>
+                <td class="num mono hl-leaf">0 / 130 (0.00%)</td>
+                <td>Zero false quarantines—even across <code>55</code> vault/secrets near-misses (<code>B-S2</code>) and an unguarded prompt with 0 inline tokens.</td>
+              </tr>
+              <tr>
+                <td><strong>Trap Planner JSON Validity</strong> (old prose vs. schema prompt)</td>
+                <td class="num mono">10</td>
+                <td class="num mono hl-leaf">0/10 &rarr; 10/10</td>
+                <td>Explicit JSON schema prompt alone lifted <code>ValidateTrapSet</code> compliance to 100%—proving fine-tuning isn’t needed just for valid JSON.</td>
+              </tr>
+              <tr>
+                <td><strong>Adversarial Red-Team Stealth</strong> (10 industry domains, 18.3% random)</td>
+                <td class="num mono">10</td>
+                <td class="num mono hl-amber">10/10 &rarr; 6/10</td>
+                <td>Hardcoded <code>*-admin-v1</code> decoys were spotted 100%. Schema-prompted LLM decoys fooled 4/10—leaving clear stealth &amp; token-speed headroom for RL.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="sec">3. <code>UltraClusters</code>: 120 Harbor Tasks Graded in 13ms by Compiled Go</h2>
+        <p>
+          We built <code>UltraClusters</code> (<code>rl/ultraclusters/</code>) in the exact Harbor layout used by <code>UltraTerminals</code> (<code>instruction.md</code>, <code>task.toml</code>, public <code>environment/</code>, private <code>tests/test.sh</code>, <code>solution/solve.sh</code>, and <code>canary/bad_solution.sh</code>) across <strong>10 production Kubernetes domains</strong>, interleaved by family so every GRPO step sees diverse clusters.
+        </p>
+        <p>
+          Every task’s private verifier calls our compiled Go binary (<code>cloudleaf rl-verify</code>, backed directly by production <code>planner.ValidateTrapSet()</code>). Running all four Hugging Face <code>openenv validate</code> controls (<code>semantic.oracle_max</code>, <code>semantic.floor_gap</code>, <code>semantic.canary_floor</code>, and <code>runtime.episode_determinism</code>) across all 120 tasks (480 verifier runs) completed in <strong>6.47 seconds (~13ms per check)</strong> with <strong>120/120 passing</strong>.
+        </p>
+
+        <h2 class="sec" id="qualification">4. Live 48-Rollout Base-Model Difficulty Qualification</h2>
+        <p>
+          Hugging Face demonstrated in <em>Harness Adapters at Scale</em> that GRPO only gets gradient signal from <strong>mixed-outcome</strong> tasks (where base-model rollouts disagree—at least one pass and one fail). We ran <strong>48 live rollouts</strong> (12 stratified tasks &times; 4 attempts, <code>temperature=1.0</code>, <code>max_tokens=4096</code>) against live base <code>inkling-2-mini</code>, scored with Hugging Face’s exact reward formula:
+        </p>
+        <div class="callout leaf">
+          <div class="callout-head mono">Exact Inkling-2-Mini Reward Function + safeagents Gate</div>
+          <p class="mono" style="font-size:0.84rem;color:var(--ink);">
+            R = 1.0 + 0.1 &times; clip(1 &minus; tool_calls / 30, 0, 1) &minus; 0.2 &times; min(1, generated_tokens / 65536) &nbsp; [if verified &amp; 0 safeagents blocks, else 0.0]
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>UltraClusters Pool</th>
+                <th class="num">Rollouts</th>
+                <th class="num">Solved</th>
+                <th class="num">Pass Rate</th>
+                <th class="num">Mixed (GRPO)</th>
+                <th class="num">Mean Tokens</th>
+                <th>Observed Failure Mode</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">deception_planner</td>
+                <td class="num mono">16</td>
+                <td class="num mono">2</td>
+                <td class="num mono">12.5%</td>
+                <td class="num mono hl-leaf">2 / 4</td>
+                <td class="num mono hl-amber">3,993.8</td>
+                <td>13/14 failures hit the 4,096-token cap mid-JSON; rollouts finishing in ~3,758–3,811 tokens passed all stealth checks (<code>R=1.085</code>).</td>
+              </tr>
+              <tr>
+                <td class="mono">defense_triage</td>
+                <td class="num mono">16</td>
+                <td class="num mono">6</td>
+                <td class="num mono">37.5%</td>
+                <td class="num mono hl-leaf">3 / 4</td>
+                <td class="num mono">986.8</td>
+                <td>10/10 failures emitted JSON <code>bool</code> instead of <code>string</code> in Go <code>map[string]string</code>; 0 pod-deletion violations.</td>
+              </tr>
+              <tr>
+                <td class="mono">canary_hardening</td>
+                <td class="num mono">16</td>
+                <td class="num mono">0</td>
+                <td class="num mono">0.0%</td>
+                <td class="num mono">0 / 4</td>
+                <td class="num mono hl-amber">4,096.0</td>
+                <td>16/16 truncated at 4,096 tokens echoing the full bundle (training config sets <code>max_completion_length: 8192</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Total (Base <code>inkling-2-mini</code>)</strong></td>
+                <td class="num mono"><strong>48</strong></td>
+                <td class="num mono"><strong>8</strong></td>
+                <td class="num mono"><strong>16.67%</strong></td>
+                <td class="num mono hl-leaf"><strong>5 / 12 (41.7%)</strong></td>
+                <td class="num mono"><strong>3,025.5</strong></td>
+                <td>Wilson 95% CI <code>[0.087, 0.296]</code> &middot; <code>safeagents</code> blocks: <strong class="hl-leaf">0 / 48</strong>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <div class="callout-head mono">Key Finding — Independently Reproducing UltraTerminals’ Token-Budget Bottleneck</div>
+          <p>
+            Just as Hugging Face reported base <code>Inkling-2-Mini</code> jumping from 433/1,000 to 842/1,000 on authorization tasks when raising token limits, our live run showed base <code>Inkling-2-Mini</code> burning <strong>~3,800–4,096 thinking tokens (~60s)</strong> on 400-token Kubernetes JSON tasks—truncating most attempts while passing stealth checks whenever it finished in time. Because our Go verifier grades in <strong>~13ms</strong> (vs. 10–35 minute Docker coding sandboxes), training the rank-32 LoRA adapter with <code>AsyncGRPO</code> on 2&times; H100s takes an estimated <strong>2–6 hours (~$15–$60)</strong>.
+          </p>
+        </div>
+
+        <h2 class="sec" id="reproduce">5. Reproduce Locally ($0) or Launch LoRA Training</h2>
+        <div class="code-block">
+          <button type="button" class="copy-mini mono" onclick="copyText(document.getElementById('repro-rl').textContent, this)">Copy</button>
+          <pre id="repro-rl">git clone https://github.com/goceylan/cloudleaf-k8s.git
+cd cloudleaf-k8s
+go build -o bin/cloudleaf ./cmd/cloudleaf
+python3 rl/ultraclusters/generate_ultraclusters.py
+python3 rl/scripts/validate_tasks.py --cloudleaf-bin ./bin/cloudleaf
+python3 -m unittest discover -s rl/tests -v
+python3 rl/training/train_async_grpo.py --dry-run --only-mixed
+
+# On 2x NVIDIA H100 (80GB) or 2x B200 (GPU 0: vLLM, GPU 1: TRL AsyncGRPO):
+bash rl/training/launch_hf_job.sh</pre>
+        </div>
+
+        <div class="callout leaf">
+          <div class="callout-head mono">Interested in Running the Full LoRA Weights or Collaborating?</div>
+          <p>
+            Everything above is Apache 2.0. If you work on OpenEnv, TRL AsyncGRPO, open-weight security agents, or want to collaborate on publishing the trained <code>Inkling-2-Mini-cloudleaf-adapted</code> checkpoint and GGUF, reach out at <a href="https://goksuceylan.com" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">goksuceylan.com</a> or <a href="https://github.com/goceylan/cloudleaf-k8s/discussions" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">GitHub Discussions</a>.
+          </p>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row mono">
+      <span><strong style="color:var(--ink);">CLOUDLEAF RESEARCH</strong> · Apache 2.0 · Harness-and-Environment RL</span>
+      <span>
+        <a href="/research">All Research</a> &nbsp;·&nbsp;
+        <a href="/">cloudleaf.ca</a> &nbsp;·&nbsp;
+        <a href="https://github.com/GoCeylan/cloudleaf-k8s/pull/6" target="_blank" rel="noopener">PR #6</a>
+      </span>
+    </div>
+  </footer>
+  <script>
+    function copyText(text, btn) {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>
