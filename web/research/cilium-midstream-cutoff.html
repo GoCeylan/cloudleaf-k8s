@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Testing Cilium eBPF Mid-Stream TCP Cutoff on Real Kubernetes — Cloudleaf Research</title>
+  <meta name="description" content="Real Kubernetes v1.37 kernel measurements on Cilium eBPF and Calico v3.28.2: fixing an empty-slice CiliumNetworkPolicy bug, proving mid-stream TCP cutoff, and measuring a 9-second CRD identity bottleneck." />
+  <meta property="og:title" content="What Really Happens When You Apply a Deny-All NetworkPolicy to an Open TCP Stream in Kubernetes" />
+  <meta property="og:description" content="27ms API containment, active TCP stream severed mid-flight on Cilium eBPF, and the ~9.0s Cilium CRD identity-allocation delay nobody talks about." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://cloudleaf.ca/research/cilium-midstream-cutoff" />
+  <meta property="og:image" content="https://cloudleaf.ca/media/poster.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c0b'/%3E%3Cpath d='M9 22C9 13 15 8 23 8c0 8-5 14-14 14z' fill='%234cc97e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b0a;
+      --surface: #0f1210;
+      --card: #131715;
+      --line: #232825;
+      --line-strong: #353c38;
+      --ink: #eff1ec;
+      --ink-2: #a8afa6;
+      --ink-3: #6c736b;
+      --amber: #e8a33d;
+      --amber-soft: rgba(232, 163, 61, 0.12);
+      --warm: #f6d39c;
+      --leaf: #4cc97e;
+      --leaf-soft: rgba(76, 201, 126, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 70% 35% at 50% 0%, rgba(232, 163, 61, 0.05), transparent 62%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.65;
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    .article-wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+    header { position: sticky; top: 0; z-index: 40; background: rgba(9, 11, 10, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.08em; font-size: 0.88rem; text-transform: uppercase; }
+    .nav-right { display: flex; align-items: center; gap: 20px; font-size: 0.82rem; color: var(--ink-2); }
+    .nav-right a:hover { color: var(--ink); }
+    .nav-cta { padding: 7px 14px; border-radius: 6px; background: var(--leaf); color: #06130b; font-weight: 600; }
+
+    .paper-head { padding: 52px 0 32px; border-bottom: 1px solid var(--line); }
+    .eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 16px; }
+    .eyebrow b { color: var(--amber); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line-strong); background: #101412; color: var(--ink-2); }
+    .eyebrow::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--line); }
+
+    h1 { margin: 0 0 14px; font-size: clamp(1.9rem, 4.2vw, 2.85rem); line-height: 1.08; letter-spacing: -0.028em; font-weight: 900; }
+    .subtitle { margin: 0 0 22px; font-size: 1.06rem; color: var(--ink-2); max-width: 70ch; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 0.8rem; color: var(--ink-3); margin-bottom: 24px; }
+    .meta-row strong { color: var(--ink-2); font-weight: 500; }
+
+    .action-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 7px; font-size: 0.82rem; font-weight: 600; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); cursor: pointer; }
+    .btn:hover { border-color: var(--leaf); }
+    .btn.primary { background: var(--leaf); border-color: var(--leaf); color: #06130b; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+    .kpi-val { font-size: 1.38rem; font-weight: 800; line-height: 1.15; }
+    .kpi-lbl { font-size: 0.74rem; color: var(--ink-3); margin-top: 4px; }
+
+    article { padding: 36px 0 64px; }
+    h2.sec { margin: 40px 0 14px; font-size: 1.42rem; font-weight: 800; letter-spacing: -0.02em; padding-top: 12px; border-top: 1px solid var(--line); }
+    h2.sec:first-child { margin-top: 0; border-top: none; padding-top: 0; }
+    p { margin: 0 0 16px; color: var(--ink-2); font-size: 0.96rem; }
+    p strong, li strong { color: var(--ink); }
+    ul { margin: 0 0 18px; padding-left: 22px; color: var(--ink-2); font-size: 0.95rem; }
+    li { margin-bottom: 8px; }
+    code { font-family: "IBM Plex Mono", monospace; font-size: 0.84em; background: #141916; border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+
+    .callout { background: var(--surface); border: 1px solid var(--line-strong); border-left: 3px solid var(--amber); border-radius: 10px; padding: 16px 18px; margin: 20px 0; }
+    .callout.leaf { border-left-color: var(--leaf); }
+    .callout-head { font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; font-weight: 600; }
+    .callout.leaf .callout-head { color: var(--leaf); }
+    .callout p:last-child { margin-bottom: 0; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 10px; margin: 18px 0 24px; background: #0c0f0d; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    th { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); background: #101412; }
+    tr:last-child td { border-bottom: none; }
+    .hl-leaf { color: var(--leaf); font-weight: 600; }
+    .hl-amber { color: var(--amber); font-weight: 600; }
+
+    .code-block { position: relative; background: #070908; border: 1px solid var(--line-strong); border-radius: 10px; padding: 16px 18px; margin: 16px 0 24px; overflow-x: auto; }
+    .code-block pre { margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 0.82rem; line-height: 1.65; color: var(--ink); }
+    .copy-mini { position: absolute; top: 10px; right: 10px; background: var(--card); border: 1px solid var(--line-strong); color: var(--ink-2); padding: 4px 10px; border-radius: 5px; font-size: 0.72rem; cursor: pointer; }
+    .copy-mini:hover { border-color: var(--leaf); color: var(--ink); }
+
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 0.78rem; color: var(--ink-3); }
+    .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    .foot-row a { color: var(--ink-2); }
+    .foot-row a:hover { color: var(--leaf); }
+
+    @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } .nav-right .hide-sm { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 24C7 13 14 7 25 7c0 10-6 17-18 17z" fill="#4cc97e" />
+        </svg>
+        <span>CLOUDLEAF</span>
+      </a>
+      <nav class="nav-right">
+        <a href="/">&larr; All Research</a>
+        <a href="#timeline" class="hide-sm">Kernel Timeline</a>
+        <a href="#fix">v0.3 Fix</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="nav-cta">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="paper-head">
+      <div class="article-wrap">
+        <div class="eyebrow mono">
+          <b>Cloudleaf Research</b> · Study 02 · Kubernetes CNI &amp; eBPF
+          <span class="badge">K8s v1.37.0</span>
+          <span class="badge">CI Run #46435416942</span>
+        </div>
+        <h1>What Really Happens When You Apply a Deny-All NetworkPolicy to an Open TCP Stream in Kubernetes</h1>
+        <p class="subtitle">
+          Testing live bidirectional TCP exfiltration streams on real Cilium eBPF and Calico clusters caught a production policy bug, proved mid-stream socket severing, and uncovered a 9.0-second Cilium CRD identity delay hidden behind a 27ms API call.
+        </p>
+        <div class="meta-row mono">
+          <span><strong>Author:</strong> Goksu Ceylan</span>
+          <span><strong>Date:</strong> November 30, 2026</span>
+          <span><strong>Clusters:</strong> Real <code>kind</code> K8s <code>v1.37.0</code> (Cilium eBPF &amp; Calico <code>v3.28.2</code>)</span>
+        </div>
+        <div class="action-bar">
+          <a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener" class="btn primary mono">Inspect CI Run #46435416942 &rarr;</a>
+          <a href="https://github.com/GoCeylan/cloudleaf-k8s/pull/5" target="_blank" rel="noopener" class="btn">Read PR #5 Code</a>
+          <a href="/research" class="btn">All Research Notes</a>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--leaf);">27ms</div>
+            <div class="kpi-lbl">Cilium API containment (23ms on Calico)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--warm);">TCP Cut</div>
+            <div class="kpi-lbl">Live stream severed mid-flight (frame 194)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--amber);">~9.0s</div>
+            <div class="kpi-lbl">Cilium CRD identity allocation lag</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--ink);">0 Orphans</div>
+            <div class="kpi-lbl">100% clean <code>cloudleaf undo</code> rollback</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <article>
+      <div class="article-wrap">
+        <h2 class="sec">1. The Question Most Security Demos Skip</h2>
+        <p>
+          Kubernetes security tools routinely claim sub-second containment by measuring the time it takes to write a <code>NetworkPolicy</code> to the Kubernetes API server. That measures control-plane JSON serialization—not whether an attacker’s <strong>already-established TCP socket</strong> actually stops transmitting packets in the Linux kernel.
+        </p>
+        <p>
+          In default <code>iptables</code>/<code>conntrack</code> CNIs, established TCP flows frequently survive newly applied <code>NetworkPolicy</code> rules. To verify what actually happens on Cilium eBPF and Calico, we built two automated real-cluster CI suites (<code>hack/e2e-kind-cilium.sh</code> and <code>hack/e2e-kind-validate.sh</code>) that open a live bidirectional TCP stream (sending <code>EXFIL &lt;n&gt;</code> / receiving <code>ACK &lt;n&gt;</code> every <code>50ms</code>) <strong>before</strong> triggering a Cloudleaf MCP canary trap.
+        </p>
+
+        <h2 class="sec">2. Discovery #1: Empty <code>ingress: []</code> Slices Were Not Enough on Cilium v2</h2>
+        <p>
+          Our initial Cilium policy generator emitted a <code>cilium.io/v2</code> <code>CiliumNetworkPolicy</code> with empty <code>ingress: []</code> and <code>egress: []</code> slices—mirroring standard Kubernetes <code>NetworkPolicy</code> defaults. Running the real-cluster CI test immediately caught that this failed to enforce strict deny-all isolation.
+        </p>
+        <p>
+          Switching <code>CreateOrUpdateCiliumNetworkPolicy</code> (<code>internal/k8s/client.go:512-558</code>) to emit explicit <code>enableDefaultDeny: {ingress: true, egress: true}</code> paired with <code>ingressDeny: [{fromEntities: ["all"]}]</code> and <code>egressDeny: [{toEntities: ["all"]}]</code> immediately locked down both new egress connections and existing streams.
+        </p>
+
+        <h2 class="sec" id="timeline">3. Discovery #2: The Real Kernel Timeline (27ms API vs. 9.0s Identity vs. &lt;50ms eBPF Drop)</h2>
+        <p>
+          When our first Cilium test used a 9-second stream window (<code>180</code> frames), the stream exited <code>0.2</code> seconds before Cilium finished regenerating the endpoint program—producing a false appearance of conntrack survival. Extending the window to 25 seconds (<code>500</code> frames) exposed the exact kernel timeline in <a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">CI Run #46435416942</a>:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>UTC Timestamp</th>
+                <th>Delta</th>
+                <th>Observed Kernel / Control-Plane Event</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">14:08:50.469Z</td>
+                <td class="mono">0ms</td>
+                <td>MCP canary triggered on streaming pod <code>prod/ai-ops-stream</code> (already transmitting live TCP frames).</td>
+              </tr>
+              <tr>
+                <td class="mono">14:08:50.496Z</td>
+                <td class="mono hl-leaf">+27ms</td>
+                <td>Cloudleaf created <code>CiliumNetworkPolicy</code> + patched pod labels (<code>cloudleaf.io/quarantined=true</code>, <code>cloudleaf.io/incident-id=inc-7f4560d2</code>) + saved <code>ContainmentRecord</code>.</td>
+              </tr>
+              <tr>
+                <td class="mono">14:08:50Z &rarr; 14:08:59Z</td>
+                <td class="mono hl-amber">~9,000ms</td>
+                <td>Cilium endpoint <code>1414</code> entered <code>waiting-for-identity</code> while <code>identity-allocation-mode=crd</code> allocated brand-new <code>CiliumIdentity</code> <code>33227 &rarr; 18100</code> for the unique per-incident label and regenerated eBPF maps.</td>
+              </tr>
+              <tr>
+                <td class="mono">14:08:59.498Z</td>
+                <td class="mono hl-leaf">+9,029ms (&lt;50ms post-ready)</td>
+                <td><strong>Stream severed mid-flight</strong> (<code>STREAM_SEVERED_TIMEOUT</code>, frame <code>194</code>). Zero packets arrived after endpoint regeneration completed.</td>
+              </tr>
+              <tr>
+                <td class="mono">14:09:07Z</td>
+                <td class="mono hl-leaf">Verified</td>
+                <td>New TCP egress blocked; <code>cloudleaf undo inc-7f4560d2</code> deleted policy (<code>0</code> orphans), restored exact labels, and re-verified fresh TCP <code>ACK HELLO</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="sec">4. Side-by-Side Real-Cluster Summary (Run #46435416942)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Real-Cluster Job</th>
+                <th>CNI &amp; Policy</th>
+                <th>API Seal</th>
+                <th>Datapath Result</th>
+                <th>Rollback (<code>cloudleaf undo</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">kind-cilium-e2e</td>
+                <td>Cilium eBPF (<code>CiliumNetworkPolicy</code>)</td>
+                <td class="mono hl-leaf">27ms</td>
+                <td>New egress blocked + <strong>established TCP severed mid-flight</strong> (<code>9,029ms</code> incl. CRD identity lag)</td>
+                <td>100% restored, 0 orphans, <code>ACK HELLO</code> ok</td>
+              </tr>
+              <tr>
+                <td class="mono">kind-calico-e2e</td>
+                <td>Calico <code>v3.28.2</code> (<code>NetworkPolicy</code>)</td>
+                <td class="mono hl-leaf">23ms</td>
+                <td>0 FP under Prometheus + Stage-1 Tetragon discovery; new egress <code>curl</code> blocked</td>
+                <td>100% restored, 0 orphans, <code>payments-api ok</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="sec" id="fix">5. The v0.3 Engineering Fix: Pre-Warmed Quarantine Identity</h2>
+        <div class="callout">
+          <div class="callout-head mono">Why That 9-Second Delay Happened—And How to Eliminate It</div>
+          <p>
+            Cilium derives security identities from pod <strong>labels</strong>. Putting a unique <code>cloudleaf.io/incident-id=inc-7f4560d2</code> inside <code>metadata.labels</code> forced Cilium’s CRD identity allocator to create a brand-new cluster-wide <code>CiliumIdentity</code> object on every single incident. Moving <code>incident-id</code> to <code>metadata.annotations</code> and matching a single pre-warmed <code>cloudleaf.io/quarantined=true</code> identity lets Cilium reuse an already-allocated identity—compressing end-to-end active-socket cutoff from ~9s down toward sub-second even in default CRD mode.
+          </p>
+        </div>
+
+        <h2 class="sec">6. Reproduce on Any Machine with Docker &amp; <code>kind</code></h2>
+        <div class="code-block">
+          <button type="button" class="copy-mini mono" onclick="copyText(document.getElementById('repro-cilium').textContent, this)">Copy</button>
+          <pre id="repro-cilium">git clone https://github.com/goceylan/cloudleaf-k8s.git
+cd cloudleaf-k8s
+bash hack/e2e-kind-cilium.sh
+bash hack/e2e-kind-validate.sh</pre>
+        </div>
+
+        <div class="callout leaf">
+          <div class="callout-head mono">Running Cilium or Tetragon in Production?</div>
+          <p>
+            I’d love to compare notes on Cilium CRD vs. KVStore identity latency and test pre-warmed quarantine identities on real multi-node clusters. Reach out at <a href="https://goksuceylan.com" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">goksuceylan.com</a> or <a href="https://github.com/goceylan/cloudleaf-k8s/discussions" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">GitHub Discussions</a>.
+          </p>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row mono">
+      <span><strong style="color:var(--ink);">CLOUDLEAF RESEARCH</strong> · Apache 2.0 · Real Kubernetes CNI Benchmarks</span>
+      <span>
+        <a href="/research">All Research</a> &nbsp;·&nbsp;
+        <a href="/">cloudleaf.ca</a> &nbsp;·&nbsp;
+        <a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener">CI Run #46435416942</a>
+      </span>
+    </div>
+  </footer>
+  <script>
+    function copyText(text, btn) {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>

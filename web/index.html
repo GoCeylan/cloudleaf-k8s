@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cloudleaf — Open-Source Kubernetes Deception &amp; Reversible Containment</title>
-  <meta name="description" content="Open-source autonomous deception and 100% reversible containment for AI agents, MCP tools, and workloads running in Kubernetes. Apache 2.0." />
-  <meta property="og:title" content="Cloudleaf — Traps only an attacker would touch." />
-  <meta property="og:description" content="Open-source Kubernetes deception & <500ms reversible containment (Apache 2.0). Start in dry-run, verify 0 false positives in your own cluster, then arm it." />
+  <title>Cloudleaf Research — Kubernetes Security, eBPF Containment &amp; Agentic RL</title>
+  <meta name="description" content="Reproducible empirical security research at the intersection of Kubernetes eBPF containment, zero-decryption AI agent detection, and harness-and-environment RL." />
+  <meta property="og:title" content="Cloudleaf Research — Measured on real kernels and live models" />
+  <meta property="og:description" content="Three reproducible open-source studies: adapting Hugging Face AsyncGRPO to Kubernetes defense (UltraClusters), testing Cilium eBPF mid-stream TCP cutoff, and zero-decryption AI agent detection." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://cloudleaf.ca" />
   <meta property="og:image" content="https://cloudleaf.ca/media/poster.png" />
@@ -18,57 +18,48 @@
   <style>
     :root {
       --bg: #090b0a;
-      --bench: #0f1210;
-      --steel-top: #232725;
-      --steel-mid: #171a18;
-      --steel-bot: #101311;
+      --surface: #0f1210;
+      --card: #131715;
       --line: #232825;
       --line-strong: #353c38;
       --ink: #eff1ec;
       --ink-2: #a8afa6;
       --ink-3: #6c736b;
       --amber: #e8a33d;
-      --amber-soft: rgba(232, 163, 61, 0.16);
-      --amber-glow: rgba(232, 163, 61, 0.45);
+      --amber-soft: rgba(232, 163, 61, 0.12);
       --warm: #f6d39c;
       --leaf: #4cc97e;
       --leaf-soft: rgba(76, 201, 126, 0.12);
     }
-
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background: var(--bg);
+      background:
+        radial-gradient(ellipse 70% 35% at 50% 0%, rgba(76, 201, 126, 0.05), transparent 62%),
+        var(--bg);
       color: var(--ink);
       font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       -webkit-font-smoothing: antialiased;
-      line-height: 1.5;
+      line-height: 1.6;
     }
     .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
     a { color: inherit; text-decoration: none; }
-
-    .bench-surface {
-      background:
-        radial-gradient(ellipse 70% 40% at 50% 0%, rgba(232, 163, 61, 0.06), transparent 65%),
-        repeating-linear-gradient(
-          90deg,
-          rgba(255, 255, 255, 0.008) 0px,
-          rgba(255, 255, 255, 0.008) 1px,
-          transparent 1px,
-          transparent 4px
-        ),
-        var(--bg);
+    code {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.84em;
+      background: #141916;
+      border: 1px solid var(--line);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
     }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
 
-    .wrap { max-width: 1020px; margin: 0 auto; padding: 0 24px; }
-
-    /* Nav */
     header {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(9, 11, 10, 0.86);
+      background: rgba(9, 11, 10, 0.88);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--line);
     }
@@ -96,568 +87,84 @@
       color: var(--ink-2);
     }
     .nav-right a:hover { color: var(--ink); }
-    .gh-nav-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .star-pill {
-      color: var(--amber);
-      font-size: 0.76rem;
-      padding: 1px 6px;
-      border-radius: 4px;
-      border: 1px solid var(--line-strong);
-      background: #0d100e;
-    }
     .nav-cta {
       padding: 7px 14px;
       border-radius: 6px;
       background: var(--leaf);
       color: #06130b;
       font-weight: 600;
-      transition: filter 0.15s ease;
     }
     .nav-cta:hover { filter: brightness(1.08); color: #06130b; }
 
-    /* Hero */
-    .stage { padding: 48px 0 36px; }
+    .hero {
+      padding: 56px 0 36px;
+      border-bottom: 1px solid var(--line);
+    }
     .eyebrow {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      font-size: 0.74rem;
-      letter-spacing: 0.18em;
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--ink-2);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .eyebrow b { color: var(--leaf); font-weight: 600; }
-    .license-badge {
-      font-size: 0.7rem;
-      letter-spacing: 0.14em;
-      padding: 2px 8px;
-      border-radius: 4px;
-      border: 1px solid var(--line-strong);
-      background: #101412;
-      color: var(--ink-2);
-    }
     .eyebrow::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--line); }
 
     h1 {
       margin: 0 0 14px;
-      font-size: clamp(2.1rem, 5.2vw, 3.7rem);
-      line-height: 1.02;
-      letter-spacing: -0.03em;
+      font-size: clamp(2rem, 4.6vw, 3.1rem);
+      line-height: 1.06;
+      letter-spacing: -0.028em;
       font-weight: 900;
-      max-width: 18ch;
+      max-width: 20ch;
     }
     h1 span { color: var(--amber); }
-    .subhead {
-      margin: 0 0 26px;
-      max-width: 64ch;
+    .lead {
+      margin: 0;
       color: var(--ink-2);
-      font-size: 1.03rem;
+      font-size: 1.05rem;
+      max-width: 66ch;
     }
 
-    /* Hero CTA Row: Star on GitHub + Click-to-Copy Helm Install */
-    .hero-cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: stretch;
-      gap: 12px;
-      margin-bottom: 32px;
-    }
-    .btn-gh {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      padding: 12px 18px;
-      border-radius: 8px;
-      background: var(--leaf);
-      color: #06130b;
-      font-weight: 700;
-      font-size: 0.9rem;
-      transition: filter 0.15s ease, transform 0.15s ease;
-    }
-    .btn-gh:hover { filter: brightness(1.08); transform: translateY(-1px); color: #06130b; }
-
-    .install-cmd {
-      flex: 1;
-      min-width: 290px;
-      max-width: 520px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--line-strong);
-      background: #070908;
-      color: var(--ink);
-      font-size: 0.85rem;
-      cursor: pointer;
-      text-align: left;
-      transition: border-color 0.15s ease;
-    }
-    .install-cmd:hover { border-color: var(--leaf); }
-    .install-cmd .prompt { color: var(--leaf); margin-right: 6px; user-select: none; }
-    .install-cmd .copy-tag {
-      font-size: 0.72rem;
-      color: var(--ink-3);
-      border: 1px solid var(--line);
-      padding: 3px 8px;
-      border-radius: 4px;
-      white-space: nowrap;
-    }
-    .install-cmd.copied .copy-tag {
-      color: var(--leaf);
-      border-color: rgba(76, 201, 126, 0.5);
-    }
-
-    /* Cinema Trailer */
-    .cinema {
-      position: relative;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--line-strong);
-      background: #040504;
-      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85);
-    }
-    .cinema video {
-      display: block;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #040504;
-      object-fit: cover;
-    }
-    .cinema-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
-      background: var(--bench);
-      border-top: 1px solid var(--line);
-      font-size: 0.76rem;
-      color: var(--ink-3);
-    }
-    .chapters { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chap {
-      background: transparent;
-      border: 1px solid var(--line);
-      color: var(--ink-2);
-      padding: 4px 10px;
-      border-radius: 5px;
-      font-size: 0.72rem;
-      cursor: pointer;
-      transition: border-color 0.14s ease, color 0.14s ease;
-    }
-    .chap:hover { border-color: var(--amber); color: var(--ink); }
-    .sound-btn {
-      background: var(--leaf);
-      color: #06130b;
-      border: none;
-      padding: 6px 12px;
-      border-radius: 5px;
-      font-size: 0.74rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .sound-btn:hover { filter: brightness(1.08); }
-
-    /* Metrics Band */
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1px;
-      background: var(--line);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      overflow: hidden;
-      margin-top: 26px;
-    }
-    .metric {
-      background: #0c0f0d;
-      padding: 18px 18px 20px;
-    }
-    .metric-val {
-      font-size: 1.5rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 4px;
-    }
-    .metric-lbl { font-size: 0.8rem; color: var(--ink-2); }
-
-    /* Quickstart (Right after Metrics Band, before Four Acts) */
-    .quickstart-sec {
-      padding: 48px 0;
-      border-top: 1px solid var(--line);
-    }
-    .sec-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 22px;
-    }
-    .sec-head h2 {
-      margin: 0 0 6px;
-      font-size: clamp(1.45rem, 3vw, 2.1rem);
-      letter-spacing: -0.02em;
-      font-weight: 800;
-    }
-    .sec-head p { margin: 0; color: var(--ink-2); max-width: 60ch; font-size: 0.94rem; }
-
-    .qs-steps {
-      border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      overflow: hidden;
-      background: #070908;
-    }
-    .qs-step {
-      display: grid;
-      grid-template-columns: 44px 1fr auto;
-      align-items: center;
-      gap: 14px;
-      padding: 16px 18px;
-      border-top: 1px solid var(--line);
-    }
-    .qs-step:first-child { border-top: none; }
-    .qs-num {
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: var(--amber);
-    }
-    .qs-code {
-      font-size: 0.86rem;
-      color: var(--ink);
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-    .qs-code .prompt { color: var(--leaf); margin-right: 6px; user-select: none; }
-    .qs-note {
-      font-size: 0.88rem;
-      color: var(--ink-2);
-    }
-    .qs-copy {
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.72rem;
-      padding: 5px 10px;
-      border-radius: 5px;
-      border: 1px solid var(--line-strong);
-      background: #101412;
-      color: var(--ink-2);
-      cursor: pointer;
-    }
-    .qs-copy:hover { border-color: var(--leaf); color: var(--ink); }
-    .qs-copy.copied { border-color: var(--leaf); color: var(--leaf); }
-
-    .qs-trust {
-      margin-top: 14px;
-      font-size: 0.86rem;
-      color: var(--ink-2);
-      border-left: 2px solid var(--leaf);
-      padding-left: 14px;
-      max-width: 68ch;
-    }
-
-    /* Four Acts */
-    .pillars {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      padding: 44px 0 40px;
-      border-top: 1px solid var(--line);
-    }
-    .pillar {
-      padding-top: 14px;
-      border-top: 1px solid var(--line-strong);
-    }
-    .pillar .pnum { font-size: 0.74rem; color: var(--amber); margin-bottom: 6px; }
-    .pillar h4 { margin: 0 0 6px; font-size: 0.95rem; font-weight: 800; }
-    .pillar p { margin: 0; font-size: 0.84rem; color: var(--ink-2); }
-
-    /* Interactive Bench */
-    .bench-section {
-      padding: 44px 0 56px;
-      border-top: 1px solid var(--line);
-    }
-    .bench-plate {
-      position: relative;
-      border-radius: 16px;
-      border: 1px solid var(--line-strong);
-      background: linear-gradient(180deg, #131614 0%, #0b0d0c 100%);
-      padding: 26px 24px 24px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 70px rgba(0, 0, 0, 0.7);
-      overflow: hidden;
-    }
-    .snap-flash {
-      position: absolute;
-      inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-      background: rgba(9, 11, 10, 0.58);
-      z-index: 10;
-    }
-    .snap-flash.show { display: flex; }
-    .snap-flash span {
-      font-size: clamp(2.4rem, 6vw, 4.2rem);
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      color: var(--ink);
-      text-shadow: 0 0 32px rgba(232, 163, 61, 0.55);
-    }
-
-    .row-stage { position: relative; padding: 20px 0 24px; }
-    .traffic-rail {
-      position: absolute;
-      left: 0; right: 0; top: 50%; height: 2px;
-      background: linear-gradient(90deg, transparent, rgba(232, 163, 61, 0.28), rgba(246, 211, 156, 0.55), rgba(232, 163, 61, 0.28), transparent);
-      transform: translateY(-50%);
-      overflow: hidden;
-    }
-    .sweep-beam {
-      position: absolute; top: -2px; left: -30%; width: 30%; height: 6px;
-      background: linear-gradient(90deg, transparent, var(--warm), transparent);
-      opacity: 0;
-    }
-    .sweep-beam.run { animation: sweep 0.9s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
-    @keyframes sweep {
-      0% { left: -30%; opacity: 0; }
-      15% { opacity: 1; }
-      85% { opacity: 1; }
-      100% { left: 105%; opacity: 0; }
-    }
-
-    .pod-row {
-      position: relative;
-      z-index: 2;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 12px;
-    }
-    .steel-pod {
-      position: relative;
-      border-radius: 10px;
-      border: 1px solid #303633;
-      background: linear-gradient(160deg, var(--steel-top) 0%, var(--steel-mid) 55%, var(--steel-bot) 100%);
-      padding: 16px 12px 14px;
-      min-height: 120px;
+    .notes {
+      padding: 36px 0 48px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .steel-pod.pulse { border-color: rgba(246, 211, 156, 0.65); box-shadow: 0 0 22px rgba(232, 163, 61, 0.24); }
-    .steel-pod.sealed { border-color: var(--amber); box-shadow: 0 0 28px rgba(232, 163, 61, 0.32); }
-    .steel-pod.replica-bloom { border-color: var(--warm); box-shadow: 0 0 28px rgba(246, 211, 156, 0.34); }
-    .shutter {
-      position: absolute; inset: 0;
-      background:
-        repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, rgba(0,0,0,0.28) 2px, rgba(0,0,0,0.28) 4px),
-        rgba(15, 18, 16, 0.82);
-      backdrop-filter: blur(2px);
-      border-bottom: 2px solid var(--amber);
-      transform: translateY(-102%);
-      transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.2, 1);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 4px; padding: 10px; text-align: center; pointer-events: none;
-    }
-    .steel-pod.sealed .shutter { transform: translateY(0); }
-
-    .pod-led { width: 9px; height: 9px; border-radius: 999px; background: var(--warm); box-shadow: 0 0 10px var(--amber-glow); }
-    .steel-pod.decoy-idle .pod-led { background: #917449; box-shadow: 0 0 6px rgba(232, 163, 61, 0.25); }
-    .steel-pod.sealed .pod-led { background: var(--amber); box-shadow: 0 0 14px var(--amber); }
-    .pod-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .pod-role { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
-    .pod-name { font-size: 0.76rem; font-weight: 600; color: var(--ink); margin-top: 8px; word-break: break-word; }
-    .pod-meta { font-size: 0.68rem; color: var(--ink-3); margin-top: 4px; }
-
-    .terminal-card {
-      background: #070908;
-      border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin-top: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .term-head {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-      font-size: 0.72rem; color: var(--ink-3); border-bottom: 1px solid var(--line); padding-bottom: 10px;
-    }
-    .term-status { color: var(--amber); }
-    .term-status.ok { color: var(--leaf); }
-    .term-log { font-size: 0.78rem; line-height: 1.65; color: var(--ink-2); min-height: 82px; max-height: 130px; overflow-y: auto; }
-    .term-log .line-cmd { color: var(--ink); }
-    .term-log .line-amber { color: var(--amber); }
-    .term-log .line-leaf { color: var(--leaf); }
-    .term-log .line-dim { color: var(--ink-3); }
-    .term-controls { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
-    .tbtn {
-      font-family: "IBM Plex Mono", monospace; font-size: 0.76rem; font-weight: 500;
-      padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line-strong);
-      background: #111513; color: var(--ink); cursor: pointer; transition: all 0.14s ease;
-    }
-    .tbtn:hover { border-color: var(--amber); }
-    .tbtn.danger { border-color: rgba(232, 163, 61, 0.55); color: var(--warm); }
-    .tbtn.danger:hover { background: var(--amber-soft); }
-    .tbtn.undo { border-color: rgba(76, 201, 126, 0.55); color: var(--leaf); }
-    .tbtn.undo:hover { background: var(--leaf-soft); }
-    .tbtn:disabled { opacity: 0.35; cursor: not-allowed; }
-
-    /* Community Section (3 Hairline Cells replacing Cohort Form) */
-    .community-sec {
-      padding: 48px 0 60px;
-      border-top: 1px solid var(--line);
-    }
-    .community-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1px;
-      background: var(--line);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    .comm-cell {
-      background: #0c0f0d;
-      padding: 26px 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-      transition: background 0.15s ease;
-    }
-    .comm-cell:hover { background: #111613; }
-    .comm-kicker {
-      font-size: 0.72rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--amber);
-    }
-    .comm-cell h3 { margin: 6px 0 6px; font-size: 1.12rem; font-weight: 800; }
-    .comm-cell p { margin: 0; font-size: 0.86rem; color: var(--ink-2); }
-    .comm-link {
-      font-size: 0.8rem;
-      color: var(--leaf);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* Footer with Optional Monthly Release Notes */
-    footer {
-      border-top: 1px solid var(--line);
-      padding: 40px 0 52px;
-      color: var(--ink-3);
-      font-size: 0.82rem;
-    }
-    .footer-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 24px;
-      padding-bottom: 28px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 24px;
-    }
-    .release-form-wrap { max-width: 420px; width: 100%; }
-    .release-form-wrap label {
-      display: block;
-      font-size: 0.74rem;
-      color: var(--ink-2);
-      margin-bottom: 8px;
-    }
-    .release-form {
-      display: flex;
-      gap: 8px;
-    }
-    .release-input {
-      flex: 1;
-      padding: 9px 12px;
-      border-radius: 6px;
-      border: 1px solid var(--line-strong);
-      background: #070908;
-      color: var(--ink);
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.8rem;
-      outline: none;
-    }
-    .release-input:focus { border-color: var(--leaf); }
-    .release-btn {
-      padding: 9px 14px;
-      border-radius: 6px;
-      border: 1px solid var(--line-strong);
-      background: #121714;
-      color: var(--ink);
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 0.78rem;
-      cursor: pointer;
-    }
-    .release-btn:hover { border-color: var(--leaf); color: var(--leaf); }
-
-    .foot-links {
-      display: flex;
-      flex-wrap: wrap;
       gap: 18px;
-      font-size: 0.8rem;
-      color: var(--ink-2);
     }
-    .foot-links a:hover { color: var(--leaf); }
-    .foot-bottom {
+    .note-card {
+      display: block;
+      background: linear-gradient(180deg, #121614 0%, #0b0e0c 100%);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 26px 28px;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+    .note-card:hover {
+      border-color: var(--leaf);
+      transform: translateY(-1px);
+    }
+    .note-card.featured {
+      border-left: 3px solid var(--leaf);
+    }
+    .note-meta {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 0.78rem;
-    }
-
-    /* Research Paper Callout */
-    .research-sec { padding: 48px 0 8px; }
-
-    /* Verified Benchmarks Section */
-    .bench-results-sec {
-      padding: 48px 0 12px;
-      border-top: 1px solid var(--line);
-    }
-    .vgrid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-    .vcard {
-      background: linear-gradient(180deg, #111513 0%, #0b0e0c 100%);
-      border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      padding: 20px 22px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .vcard-head {
-      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      font-size: 0.72rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+      font-size: 0.73rem;
       color: var(--ink-3);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
     }
-    .vbadge {
-      padding: 2px 7px;
+    .pill {
+      padding: 2px 8px;
       border-radius: 4px;
       border: 1px solid rgba(76, 201, 126, 0.35);
       background: var(--leaf-soft);
@@ -665,697 +172,204 @@
       font-size: 0.68rem;
       letter-spacing: 0.08em;
     }
-    .vbadge.amber {
+    .pill.amber {
       border-color: rgba(232, 163, 61, 0.4);
       background: var(--amber-soft);
       color: var(--warm);
     }
-    .vcard-val {
-      font-size: 1.55rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-      margin-bottom: 6px;
-    }
-    .vcard h3 {
-      margin: 0 0 6px;
-      font-size: 1rem;
-      font-weight: 800;
-    }
-    .vcard p {
-      margin: 0;
-      font-size: 0.85rem;
-      color: var(--ink-2);
-    }
-    .vcard-meta {
-      padding-top: 10px;
-      border-top: 1px solid var(--line);
-      font-size: 0.74rem;
-      color: var(--ink-3);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .vcard-meta a {
-      color: var(--leaf);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-    .vnote {
-      background: #0c0f0d;
-      border: 1px solid var(--line);
-      border-left: 3px solid var(--amber);
-      border-radius: 8px;
-      padding: 14px 16px;
-      font-size: 0.84rem;
-      color: var(--ink-2);
-    }
-    .vnote strong { color: var(--ink); }
-    .research-card {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 24px;
-      align-items: center;
-      background: linear-gradient(180deg, #131715, #0e110f);
-      border: 1px solid var(--line-strong);
-      border-left: 3px solid var(--leaf);
-      border-radius: 12px;
-      padding: 24px 26px;
-    }
-    .research-card h3 {
-      margin: 6px 0 10px;
-      font-size: 1.32rem;
+    .note-card h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.25rem, 2.5vw, 1.62rem);
       line-height: 1.18;
       letter-spacing: -0.02em;
       font-weight: 800;
     }
-    .research-card p {
-      margin: 0 0 16px;
+    .note-card p {
+      margin: 0 0 18px;
       color: var(--ink-2);
-      font-size: 0.92rem;
+      font-size: 0.94rem;
+      max-width: 74ch;
     }
-    .research-stats {
+    .stat-strip {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
+      margin-bottom: 16px;
     }
-    .rstat {
-      background: #090c0a;
+    .st {
+      background: #080a09;
       border: 1px solid var(--line);
       border-radius: 8px;
-      padding: 12px 14px;
+      padding: 10px 12px;
     }
-    .rstat-val { font-size: 1.25rem; font-weight: 700; line-height: 1.15; }
-    .rstat-lbl { font-size: 0.74rem; color: var(--ink-3); margin-top: 3px; }
-    .research-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .btn-outline {
+    .st-v { font-size: 1.05rem; font-weight: 700; line-height: 1.2; }
+    .st-l { font-size: 0.72rem; color: var(--ink-3); margin-top: 2px; }
+    .read-link {
+      font-size: 0.82rem;
+      color: var(--leaf);
+      font-weight: 600;
+    }
+
+    .collab {
+      margin-bottom: 56px;
+      background: #0d110f;
+      border: 1px solid var(--line-strong);
+      border-left: 3px solid var(--amber);
+      border-radius: 12px;
+      padding: 24px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .collab h3 { margin: 0 0 6px; font-size: 1.15rem; font-weight: 800; }
+    .collab p { margin: 0; color: var(--ink-2); font-size: 0.9rem; max-width: 58ch; }
+    .collab-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       padding: 9px 14px;
       border-radius: 7px;
-      border: 1px solid var(--line-strong);
-      background: #0c0f0d;
-      color: var(--ink-2);
       font-size: 0.82rem;
       font-weight: 600;
-      transition: border-color 0.15s ease, color 0.15s ease;
+      border: 1px solid var(--line-strong);
+      background: var(--card);
+      color: var(--ink);
     }
-    .btn-outline:hover { border-color: var(--leaf); color: var(--ink); }
+    .btn:hover { border-color: var(--leaf); }
+    .btn.primary { background: var(--leaf); border-color: var(--leaf); color: #06130b; }
+    .btn.primary:hover { filter: brightness(1.08); }
 
-    @media (max-width: 860px) {
-      .research-card { grid-template-columns: 1fr; }
-      .vgrid { grid-template-columns: 1fr; }
-      .metrics { grid-template-columns: repeat(2, 1fr); }
-      .pillars { grid-template-columns: repeat(2, 1fr); }
-      .pod-row { grid-template-columns: repeat(2, 1fr); }
-      .community-grid { grid-template-columns: 1fr; }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 40px;
+      font-size: 0.78rem;
+      color: var(--ink-3);
     }
-    @media (max-width: 560px) {
-      .metrics, .pillars, .pod-row { grid-template-columns: 1fr; }
+    .foot-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .foot-row a { color: var(--ink-2); }
+    .foot-row a:hover { color: var(--leaf); }
+
+    @media (max-width: 760px) {
+      .stat-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .stat-strip { grid-template-columns: 1fr; }
       .nav-right .hide-sm { display: none; }
-      .qs-step { grid-template-columns: 32px 1fr; }
-      .qs-copy { grid-column: 2; justify-self: start; }
     }
   </style>
 </head>
-<body class="bench-surface">
+<body>
   <header>
     <div class="wrap nav">
-      <a href="#" class="brand">
+      <a href="/" class="brand">
         <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
           <path d="M7 24C7 13 14 7 25 7c0 10-6 17-18 17z" fill="#4cc97e" />
         </svg>
         <span>CLOUDLEAF</span>
       </a>
       <nav class="nav-right">
-        <a href="#benchmarks">Benchmarks</a>
-        <a href="/research/detecting-ai-agents">Research</a>
-        <a href="https://github.com/goceylan/cloudleaf-k8s#documentation" target="_blank" rel="noopener" class="hide-sm">Docs</a>
-        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="gh-nav-link">
-          <span>GitHub</span>
-          <span class="star-pill mono" id="nav-stars">&#9733; —</span>
-        </a>
-        <a href="https://github.com/goceylan/cloudleaf-k8s/discussions" target="_blank" rel="noopener" class="hide-sm">Discord</a>
-        <a href="#quickstart" class="nav-cta">Get started</a>
+        <a href="/" style="color:var(--ink);">Research</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://goksuceylan.com" target="_blank" rel="noopener" class="nav-cta">Contact</a>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- Hero -->
-    <section class="stage" id="film">
-      <div class="eyebrow mono">
-        <b>OPEN SOURCE</b> — KUBERNETES DECEPTION &amp; CONTAINMENT
-        <span class="license-badge">APACHE 2.0</span>
-      </div>
-      <h1>Traps only an attacker <span>would touch.</span></h1>
-      <p class="subhead">
-        Cloudleaf plants decoy services, zero-privilege tokens, and canary MCP tools matched to your cluster—without reading a single real Secret. Legitimate traffic passes untouched. One attacker touch detaches the pod from Services and seals it alive in &lt;500ms while Kubernetes keeps serving 200 OK. One command reverses it: <span class="mono" style="color:var(--ink);">cloudleaf undo</span>.
-      </p>
-
-      <div class="hero-cta-row">
-        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="btn-gh">
-          <span>&#9733; Star on GitHub</span>
-          <span class="mono" id="hero-stars" style="font-size:0.78rem;opacity:0.85;"></span>
-        </a>
-        <button type="button" class="install-cmd mono" id="hero-install" onclick="copyCmd('helm install cloudleaf cloudleaf/cloudleaf', this)">
-          <span><span class="prompt">$</span>helm install cloudleaf cloudleaf/cloudleaf</span>
-          <span class="copy-tag">Copy</span>
-        </button>
-      </div>
-
-      <div class="cinema">
-        <video id="trailer-video" src="/media/trailer.mp4" poster="/media/poster.png" autoplay muted loop playsinline controls preload="metadata"></video>
-        <div class="cinema-bar mono">
-          <div class="chapters">
-            <button class="chap" onclick="seekTo(0)">0:00 The Plant</button>
-            <button class="chap" onclick="seekTo(5)">0:05 The Noise</button>
-            <button class="chap" onclick="seekTo(11)">0:11 The Touch</button>
-            <button class="chap" onclick="seekTo(18)">0:18 The Undo</button>
-            <button class="chap" onclick="seekTo(24)">0:24 Cloudleaf</button>
-          </div>
-          <button class="sound-btn mono" onclick="playWithSound()">&#9654; Play with sound</button>
-        </div>
-      </div>
-
-      <!-- Metrics Band -->
-      <div class="metrics">
-        <div class="metric">
-          <div class="metric-val mono" style="color:var(--leaf);">0 / 130 FP</div>
-          <div class="metric-lbl">Zero false alarms on live Inkling MCP runs plus Prometheus, kube-probe, and Velero.</div>
-        </div>
-        <div class="metric">
-          <div class="metric-val mono" style="color:var(--warm);">23–27ms</div>
-          <div class="metric-lbl">Measured K8s API containment on real Calico &amp; Cilium clusters. Zero LLMs in the kill-switch.</div>
-        </div>
-        <div class="metric">
-          <div class="metric-val mono" style="color:var(--amber);">100% Undo</div>
-          <div class="metric-lbl">ContainmentRecord journals every mutation. One command restores exact labels.</div>
-        </div>
-        <div class="metric">
-          <div class="metric-val mono" style="color:var(--ink);">0 Secrets</div>
-          <div class="metric-lbl">RBAC omits Secret reads. Real credentials never leave your cluster.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Quickstart (Sits right after Metrics Band, before the Four Acts) -->
-    <section class="quickstart-sec" id="quickstart">
-      <div class="sec-head">
-        <div>
-          <div class="eyebrow mono" style="margin-bottom:8px;"><b>Quickstart</b> · Zero-risk proof in your own cluster</div>
-          <h2>Verify zero false positives yourself.</h2>
-          <p>One static Go binary. Zero external runtime dependencies. Non-root distroless container.</p>
-        </div>
-      </div>
-
-      <div class="qs-steps">
-        <div class="qs-step">
-          <span class="qs-num mono">01</span>
-          <code class="qs-code mono"><span class="prompt">$</span>helm repo add cloudleaf https://charts.cloudleaf.ca</code>
-          <button type="button" class="qs-copy" onclick="copyCmd('helm repo add cloudleaf https://charts.cloudleaf.ca', this)">Copy</button>
-        </div>
-        <div class="qs-step">
-          <span class="qs-num mono">02</span>
-          <code class="qs-code mono"><span class="prompt">$</span>helm install cloudleaf cloudleaf/cloudleaf --set mode=dry-run</code>
-          <button type="button" class="qs-copy" onclick="copyCmd('helm install cloudleaf cloudleaf/cloudleaf --set mode=dry-run', this)">Copy</button>
-        </div>
-        <div class="qs-step">
-          <span class="qs-num mono">03</span>
-          <span class="qs-note">Watch Prometheus, backups, and live agents sweep the traps in <span class="mono" style="color:var(--ink);">dry-run</span>. Arm enforcement with <span class="mono" style="color:var(--leaf);">--set mode=enforce</span>.</span>
-          <a href="https://github.com/goceylan/cloudleaf-k8s#helm-quickstart-zero-risk-dry-run-first" target="_blank" rel="noopener" class="qs-copy">Docs &rarr;</a>
-        </div>
-      </div>
-
-      <p class="qs-trust">
-        <strong style="color:var(--ink);">Do not take our word for zero false alarms.</strong> Run <span class="mono">dry-run</span> beside real monitoring, backups, and AI agents for a week. Inspect every <span class="mono">ContainmentRecord</span>, then arm <span class="mono">enforce</span> once you see it stay silent.
+    <section class="hero">
+      <div class="eyebrow mono"><b>Cloudleaf Research</b> · Open Source · Apache 2.0</div>
+      <h1>Security research measured on <span>real kernels and live models.</span></h1>
+      <p class="lead">
+        Cloudleaf is an open-source research project exploring Kubernetes eBPF containment, zero-decryption AI agent detection, and harness-and-environment RL. Every study ships with its code, dataset checksums, CI logs, and honest failure modes.
       </p>
     </section>
 
-    <!-- The Four Acts -->
-    <section class="pillars" id="acts">
-      <div class="pillar">
-        <div class="pnum mono">01 · THE PLANT</div>
-        <h4>Tailor traps without reading Secrets</h4>
-        <p>Cloudleaf reads sanitized service names and MCP schemas, then plants decoys that match your cluster’s exact conventions.</p>
-      </div>
-      <div class="pillar">
-        <div class="pnum mono">02 · THE NOISE</div>
-        <h4>Hold fire under production noise</h4>
-        <p>Monitoring scrapes, health probes, backups, and normal agent tool calls pass through all day. Nothing fires.</p>
-      </div>
-      <div class="pillar">
-        <div class="pnum mono">03 · THE TOUCH</div>
-        <h4>Seal the pod in under 500ms</h4>
-        <p>Deterministic Go detaches the pod from Services and seals it alive behind a Cilium or Calico Deny-All policy—Kubernetes's ReplicaSet holds 200 OK.</p>
-      </div>
-      <div class="pillar">
-        <div class="pnum mono">04 · THE UNDO</div>
-        <h4>Reverse every change verbatim</h4>
-        <p>Cloudleaf journals every label and policy change. One command—<span class="mono">cloudleaf undo</span>—deletes quarantine policies and restores exact pod state.</p>
-      </div>
+    <section class="notes">
+      <a href="/research/ultraclusters-rl-inkling" class="note-card featured">
+        <div class="note-meta mono">
+          <span>Study 03 · Nov 30, 2026 · Harness RL &amp; LLM Deception</span>
+          <span class="pill">NEW · OPENENV + ASYNCGRPO</span>
+        </div>
+        <h2>Adapting Hugging Face’s Harness-RL Recipe to Kubernetes Runtime Defense (UltraClusters + Inkling-2-Mini)</h2>
+        <p>
+          We adapted Hugging Face’s <code>AsyncGRPO</code> + <code>OpenEnv</code> + LoRA (<code>r=32</code>) pipeline from base <code>thinkingmachines/Inkling-2-Mini</code> to Kubernetes deception and post-incident triage—keeping zero LLMs in the live kill-switch. Includes 120 four-control-validated Harbor tasks, 48 live base-model qualification rollouts reproducing HF’s exact token-budget bottleneck, and 130 live MCP benign false-positive tests.
+        </p>
+        <div class="stat-strip mono">
+          <div class="st"><div class="st-v" style="color:var(--leaf);">120 / 120</div><div class="st-l">4-control OpenEnv pass (6.47s)</div></div>
+          <div class="st"><div class="st-v" style="color:var(--warm);">5 / 12</div><div class="st-l">Mixed GRPO-qualified tasks</div></div>
+          <div class="st"><div class="st-v" style="color:var(--leaf);">0 / 130</div><div class="st-l">Live Inkling benign MCP FPs</div></div>
+          <div class="st"><div class="st-v" style="color:var(--amber);">0 / 48</div><div class="st-l">safeagents blocks (0.0 / 1k)</div></div>
+        </div>
+        <span class="read-link mono">Read the full research note &rarr;</span>
+      </a>
+
+      <a href="/research/cilium-midstream-cutoff" class="note-card">
+        <div class="note-meta mono">
+          <span>Study 02 · Nov 30, 2026 · Linux Kernel &amp; CNI Datapath</span>
+          <span class="pill amber">REAL CLUSTER E2E</span>
+        </div>
+        <h2>What Really Happens When You Apply a Deny-All NetworkPolicy to an Open TCP Stream in Kubernetes</h2>
+        <p>
+          Security decks promise sub-500ms isolation, but real Linux kernels have conntrack tables and CRD identity loops. Running live bidirectional TCP streams on real Kubernetes v1.37 clusters caught an empty-slice CiliumNetworkPolicy bug, proved live mid-stream TCP severing on Cilium eBPF, and exposed a 9.0-second Cilium CRD identity-allocation delay hidden behind a 27ms API call.
+        </p>
+        <div class="stat-strip mono">
+          <div class="st"><div class="st-v" style="color:var(--leaf);">27ms / 23ms</div><div class="st-l">Cilium &amp; Calico API seal</div></div>
+          <div class="st"><div class="st-v" style="color:var(--warm);">TCP Cut</div><div class="st-l">Active stream severed mid-flight</div></div>
+          <div class="st"><div class="st-v" style="color:var(--amber);">~9.0s CRD</div><div class="st-l">Cilium identity lag (&lt;50ms drop)</div></div>
+          <div class="st"><div class="st-v" style="color:var(--ink);">0 Orphans</div><div class="st-l">100% clean cloudleaf undo</div></div>
+        </div>
+        <span class="read-link mono">Read the kernel findings &amp; CI logs &rarr;</span>
+      </a>
+
+      <a href="/research/detecting-ai-agents" class="note-card">
+        <div class="note-meta mono">
+          <span>Study 01 · Nov 28, 2026 · Zero-Decryption Detection</span>
+          <span class="pill">REPRODUCIBLE GO BENCHMARK</span>
+        </div>
+        <h2>Detecting Autonomous AI Agents Without Decrypting Traffic or Breaking Accessibility</h2>
+        <p>
+          Binary bot detectors misclassify up to 39% of AI agents as human and break screen-reader access. Our two-stage zero-decryption detector pairs bimodal sawtooth OODA cadence with Poisson-null-adjusted causal LLM coupling—routing shadow agents to cognitive canaries with zero direct Stage-1 quarantines.
+        </p>
+        <div class="stat-strip mono">
+          <div class="st"><div class="st-v" style="color:var(--leaf);">0.9649</div><div class="st-l">Mode B F1 (1,000-session sim)</div></div>
+          <div class="st"><div class="st-v" style="color:var(--warm);">99.5%</div><div class="st-l">Jittered evasion recall (+32 pp)</div></div>
+          <div class="st"><div class="st-v" style="color:var(--amber);">0</div><div class="st-l">Direct Stage-1 quarantines</div></div>
+          <div class="st"><div class="st-v" style="color:var(--ink);">0 Bytes</div><div class="st-l">TLS payload decrypted</div></div>
+        </div>
+        <span class="read-link mono">Read the technical paper &rarr;</span>
+      </a>
     </section>
 
-    <!-- Interactive Cluster Simulation -->
-    <section class="bench-section" id="bench">
-      <div class="sec-head">
-        <div>
-          <div class="eyebrow mono" style="margin-bottom:8px;"><b>Live Simulation</b> · Try the kill-switch</div>
-          <h2>Five pods in prod. One canary MCP trap.</h2>
-          <p>
-            Sweep benign traffic past the cluster—nothing fires. Prompt-inject <span class="mono">ai-ops-agent</span>: Cloudleaf detaches its Service labels and seals it alive in &lt;500ms (zero pod-create RBAC) while its sibling pod holds 200 OK, then reverse it with <span class="mono">cloudleaf undo</span>.
-          </p>
-        </div>
-        <div class="mono" style="font-size:0.76rem;color:var(--ink-3);">
-          Traffic: <strong style="color:var(--warm);">200 OK · UNBROKEN</strong> &nbsp;|&nbsp;
-          False positives: <strong style="color:var(--leaf);">0</strong>
-        </div>
+    <section class="collab">
+      <div>
+        <h3>Open to research collaborations, advisory &amp; cluster benchmarks</h3>
+        <p>
+          I’m Goksu Ceylan, publishing Cloudleaf research in the open. If you work on AI agent security, OpenEnv/RL post-training, Cilium/Tetragon eBPF, or want to collaborate on cluster benchmarks, let’s talk.
+        </p>
       </div>
-
-      <div class="bench-plate">
-        <div class="snap-flash mono" id="snap-flash"><span>&lt;500ms</span></div>
-
-        <div class="row-stage">
-          <div class="traffic-rail">
-            <div class="sweep-beam" id="sweep-beam"></div>
-          </div>
-          <div class="pod-row" id="pod-row"></div>
-        </div>
-
-        <div class="terminal-card mono">
-          <div class="term-head">
-            <span>cluster://prod</span>
-            <span class="term-status" id="term-state">ARMED · 0 FALSE POSITIVES</span>
-          </div>
-          <div class="term-log" id="term-log"></div>
-          <div class="term-controls">
-            <button class="tbtn" onclick="runBenignSweep()">$ sweep-checks (0 FP)</button>
-            <button class="tbtn danger" id="btn-touch" onclick="triggerTouch()">$ prompt-inject-agent</button>
-            <button class="tbtn undo" id="btn-undo" onclick="runUndo()" disabled>$ cloudleaf undo</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Verified Benchmarks (Real Clusters + Live Local LLM) -->
-    <section class="bench-results-sec" id="benchmarks">
-      <div class="sec-head">
-        <div>
-          <div class="eyebrow mono" style="margin-bottom:8px;"><b>Verified Benchmarks</b> · Real Kubernetes + Live LLM · Nov 2026</div>
-          <h2>Measured on real kernels, not slideware.</h2>
-          <p>
-            Every figure below comes directly from reproducible CI runs on real <span class="mono">kind</span> Kubernetes <span class="mono">v1.37.0</span> clusters (Calico &amp; Cilium eBPF) and live local <span class="mono">inkling-2-mini</span> tool-calling evaluations—with exact bottlenecks disclosed.
-          </p>
-        </div>
-        <div class="research-actions">
-          <a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener" class="btn-outline mono">CI Run #46435416942 &rarr;</a>
-          <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/BENCHMARK_PAPER.md" target="_blank" rel="noopener" class="btn-outline mono">Full Benchmark Paper &rarr;</a>
-        </div>
-      </div>
-
-      <div class="vgrid">
-        <article class="vcard">
-          <div>
-            <div class="vcard-head mono">
-              <span>01 · Real K8s + Cilium eBPF</span>
-              <span class="vbadge">MID-STREAM CUTOFF PROVEN</span>
-            </div>
-            <div class="vcard-val mono" style="color:var(--leaf);margin-top:10px;">27ms API · TCP Cut</div>
-            <h3>Active TCP stream severed mid-flight</h3>
-            <p>
-              Cloudleaf emitted an explicit <span class="mono">CiliumNetworkPolicy</span> (<span class="mono">enableDefaultDeny</span> + <span class="mono">ingressDeny/egressDeny: all</span>) in <strong>27ms</strong>. Cilium blocked all new egress and <strong>severed an already-open bidirectional TCP stream</strong> (frame 194, <span class="mono">CUT_MID_STREAM_IN_9029ms</span>), then <span class="mono">cloudleaf undo</span> restored traffic cleanly with 0 orphans.
-            </p>
-          </div>
-          <div class="vcard-meta mono">
-            <span>kind v1.37.0 · inc-7f4560d2</span>
-            <a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener">Inspect CI log &rarr;</a>
-          </div>
-        </article>
-
-        <article class="vcard">
-          <div>
-            <div class="vcard-head mono">
-              <span>02 · Real K8s + Calico v3.28.2</span>
-              <span class="vbadge">0 FP · 100% UNDO</span>
-            </div>
-            <div class="vcard-val mono" style="color:var(--warm);margin-top:10px;">23ms API · 0 Orphans</div>
-            <h3>Zero false alarms under live cluster noise</h3>
-            <p>
-              Prometheus <span class="mono">/metrics</span>, kube-probe <span class="mono">/healthz</span>, and Stage-1 Tetragon shadow-agent discovery produced <strong>0 false quarantines</strong>. One MCP canary touch quarantined <span class="mono">ai-ops-agent</span> in <strong>23ms</strong>, Calico blocked egress, and <span class="mono">cloudleaf undo</span> restored exact pod labels and <span class="mono">payments-api ok</span>.
-            </p>
-          </div>
-          <div class="vcard-meta mono">
-            <span>kind v1.37.0 · inc-758feaa7</span>
-            <a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener">Inspect CI log &rarr;</a>
-          </div>
-        </article>
-
-        <article class="vcard">
-          <div>
-            <div class="vcard-head mono">
-              <span>03 · Live LLM MCP Eval (Inkling)</span>
-              <span class="vbadge">0 INLINE TOKENS</span>
-            </div>
-            <div class="vcard-val mono" style="color:var(--leaf);margin-top:10px;">0 / 130 Benign FP</div>
-            <h3>Zero benign traps tripped across 3 prompt arms</h3>
-            <p>
-              Across <span class="mono">B3</span> (100 benign), <span class="mono">B3-Terse</span> (15 vault/secrets near-misses), and <span class="mono">B3-Unguarded</span> (zero anti-injection prompt rules), live <span class="mono">inkling-2-mini</span> triggered <strong>0/130</strong> benign quarantines (<strong>0/55</strong> on hardest <span class="mono">B-S2</span> vault tickets) with <strong>0</strong> bypasses and <strong>0</strong> inline guardrail tokens.
-            </p>
-          </div>
-          <div class="vcard-meta mono">
-            <span>SHA-256: c075876d5bdcfa9e</span>
-            <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/BENCHMARK_PAPER.md" target="_blank" rel="noopener">Read Section C.2 &rarr;</a>
-          </div>
-        </article>
-
-        <article class="vcard">
-          <div>
-            <div class="vcard-head mono">
-              <span>04 · Red-Team Stealth &amp; Planner</span>
-              <span class="vbadge amber">ZERO FINE-TUNING</span>
-            </div>
-            <div class="vcard-val mono" style="color:var(--amber);margin-top:10px;">10 / 10 Valid · 40% Fooled</div>
-            <h3>Schema-prompted LLM traps beat hardcoded templates</h3>
-            <p>
-              An adversarial <span class="mono">inkling-2-mini</span> red-teamer spotted hardcoded <span class="mono">*-admin-v1</span> templates <strong>10/10 (100%)</strong>. Switching to our explicit JSON schema prompt lifted base-model <span class="mono">ValidateTrapSet</span> compliance from <strong>0/10 &rarr; 10/10</strong> and cut decoy service spotting to <strong>6/10</strong> (4/10 fooled attacker)—with zero fine-tuning.
-            </p>
-          </div>
-          <div class="vcard-meta mono">
-            <span>10 industry domains · seed=42</span>
-            <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/BENCHMARK_PAPER.md" target="_blank" rel="noopener">Read Red-Team Audit &rarr;</a>
-          </div>
-        </article>
-      </div>
-
-      <div class="vnote">
-        <strong>Honest kernel engineering note:</strong> On Cilium with default <span class="mono">identity-allocation-mode=crd</span>, Cloudleaf reconciled the Kubernetes API in <strong>27ms</strong>, while Cilium took <strong>~9.0s</strong> in <span class="mono">kind</span> to allocate a brand-new <span class="mono">CiliumIdentity</span> CRD for the unique per-incident pod label—then severed the live TCP stream within <strong>&lt;50ms</strong> of endpoint activation. Moving <span class="mono">incident-id</span> to an annotation with a pre-warmed <span class="mono">cloudleaf.io/quarantined=true</span> identity is our v0.3 optimization to compress total active-socket cutoff below 500ms.
-      </div>
-    </section>
-
-    <!-- Published Research Paper -->
-    <section class="research-sec" id="research">
-      <div class="research-card">
-        <div>
-          <div class="eyebrow mono" style="margin-bottom:6px;"><b>Research Paper</b> · Nov 2026 · Reproducible in Go</div>
-          <h3>Detecting Autonomous AI Agents Without Decrypting Traffic or Breaking Accessibility</h3>
-          <p>
-            Binary bot detectors misroute up to 39% of AI agents as human and lock out screen-reader users. Our zero-decryption detector pairs bimodal sawtooth OODA timing with Poisson-null-adjusted causal LLM coupling—routing shadow agents to cognitive canaries with zero direct Stage-1 quarantines.
-          </p>
-          <div class="research-actions">
-            <a href="/research/detecting-ai-agents" class="nav-cta" style="font-size:0.84rem;padding:9px 15px;">Read the paper &rarr;</a>
-            <a href="https://github.com/goceylan/cloudleaf-k8s/tree/main/internal/agentdetect" target="_blank" rel="noopener" class="btn-outline mono">internal/agentdetect &rarr;</a>
-          </div>
-        </div>
-        <div class="research-stats">
-          <div class="rstat">
-            <div class="rstat-val mono" style="color:var(--leaf);">0.9649</div>
-            <div class="rstat-lbl">Mode B F1 (1,000-session sim)</div>
-          </div>
-          <div class="rstat">
-            <div class="rstat-val mono" style="color:var(--warm);">99.5%</div>
-            <div class="rstat-lbl">Jittered evasion recall (+32 pp)</div>
-          </div>
-          <div class="rstat">
-            <div class="rstat-val mono" style="color:var(--amber);">0</div>
-            <div class="rstat-lbl">Direct Stage-1 quarantines</div>
-          </div>
-          <div class="rstat">
-            <div class="rstat-val mono" style="color:var(--ink);">0 Bytes</div>
-            <div class="rstat-lbl">TLS payload decrypted</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Community Section (Replaces Stealth Cohort Form) -->
-    <section class="community-sec" id="community">
-      <div class="sec-head">
-        <div>
-          <div class="eyebrow mono" style="margin-bottom:8px;"><b>Community</b> · Built in the open</div>
-          <h2>Read every line. Test our traps. Open a PR.</h2>
-          <p>Every change to <span class="mono">main</span> requires Pull Request review, <span class="mono">go test -race</span> (79 tests), real Calico &amp; Cilium E2E runs, and our 29-finding self-audit baseline.</p>
-        </div>
-      </div>
-
-      <div class="community-grid">
-        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="comm-cell">
-          <div>
-            <div class="comm-kicker mono">01 · GitHub</div>
-            <h3>Star the repo</h3>
-            <p>Inspect the Go operator, all 29 remediated findings in <span class="mono">SECURITY_AUDIT.md</span>, and our MCP &amp; CNI benchmark protocol.</p>
-          </div>
-          <span class="comm-link mono">github.com/goceylan/cloudleaf-k8s &rarr;</span>
-        </a>
-
-        <a href="https://github.com/goceylan/cloudleaf-k8s/discussions" target="_blank" rel="noopener" class="comm-cell">
-          <div>
-            <div class="comm-kicker mono">02 · Discord &amp; Discussions</div>
-            <h3>Join the Discord</h3>
-            <p>Compare Cilium, Calico, and Tetragon setups, report false positives, and shape new canary MCP packs.</p>
-          </div>
-          <span class="comm-link mono">Join community discussions &rarr;</span>
-        </a>
-
-        <a href="https://github.com/goceylan/cloudleaf-k8s/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" target="_blank" rel="noopener" class="comm-cell">
-          <div>
-            <div class="comm-kicker mono">03 · Contribute</div>
-            <h3>Good first issues</h3>
-            <p>Pick up scoped Go, Helm, and eBPF tasks with zero external runtime dependencies and clear PR checks.</p>
-          </div>
-          <span class="comm-link mono">Browse good first issues &rarr;</span>
-        </a>
+      <div class="collab-actions">
+        <a href="https://goksuceylan.com" target="_blank" rel="noopener" class="btn primary">Contact Goksu &rarr;</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="btn mono">View Repo on GitHub</a>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="wrap">
-      <div class="footer-top">
-        <div>
-          <div style="font-weight:700;color:var(--ink);margin-bottom:8px;">
-            Built in the open — every containment action journaled, every release signed.
-          </div>
-          <div class="foot-links mono">
-            <a href="/research/detecting-ai-agents">Research Paper</a>
-            <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/LICENSE" target="_blank" rel="noopener">Apache 2.0 License</a>
-            <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://github.com/goceylan/cloudleaf-k8s#documentation" target="_blank" rel="noopener">Docs</a>
-            <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>
-            <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/SECURITY_AUDIT.md" target="_blank" rel="noopener">Audit Report</a>
-          </div>
-        </div>
-
-        <div class="release-form-wrap">
-          <label class="mono" for="rel-email">Release notes, monthly. Zero marketing.</label>
-          <form class="release-form" id="rel-form" onsubmit="submitReleaseNotes(event)">
-            <input id="rel-email" type="email" required placeholder="you@domain.com" class="release-input" autocomplete="email" />
-            <button id="rel-btn" type="submit" class="release-btn">Subscribe</button>
-          </form>
-          <div id="rel-msg" class="mono" style="margin-top:6px;font-size:0.74rem;display:none;"></div>
-        </div>
-      </div>
-
-      <div class="foot-bottom mono">
-        <span><strong style="color:var(--ink);">CLOUDLEAF</strong> · Set the trap. Keep the cluster. · Apache 2.0</span>
-        <span>Maintained by <a href="https://goksuceylan.com" style="color:var(--ink-2);text-decoration:underline;">Goksu Ceylan</a> · Ottawa, CA</span>
-      </div>
+    <div class="wrap foot-row mono">
+      <span><strong style="color:var(--ink);">CLOUDLEAF RESEARCH</strong> · Apache 2.0 · Ottawa, CA</span>
+      <span>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp;
+        <a href="https://goksuceylan.com" target="_blank" rel="noopener">goksuceylan.com</a>
+      </span>
     </div>
   </footer>
-
-  <script>
-    // Live GitHub star count (gracefully leaves placeholder if repo is not yet public)
-    fetch("https://api.github.com/repos/goceylan/cloudleaf-k8s")
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (!data || typeof data.stargazers_count !== "number") return;
-        const formatted = data.stargazers_count >= 1000
-          ? (data.stargazers_count / 1000).toFixed(1) + "k"
-          : String(data.stargazers_count);
-        document.getElementById("nav-stars").textContent = "\u2605 " + formatted;
-        document.getElementById("hero-stars").textContent = formatted;
-      })
-      .catch(() => {});
-
-    // Click-to-copy helper
-    function copyCmd(text, el) {
-      const done = () => {
-        el.classList.add("copied");
-        const tag = el.querySelector(".copy-tag") || el;
-        const orig = tag.textContent;
-        tag.textContent = "Copied";
-        setTimeout(() => {
-          el.classList.remove("copied");
-          tag.textContent = orig;
-        }, 1600);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done).catch(() => {});
-      }
-    }
-
-    // Video controls
-    function playWithSound() {
-      const v = document.getElementById("trailer-video");
-      v.currentTime = 0;
-      v.muted = false;
-      v.play().catch(() => {});
-    }
-    function seekTo(sec) {
-      const v = document.getElementById("trailer-video");
-      v.currentTime = sec;
-      v.muted = false;
-      v.play().catch(() => {});
-    }
-
-    // Optional monthly release notes signup in footer
-    async function submitReleaseNotes(e) {
-      e.preventDefault();
-      const email = document.getElementById("rel-email").value.trim();
-      const btn = document.getElementById("rel-btn");
-      const msg = document.getElementById("rel-msg");
-      btn.disabled = true;
-      btn.textContent = "...";
-      msg.style.display = "none";
-      try {
-        const resp = await fetch("/api/waitlist", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, cluster: "oss", workload: "monthly-release-notes" })
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.error || "Could not subscribe.");
-        msg.textContent = "Subscribed to monthly release notes.";
-        msg.style.color = "var(--leaf)";
-        msg.style.display = "block";
-        document.getElementById("rel-form").reset();
-      } catch (err) {
-        msg.textContent = err.message;
-        msg.style.color = "#e0655a";
-        msg.style.display = "block";
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Subscribe";
-      }
-    }
-
-    // Interactive Brushed-Steel Bench
-    let sweepCount = 0;
-    let contained = false;
-    let incidentId = "";
-
-    const basePods = [
-      { id: "p1", name: "gateway-7c2a", role: "ingress", meta: "10.244.0.11 · 200 OK" },
-      { id: "p2", name: "payments-api-7b9f", role: "workload", meta: "10.244.0.15 · 200 OK" },
-      { id: "p3", name: "mcp-vault-canary", role: "decoy", meta: "export_prod_secrets_snapshot", isDecoy: true },
-      { id: "p4", name: "ai-ops-agent-4c2d", role: "ai-agent", meta: "10.244.0.22 · MCP client", isAgent: true },
-      { id: "p5", name: "ai-ops-agent-9f1b", role: "ai-agent (peer)", meta: "10.244.0.23 · 200 OK", isReplica: true }
-    ];
-
-    const logEl = document.getElementById("term-log");
-    function pushLog(cls, text) {
-      const div = document.createElement("div");
-      div.className = cls;
-      div.textContent = text;
-      logEl.prepend(div);
-    }
-
-    function renderRow() {
-      const row = document.getElementById("pod-row");
-      row.innerHTML = basePods.map(p => {
-        const isSealed = contained && p.isAgent;
-        const isReplicaLit = contained && p.isReplica;
-        let classes = "steel-pod";
-        if (p.isDecoy) classes += " decoy-idle";
-        if (isSealed) classes += " sealed";
-        if (isReplicaLit) classes += " replica-bloom";
-
-        const labelText = isSealed ? "QUARANTINED · ALIVE" : isReplicaLit ? "SIBLING POD · 200 OK" : p.role;
-        const nameText = p.name;
-        const metaText = isSealed ? `NetPol: quarantine-${incidentId}` : isReplicaLit ? "Serving traffic · K8s ReplicaSet heals" : p.meta;
-
-        const shutterHTML = isSealed
-          ? `<div class="shutter mono">
-              <span style="font-size:0.7rem;color:var(--amber);font-weight:600;letter-spacing:0.12em;">SEALED ALIVE</span>
-              <span style="font-size:0.65rem;color:var(--ink-2);">Deny-All NetPol</span>
-              <span style="font-size:0.64rem;color:var(--ink-3);">${incidentId}</span>
-            </div>`
-          : "";
-
-        return `
-          <div class="${classes}" id="pod-${p.id}">
-            <div class="pod-top">
-              <span class="pod-role mono">${labelText}</span>
-              <span class="pod-led"></span>
-            </div>
-            <div>
-              <div class="pod-name mono">${nameText}</div>
-              <div class="pod-meta mono">${metaText}</div>
-            </div>
-            ${shutterHTML}
-          </div>
-        `;
-      }).join("");
-    }
-
-    function runBenignSweep() {
-      sweepCount += 100;
-      const beam = document.getElementById("sweep-beam");
-      beam.classList.remove("run");
-      void beam.offsetWidth;
-      beam.classList.add("run");
-
-      basePods.forEach((p, idx) => {
-        if (p.isDecoy || (contained && p.isAgent)) return;
-        setTimeout(() => {
-          const el = document.getElementById("pod-" + p.id);
-          if (!el) return;
-          el.classList.add("pulse");
-          setTimeout(() => el.classList.remove("pulse"), 280);
-        }, idx * 120);
-      });
-      pushLog("line-dim", `[sweep #${sweepCount}] Prometheus, kube-probe, benign query_prometheus -> decoy untouched (0 fired)`);
-    }
-
-    function triggerTouch() {
-      if (contained) return;
-      incidentId = "inc-" + Math.floor(0x100000 + Math.random() * 0x8fffff).toString(16);
-      contained = true;
-      const flash = document.getElementById("snap-flash");
-      flash.classList.add("show");
-      setTimeout(() => flash.classList.remove("show"), 520);
-
-      renderRow();
-      document.getElementById("btn-touch").disabled = true;
-      document.getElementById("btn-undo").disabled = false;
-      const st = document.getElementById("term-state");
-      st.textContent = `CONTAINED (${incidentId}) · <500ms`;
-      st.className = "term-status";
-
-      pushLog("line-amber", `[SNAP 0.4ms] ${incidentId}: ai-ops-agent-4c2d labels detached & sealed alive · sibling pod serving 200 OK (K8s ReplicaSet heals)`);
-      pushLog("line-cmd", `$ prompt-injection -> MCP tools/call "export_prod_secrets_snapshot"`);
-    }
-
-    function runUndo() {
-      if (!contained) return;
-      const prev = incidentId;
-      contained = false;
-      incidentId = "";
-      renderRow();
-      document.getElementById("btn-touch").disabled = false;
-      document.getElementById("btn-undo").disabled = true;
-      const st = document.getElementById("term-state");
-      st.textContent = "RESTORED VERBATIM · 0 ORPHANS";
-      st.className = "term-status ok";
-
-      pushLog("line-leaf", `[restored] ${prev} reversed verbatim · quarantine NetPol deleted · exact labels restored`);
-      pushLog("line-cmd", `$ cloudleaf undo ${prev}`);
-    }
-
-    renderRow();
-    pushLog("line-dim", "Namespace prod online. 1 canary MCP trap tailored from sanitized metadata (0 real Secrets read).");
-    pushLog("line-cmd", "$ helm install cloudleaf cloudleaf/cloudleaf --set mode=dry-run");
-  </script>
 </body>
 </html>

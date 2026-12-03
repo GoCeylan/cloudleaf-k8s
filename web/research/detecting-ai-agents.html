@@ -411,11 +411,10 @@
         <span>CLOUDLEAF</span>
       </a>
       <nav class="nav-right">
-        <a href="/" class="hide-sm">Home</a>
+        <a href="/">&larr; All Research</a>
         <a href="#method" class="hide-sm">Method</a>
         <a href="#results">Benchmark</a>
-        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a>
-        <a href="/#quickstart" class="nav-cta">Quickstart</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="nav-cta">GitHub</a>
       </nav>
     </div>
   </header>
@@ -804,7 +803,7 @@ Threshold:         S ≥ 0.58  →  class = autonomous-agent, RecommendTraps = t
         <div class="callout leaf">
           <div class="callout-head mono">Companion Real-Cluster &amp; Live-LLM Verification (Nov 2026)</div>
           <p>
-            Stage-2 containment and MCP canaries have been verified end-to-end on real <code>kind</code> Kubernetes <code>v1.37.0</code> clusters (<a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">CI Run #46435416942</a>: <strong>23ms</strong> Calico / <strong>27ms</strong> Cilium API containment, live established TCP stream severed mid-flight by <code>CiliumNetworkPolicy</code>, <strong>0</strong> false positives under Prometheus + Stage-1 Tetragon discovery, and 100% <code>cloudleaf undo</code> rollback) plus <strong>0/130</strong> benign false positives on live local <code>inkling-2-mini</code> MCP evaluations. See <a href="/#benchmarks" style="color:var(--leaf);text-decoration:underline;">cloudleaf.ca/#benchmarks</a> and <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/BENCHMARK_PAPER.md" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">BENCHMARK_PAPER.md</a>.
+            Stage-2 containment and MCP canaries have been verified end-to-end on real <code>kind</code> Kubernetes <code>v1.37.0</code> clusters (<a href="https://github.com/GoCeylan/cloudleaf-k8s/actions/runs/46435416942" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">CI Run #46435416942</a>: <strong>23ms</strong> Calico / <strong>27ms</strong> Cilium API containment, live established TCP stream severed mid-flight by <code>CiliumNetworkPolicy</code>, <strong>0</strong> false positives under Prometheus + Stage-1 Tetragon discovery, and 100% <code>cloudleaf undo</code> rollback) plus <strong>0/130</strong> benign false positives on live local <code>inkling-2-mini</code> MCP evaluations. See <a href="/research/cilium-midstream-cutoff" style="color:var(--leaf);text-decoration:underline;">the Cilium kernel study</a>, <a href="/research/ultraclusters-rl-inkling" style="color:var(--leaf);text-decoration:underline;">the UltraClusters RL study</a>, and <a href="https://github.com/goceylan/cloudleaf-k8s/blob/main/docs/BENCHMARK_PAPER.md" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">BENCHMARK_PAPER.md</a>.
           </p>
         </div>
         <ul>
