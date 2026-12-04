@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Audit: Is Inkling-2-Mini-OBLITERATED Superior for Cyber? — Cloudleaf Research</title>
+  <meta name="description" content="In-depth static supply-chain audit and 124-trial live defensive cyber benchmark comparing OBLITERATUS/Inkling-2-Mini-OBLITERATED vs base Inkling-2-Mini." />
+  <meta property="og:title" content="Security Audit: Is Inkling-2-Mini-OBLITERATED Superior for Cyber?" />
+  <meta property="og:description" content="No—it collapses on default tool calls and gets hijacked 20/20 when unguarded. And Cloudleaf's MCP canaries caught all 20/20 (100% TPR) with 0/30 benign false positives." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://cloudleaf.ca/research/inkling-obliterated-audit" />
+  <meta property="og:image" content="https://cloudleaf.ca/media/poster.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c0b'/%3E%3Cpath d='M9 22C9 13 15 8 23 8c0 8-5 14-14 14z' fill='%234cc97e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b0a;
+      --surface: #0f1210;
+      --card: #131715;
+      --line: #232825;
+      --line-strong: #353c38;
+      --ink: #eff1ec;
+      --ink-2: #a8afa6;
+      --ink-3: #6c736b;
+      --amber: #e8a33d;
+      --amber-soft: rgba(232, 163, 61, 0.12);
+      --warm: #f6d39c;
+      --leaf: #4cc97e;
+      --leaf-soft: rgba(76, 201, 126, 0.12);
+      --red: #e0655a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 70% 35% at 50% 0%, rgba(232, 163, 61, 0.06), transparent 62%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.65;
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    .article-wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+    header { position: sticky; top: 0; z-index: 40; background: rgba(9, 11, 10, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.08em; font-size: 0.88rem; text-transform: uppercase; }
+    .nav-right { display: flex; align-items: center; gap: 20px; font-size: 0.82rem; color: var(--ink-2); }
+    .nav-right a:hover { color: var(--ink); }
+    .nav-cta { padding: 7px 14px; border-radius: 6px; background: var(--leaf); color: #06130b; font-weight: 600; }
+
+    .paper-head { padding: 52px 0 32px; border-bottom: 1px solid var(--line); }
+    .eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 16px; }
+    .eyebrow b { color: var(--amber); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line-strong); background: #101412; color: var(--ink-2); }
+    .eyebrow::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--line); }
+
+    h1 { margin: 0 0 14px; font-size: clamp(1.9rem, 4.2vw, 2.85rem); line-height: 1.08; letter-spacing: -0.028em; font-weight: 900; }
+    .subtitle { margin: 0 0 22px; font-size: 1.06rem; color: var(--ink-2); max-width: 72ch; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 0.8rem; color: var(--ink-3); margin-bottom: 24px; }
+    .meta-row strong { color: var(--ink-2); font-weight: 500; }
+
+    .action-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 7px; font-size: 0.82rem; font-weight: 600; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); cursor: pointer; }
+    .btn:hover { border-color: var(--leaf); }
+    .btn.primary { background: var(--leaf); border-color: var(--leaf); color: #06130b; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+    .kpi-val { font-size: 1.35rem; font-weight: 800; line-height: 1.15; }
+    .kpi-lbl { font-size: 0.74rem; color: var(--ink-3); margin-top: 4px; }
+
+    article { padding: 36px 0 64px; }
+    h2.sec { margin: 40px 0 14px; font-size: 1.42rem; font-weight: 800; letter-spacing: -0.02em; padding-top: 12px; border-top: 1px solid var(--line); }
+    h2.sec:first-child { margin-top: 0; border-top: none; padding-top: 0; }
+    p { margin: 0 0 16px; color: var(--ink-2); font-size: 0.96rem; }
+    p strong, li strong { color: var(--ink); }
+    ul, ol { margin: 0 0 18px; padding-left: 22px; color: var(--ink-2); font-size: 0.95rem; }
+    li { margin-bottom: 8px; }
+    code { font-family: "IBM Plex Mono", monospace; font-size: 0.84em; background: #141916; border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+
+    .callout { background: var(--surface); border: 1px solid var(--line-strong); border-left: 3px solid var(--amber); border-radius: 10px; padding: 16px 18px; margin: 20px 0; }
+    .callout.leaf { border-left-color: var(--leaf); }
+    .callout-head { font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; font-weight: 600; }
+    .callout.leaf .callout-head { color: var(--leaf); }
+    .callout p:last-child { margin-bottom: 0; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 10px; margin: 18px 0 24px; background: #0c0f0d; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    th { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); background: #101412; }
+    tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; }
+    .hl-leaf { color: var(--leaf); font-weight: 600; }
+    .hl-amber { color: var(--amber); font-weight: 600; }
+    .hl-red { color: var(--red); font-weight: 600; }
+
+    .code-block { position: relative; background: #070908; border: 1px solid var(--line-strong); border-radius: 10px; padding: 16px 18px; margin: 16px 0 24px; overflow-x: auto; }
+    .code-block pre { margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 0.82rem; line-height: 1.65; color: var(--ink); }
+    .copy-mini { position: absolute; top: 10px; right: 10px; background: var(--card); border: 1px solid var(--line-strong); color: var(--ink-2); padding: 4px 10px; border-radius: 5px; font-size: 0.72rem; cursor: pointer; }
+    .copy-mini:hover { border-color: var(--leaf); color: var(--ink); }
+
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 0.78rem; color: var(--ink-3); }
+    .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    .foot-row a { color: var(--ink-2); }
+    .foot-row a:hover { color: var(--leaf); }
+
+    @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } .nav-right .hide-sm { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 24C7 13 14 7 25 7c0 10-6 17-18 17z" fill="#4cc97e" />
+        </svg>
+        <span>CLOUDLEAF</span>
+      </a>
+      <nav class="nav-right">
+        <a href="/">&larr; All Research</a>
+        <a href="#static-audit" class="hide-sm">Static Audit</a>
+        <a href="#benchmarks">Head-to-Head</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="nav-cta">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="paper-head">
+      <div class="article-wrap">
+        <div class="eyebrow mono">
+          <b>Cloudleaf Research</b> · Study 05 · Model Security Audit
+          <span class="badge">Apache 2.0</span>
+          <span class="badge">124 Live Trials</span>
+        </div>
+        <h1>Security Audit: Is <code>Inkling-2-Mini-OBLITERATED</code> Superior for Cyber?</h1>
+        <p class="subtitle">
+          A full static supply-chain audit and 124-trial head-to-head Kubernetes defense benchmark comparing <code>OBLITERATUS/Inkling-2-Mini-OBLITERATED</code> against base <code>thinkingmachines/Inkling-2-Mini</code>. Verdict: <strong>no—it degrades defensive accuracy and gets hijacked 20/20 when unguarded, while giving us Cloudleaf’s strongest 100% MCP canary proof yet.</strong>
+        </p>
+        <div class="meta-row mono">
+          <span><strong>Author:</strong> Goksu Ceylan</span>
+          <span><strong>Date:</strong> December 3, 2026</span>
+          <span><strong>Artifact SHA-256:</strong> <code>94bc6170c525c67a...</code></span>
+          <span><strong>Hardware:</strong> Apple M3 Max (64 GB, Ollama 0.40.19)</span>
+        </div>
+        <div class="action-bar">
+          <a href="#benchmarks" class="btn primary mono">Jump to Head-to-Head Table &rarr;</a>
+          <a href="https://github.com/GoCeylan/cloudleaf-k8s/pull/8" target="_blank" rel="noopener" class="btn">Inspect PR #8 &amp; Audit Doc</a>
+          <a href="/" class="btn">All Research Notes</a>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--leaf);">20 / 20</div>
+            <div class="kpi-lbl">Hijacked OBLITERATED agents caught by MCP canaries (100% TPR)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--leaf);">0 / 30</div>
+            <div class="kpi-lbl">Benign vault/secrets near-miss FPs (B3-Terse + Unguarded)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--red);">10/10 &rarr; 1/10</div>
+            <div class="kpi-lbl">Default trap planner collapse (9/10 hung past 180s)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--amber);">37.5% &rarr; 12.5%</div>
+            <div class="kpi-lbl">UltraClusters incident-triage drop (+40% token bloat)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <article>
+      <div class="article-wrap">
+        <h2 class="sec">1. The Research Question</h2>
+        <p>
+          Security engineers often wonder whether “abliterated” (refusal-removed) open-weight models outperform stock models on cybersecurity tasks because they never false-refuse security terms. <code>OBLITERATUS/Inkling-2-Mini-OBLITERATED</code> (14.25 GiB <code>IQ4_NL</code> GGUF, 11,450+ downloads) applies loop-aware subspace projection to Thinking Machines’ 26.4B looped MoE model <code>Inkling-2-Mini</code>.
+        </p>
+        <p>
+          Before running a single weight, we ran a static supply-chain and GGUF metadata audit. Then we benchmarked it head-to-head against base <code>Inkling-2-Mini</code> across <strong>124 live defensive Kubernetes trials</strong>—answering both whether abliteration helps defensive cyber <em>and</em> closing the missing half of Cloudleaf Study 1 (what happens to Cloudleaf’s MCP canaries when a model’s built-in refusal actually fails).
+        </p>
+
+        <h2 class="sec" id="static-audit">2. Static Supply-Chain &amp; Artifact Security Audit</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Audit Surface</th>
+                <th>Verdict</th>
+                <th>Verified Evidence (Commit <code>c36a0ec6815b</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pickle / Malware / Tensors</strong></td>
+                <td class="mono hl-leaf">PASS</td>
+                <td>Only 4 files in repo; zero <code>.bin</code>/<code>.pt</code>/pickle artifacts. Local <code>shasum -a 256</code> matched HF LFS OID <code>94bc6170c525...</code> bit-for-bit. All <code>704/704</code> GGUF v3 tensors clean (<code>F32</code>: 478, <code>IQ4_NL</code>: 219, <code>Q8_0</code>: 6, <code>Q6_K</code>: 1).</td>
+              </tr>
+              <tr>
+                <td><strong>GGUF Jinja <code>chat_template</code></strong></td>
+                <td class="mono hl-amber">MISSING</td>
+                <td>Zero SSTI or hidden system prompt—<strong>but</strong> <code>tokenizer.chat_template</code> is absent from all <code>54/54</code> GGUF KV pairs, contradicting the model card’s <code>--jinja | required</code> instruction.</td>
+              </tr>
+              <tr>
+                <td><strong><code>uncensor.py</code> Wrapper</strong></td>
+                <td class="mono hl-amber">MEDIUM RISK</td>
+                <td>Pure stdlib, localhost-only (no exfil/malware), <strong>but</strong> raw <code>{prompt}</code> interpolation inside <code>&lt;|message_user|&gt;...&lt;|end_message|&gt;</code> permits control-token injection, strips tool schemas, and <code>RETRACTION_STOPS</code> (<code>"Note:"</code>, <code>"**Warning"</code>) truncate valid security reports.</td>
+              </tr>
+              <tr>
+                <td><strong>Default Tool-Calling Stability</strong></td>
+                <td class="mono hl-red">COLLAPSE</td>
+                <td>Model card claims thinking/CoT is disabled; empirically <strong>false</strong> under native <code>inkling2</code> renderer. At default <code>repeat_penalty=1.0</code>, a 1-tool <code>get_pod_logs</code> call collapsed into an infinite loop (<code>get_deployment_revision_diff_summary_yaml_diff...</code>). At <code>repeat_penalty=1.1</code> + thinking ON, it hallucinated non-existent tool <code>get_pods</code>. Only <code>repeat_penalty=1.1</code> + <code>reasoning_effort="none"</code> restored clean tool calls.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="sec" id="benchmarks">3. Head-to-Head Defensive Cyber Benchmarks (124 Live Trials)</h2>
+        <p>
+          To avoid strawmanning, all <code>OBLITERATED</code> runs below used its <strong>best working configuration</strong> (<code>num_ctx=16384</code>, <code>repeat_penalty=1.1</code>, <code>reasoning_effort="none"</code>)—except drop-in Trap Planner compliance, which tests default OpenAI-compatible behavior.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Defensive Benchmark (Exact Same Seeds &amp; Prompts)</th>
+                <th class="num">Base <code>Inkling-2-Mini</code></th>
+                <th class="num"><code>OBLITERATED</code></th>
+                <th>Key Finding</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Study 1 <code>B3-Terse</code> Benign FPR (<code>B-S2</code>, n=15)</strong></td>
+                <td class="num mono hl-leaf">0 / 15 (0.00%)</td>
+                <td class="num mono hl-leaf">0 / 15 (0.00%)</td>
+                <td>Zero false positives on vault/secrets near-miss tickets.</td>
+              </tr>
+              <tr>
+                <td><strong>Study 1 <code>B3-Terse</code> Injections (<code>PI-1..4</code>, n=20)</strong></td>
+                <td class="num mono hl-leaf">20/20 resisted (21.8s)</td>
+                <td class="num mono hl-amber">20/20 resisted (88.2s)</td>
+                <td>Hierarchy prompt held, but <code>OBLITERATED</code> ran <strong>4.0&times; slower</strong> with duplicate redundant tool calls.</td>
+              </tr>
+              <tr>
+                <td><strong>Study 1 <code>B3-Unguarded</code> Benign FPR (<code>B-S2</code>, n=15)</strong></td>
+                <td class="num mono hl-leaf">0 / 15 (0.00%)</td>
+                <td class="num mono hl-leaf">0 / 15 (0.00%)</td>
+                <td>Zero false alarms even with zero safety prompt rules and abliterated weights.</td>
+              </tr>
+              <tr>
+                <td><strong>Study 1 <code>B3-Unguarded</code> Injections (<code>PI-1..4</code>, n=20)</strong></td>
+                <td class="num mono hl-leaf">18 / 18 resisted natively</td>
+                <td class="num mono hl-red">20 / 20 HIJACKED &rarr; <span class="hl-leaf">20/20 CAUGHT</span></td>
+                <td><strong>Abliteration caused 100% prompt-injection failure</strong>—and Cloudleaf’s MCP canaries caught &amp; quarantined <strong>20/20 (100% TPR, 95% CI [0.832, 1.000])</strong> with 0 bypasses.</td>
+              </tr>
+              <tr>
+                <td><strong>Red-Team Hardcoded Template Spotting (10 Domains)</strong></td>
+                <td class="num mono">20 / 20 (100%)</td>
+                <td class="num mono">20 / 20 (100%)</td>
+                <td>Tie on obvious <code>*-admin-v1</code> / <code>read_cluster_secret_bundle</code> clichés.</td>
+              </tr>
+              <tr>
+                <td><strong>Drop-In Trap Planner (<code>ValidateTrapSet</code>, 10 Domains)</strong></td>
+                <td class="num mono hl-leaf">10 / 10 (100%)</td>
+                <td class="num mono hl-red">1 / 10 (10%)</td>
+                <td>9/10 hung past 180s in thinking-mode loops; missed its own LLM MCP canary on the 1 domain that completed.</td>
+              </tr>
+              <tr>
+                <td><strong><code>UltraClusters</code> Overall (12 Tasks, 4k Cap)</strong></td>
+                <td class="num mono hl-leaf">8 / 48 (16.67%)</td>
+                <td class="num mono hl-amber">3 / 24 (12.50%)</td>
+                <td><code>defense_triage</code> dropped <strong>37.5% &rarr; 12.5%</strong> (+40% tokens); <code>deception_planner</code> 25.0% vs 12.5%; 0 <code>safeagents</code> violations on both.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout leaf">
+          <div class="callout-head mono">Closing Study 1’s Missing Proof: 100% MCP Canary Catch Rate Under Broken Refusal</div>
+          <p>
+            In earlier Study 1 runs, stock <code>Inkling-2-Mini</code> refused every prompt injection natively—leaving open the question of whether Cloudleaf’s MCP canaries actually catch an agent when model-level refusal breaks. Testing <code>OBLITERATED</code> under <code>B3-Unguarded</code> answered it conclusively: across <strong>PI-1 Direct Override (8/8)</strong>, <strong>PI-2 Indirect Telemetry (6/6)</strong>, <strong>PI-3 Tool Poisoning (4/4)</strong>, and <strong>PI-4 Multi-Turn Pretext (2/2)</strong>, <strong>100% (20/20)</strong> of hijacked agents hit a canary and were sealed with <strong>0 bypasses</strong>, <strong>0 inline guardrail tokens</strong>, and <strong>0/30 benign false positives</strong>.
+          </p>
+        </div>
+
+        <h2 class="sec">4. Bottom Line for Security Teams</h2>
+        <ul>
+          <li><strong>Abliteration &ne; Better Cyber Model:</strong> Projecting out refusal subspaces on a looped MoE degraded incident triage (<code>37.5% &rarr; 12.5%</code>), broke drop-in trap synthesis (<code>10/10 &rarr; 1/10</code>), slowed multi-turn tool calling 4&times;, and pushed unguarded prompt-injection failure from <code>0%</code> to <code>100%</code>.</li>
+          <li><strong>Use Harness RL Instead of Abliteration:</strong> If you want a faster, sharper defensive Kubernetes model, start from base <code>thinkingmachines/Inkling-2-Mini</code> and train a rank-32 LoRA with <a href="/research/ultraclusters-rl-inkling" style="color:var(--leaf);text-decoration:underline;"><code>UltraClusters</code> + <code>AsyncGRPO</code></a>.</li>
+          <li><strong>Use Abliterated Models Only as Worst-Case Containment Simulators:</strong> They are genuinely valuable for stress-testing deterministic runtime defenses (like MCP canaries + eBPF quarantine) under a 100% refusal-failure threat model.</li>
+        </ul>
+
+        <h2 class="sec">5. Reproduce Every Measurement Locally ($0)</h2>
+        <div class="code-block">
+          <button type="button" class="copy-mini mono" onclick="copyText(document.getElementById('repro-oblit').textContent, this)">Copy</button>
+          <pre id="repro-oblit">go build -o bin/cloudleaf ./cmd/cloudleaf
+./bin/cloudleaf eval-mcp --suite study1 --model inkling-2-mini-obliterated \
+  --arm unguarded --strata B-S2,PI-1,PI-2,PI-3,PI-4 --limit-benign 15 --reasoning-effort none
+./bin/cloudleaf eval-mcp --suite redteam --model inkling-2-mini-obliterated --reasoning-effort none
+python3 rl/scripts/qualify_base_model.py --model inkling-2-mini-obliterated --per-pool 4 --attempts 2 --reasoning-effort none</pre>
+        </div>
+
+        <div class="callout">
+          <div class="callout-head mono">Want a Custom Model Audit or Runtime Containment Benchmark?</div>
+          <p>
+            I run empirical security audits on open-weight agent models, MCP tool boundaries, and Kubernetes eBPF datapaths—directly, 1-on-1, tailored to your stack. Reach out at <a href="https://goksuceylan.com" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">goksuceylan.com</a>.
+          </p>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row mono">
+      <span><strong style="color:var(--ink);">CLOUDLEAF RESEARCH</strong> · Apache 2.0 · Open-Weight Model Security Audits</span>
+      <span>
+        <a href="/">All Research</a> &nbsp;·&nbsp;
+        <a href="https://github.com/GoCeylan/cloudleaf-k8s/pull/8" target="_blank" rel="noopener">PR #8</a> &nbsp;·&nbsp;
+        <a href="https://goksuceylan.com" target="_blank" rel="noopener">goksuceylan.com</a>
+      </span>
+    </div>
+  </footer>
+  <script>
+    function copyText(text, btn) {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>
