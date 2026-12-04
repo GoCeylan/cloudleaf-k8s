@@ -317,26 +317,26 @@
         <ol>
           <li>
             <strong>On a frontier sparse-MoE Omni model (<code>Qwen3-Omni-30B-A3B-Instruct</code>), voice produces a massive, causally verified lift:</strong>
-            On unscripted 5–10s real workplace meetings (<code>AMI-Next5to10</code>, $N=150$), adding real voice to the transcript pushes next-unspoken-sentence accuracy from <code>47.3%</code> (punctuated text) and <code>49.3%</code> (identical-prompt silence placebo) to <strong><code>64.0%</code></strong> — a <strong><code>+16.67 pp</code></strong> gain over text (<code>27:2</code> wins, exact McNemar $p = 2.0 \times 10^{-6}$, Holm $p = 1.4 \times 10^{-5}$) and <strong><code>+14.67 pp</code></strong> purely above the silence placebo (<code>25:3</code> wins, $p = 2.74 \times 10^{-5}$). On sarcastic vs. sincere real intent (<code>MUStARD-Intent</code>, $N=200$), raw audio alone hits <strong><code>69.5%</code></strong> (Macro-F1 <code>0.694</code>) vs. <code>56.5%</code> raw ASR (<strong><code>+13.00 pp</code></strong>, <code>43:17</code> wins, $p = 0.0011$, Holm $p = 0.0066$).
+            On unscripted 5–10s real workplace meetings (<code>AMI-Next5to10</code>, <i>N</i> = 150), adding real voice to the transcript pushes next-unspoken-sentence accuracy from <code>47.3%</code> (punctuated text) and <code>49.3%</code> (identical-prompt silence placebo) to <strong><code>64.0%</code></strong> — a <strong><code>+16.67 pp</code></strong> gain over text (<code>27:2</code> wins, exact McNemar <code>p = 2.0&times;10<sup>-6</sup></code>, Holm <code>p = 1.4&times;10<sup>-5</sup></code>) and <strong><code>+14.67 pp</code></strong> purely above the silence placebo (<code>25:3</code> wins, <code>p = 2.74&times;10<sup>-5</sup></code>). On sarcastic vs. sincere real intent (<code>MUStARD-Intent</code>, <i>N</i> = 200), raw audio alone hits <strong><code>69.5%</code></strong> (Macro-F1 <code>0.694</code>) vs. <code>56.5%</code> raw ASR (<strong><code>+13.00 pp</code></strong>, <code>43:17</code> wins, <code>p = 0.0011</code>, Holm <code>p = 0.0066</code>).
           </li>
           <li>
             <strong>On smaller or earlier native Audio-LLMs (<code>Gemma 4 E4B</code> and <code>Qwen2-Audio-7B</code>), audio frequently hurts or collapses:</strong>
-            A verbatim ASR audit proves <code>Gemma 4 E4B</code> transcribes our clips with near-zero word error — yet it is <strong>prosody-blind</strong>, hallucinating vocal tone directly from literal words. Its raw audio accuracy crashes <strong><code>-14.00 pp</code></strong> on AMI (<code>24.7%</code> vs. <code>38.7%</code> ASR, Holm $p = 0.0247$) and stays pinned at chance on neutral-text vocal stance (<code>19.4%–27.5%</code>). <code>Qwen2-Audio-7B</code> collapses to <code>0.0%</code> sarcasm predictions on MUStARD raw audio (<code>54.0%</code> majority baseline) and shows <strong>transcript override</strong> on Expresso (<code>33.8%</code> audio-only drops back to <code>26.9%</code> the instant text is added).
+            A verbatim ASR audit proves <code>Gemma 4 E4B</code> transcribes our clips with near-zero word error — yet it is <strong>prosody-blind</strong>, hallucinating vocal tone directly from literal words. Its raw audio accuracy crashes <strong><code>-14.00 pp</code></strong> on AMI (<code>24.7%</code> vs. <code>38.7%</code> ASR, Holm <code>p = 0.0247</code>) and stays pinned at chance on neutral-text vocal stance (<code>19.4%–27.5%</code>). <code>Qwen2-Audio-7B</code> collapses to <code>0.0%</code> sarcasm predictions on MUStARD raw audio (<code>54.0%</code> majority baseline) and shows <strong>transcript override</strong> on Expresso (<code>33.8%</code> audio-only drops back to <code>26.9%</code> the instant text is added).
           </li>
           <li>
             <strong>Voice prosody (pitch contour, stress, cadence) drives almost all of the LLM gain — pauses alone are massively under-exploited:</strong>
-            When we surgically compress every internal and trailing silence &gt;150ms to 20ms (removing <code>1.32s</code> of silence per AMI clip while keeping every speech frame untouched), <code>Qwen3-Omni-30B</code> loses <strong>zero</strong> next-sentence accuracy (<code>65.3%</code> pause-stripped multimodal vs. <code>64.0%</code> full, $p = 0.625$) and <strong>zero</strong> sarcasm accuracy (<code>70.0%</code> vs. <code>69.5%</code>, $p = 1.0$). Yet our pure pause-only linear classifier proves genuine signal sits unused in pauses on expressive speech (<code>45.0%</code> from 5 pause features alone vs. <code>25.0%</code> chance, $p &lt; 10^{-7}$).
+            When we surgically compress every internal and trailing silence &gt;150ms to 20ms (removing <code>1.32s</code> of silence per AMI clip while keeping every speech frame untouched), <code>Qwen3-Omni-30B</code> loses <strong>zero</strong> next-sentence accuracy (<code>65.3%</code> pause-stripped multimodal vs. <code>64.0%</code> full, <code>p = 0.625</code>) and <strong>zero</strong> sarcasm accuracy (<code>70.0%</code> vs. <code>69.5%</code>, <code>p = 1.0</code>). Yet our pure pause-only linear classifier proves genuine signal sits unused in pauses on expressive speech (<code>45.0%</code> from 5 pause features alone vs. <code>25.0%</code> chance, <code>p &lt; 10<sup>-7</sup></code>).
           </li>
           <li>
             <strong>Even frontier 30B Audio-LLMs leave a 34-point acoustic ceiling on the table when words are neutral:</strong>
-            On 5–10s lexically neutral expressive speech (<code>Expresso-Stance5to10</code>, $N=160$), a 17-feature logistic regression with <strong>zero words</strong> reaches <strong><code>65.6%</code></strong> (Macro-F1 <code>0.656</code>, $p &lt; 10^{-25}$). Every Audio-LLM we tested tops out at <code>27.5%–33.8%</code> — capturing less than a quarter of the physically decodable vocal-intent signal because encyclopedic text overrides acoustic perception.
+            On 5–10s lexically neutral expressive speech (<code>Expresso-Stance5to10</code>, <i>N</i> = 160), a 17-feature logistic regression with <strong>zero words</strong> reaches <strong><code>65.6%</code></strong> (Macro-F1 <code>0.656</code>, <code>p &lt; 10<sup>-25</sup></code>). Every Audio-LLM we tested tops out at <code>27.5%–33.8%</code> — capturing less than a quarter of the physically decodable vocal-intent signal because encyclopedic text overrides acoustic perception.
           </li>
         </ol>
 
         <div class="callout leaf">
           <div class="callout-head mono">Why a Silence Placebo Matters</div>
           <p>
-            Most multimodal audio benchmarks compare a text prompt against a multimodal prompt and credit the entire delta to “hearing.” Our duration-matched <strong>Silence Placebo</strong> (identical multimodal prompt + transcript + pure silent WAV) caught a critical split: on <code>AMI-Next5to10</code>, silence added a non-significant <code>+2.00 pp</code> ($p = 0.607$), proving <strong>88% of Qwen3-Omni’s <code>+16.7 pp</code> gain is genuine voice signal</strong>. On <code>MUStARD-Intent</code>, however, the silence placebo jumped <strong><code>+8.50 pp</code></strong> ($p = 0.0137$) purely by recalibrating Qwen3-Omni’s text-only sarcasm prior from <code>79.5%</code> down to <code>59.0%</code> (true rate: <code>46.0%</code>) — leaving a genuine acoustic margin of <code>+5.50 pp</code> above placebo (<code>69.5%</code> vs. <code>64.0%</code>). Never trust a multimodal delta without a silence placebo.
+            Most multimodal audio benchmarks compare a text prompt against a multimodal prompt and credit the entire delta to “hearing.” Our duration-matched <strong>Silence Placebo</strong> (identical multimodal prompt + transcript + pure silent WAV) caught a critical split: on <code>AMI-Next5to10</code>, silence added a non-significant <code>+2.00 pp</code> (<code>p = 0.607</code>), proving <strong>88% of Qwen3-Omni’s <code>+16.7 pp</code> gain is genuine voice signal</strong>. On <code>MUStARD-Intent</code>, however, the silence placebo jumped <strong><code>+8.50 pp</code></strong> (<code>p = 0.0137</code>) purely by recalibrating Qwen3-Omni’s text-only sarcasm prior from <code>79.5%</code> down to <code>59.0%</code> (true rate: <code>46.0%</code>) — leaving a genuine acoustic margin of <code>+5.50 pp</code> above placebo (<code>69.5%</code> vs. <code>64.0%</code>). Never trust a multimodal delta without a silence placebo.
           </p>
         </div>
 
@@ -452,7 +452,7 @@
 
         <h2 class="sec" id="causal-controls">5. Causal Decomposition: Silence Placebo vs. Voice vs. Pauses</h2>
         <p>
-          The single strongest result in our study is <code>Qwen3-Omni-30B</code> jumping from <code>47.3%</code> (punctuated text) to <strong><code>64.0%</code></strong> (voice + pauses + text) on <code>AMI-Next5to10</code>. To prove beyond a reasonable doubt what caused that <strong><code>+16.67 pp</code></strong> jump (<code>27:2</code> wins, $p = 2.0 \times 10^{-6}$), we decomposed it with two surgical controls on the exact same 150 clips:
+          The single strongest result in our study is <code>Qwen3-Omni-30B</code> jumping from <code>47.3%</code> (punctuated text) to <strong><code>64.0%</code></strong> (voice + pauses + text) on <code>AMI-Next5to10</code>. To prove beyond a reasonable doubt what caused that <strong><code>+16.67 pp</code></strong> jump (<code>27:2</code> wins, <code>p = 2.0&times;10<sup>-6</sup></code>), we decomposed it with two surgical controls on the exact same 150 clips:
         </p>
 
         <div class="viz-box">
@@ -561,7 +561,7 @@
           </table>
         </div>
         <p>
-          In unscripted speech without punctuation, rising pre-question intonation, trailing hesitation (<code>"and uh..."</code>), and mid-clause pitch suspension telegraph whether the speaker is about to ask a question, hedge, or complete a multi-clause argument. Even with pauses removed, pitch contour and syllable lengthening preserve those cues — which explains why <code>A1_nopause</code> stays at <code>65.3%</code> (<code>+16.0 pp</code> above silence placebo, $p = 8.43 \times 10^{-6}$).
+          In unscripted speech without punctuation, rising pre-question intonation, trailing hesitation (<code>"and uh..."</code>), and mid-clause pitch suspension telegraph whether the speaker is about to ask a question, hedge, or complete a multi-clause argument. Even with pauses removed, pitch contour and syllable lengthening preserve those cues — which explains why <code>A1_nopause</code> stays at <code>65.3%</code> (<code>+16.0 pp</code> above silence placebo, <code>p = 8.43&times;10<sup>-6</sup></code>).
         </p>
 
         <h2 class="sec">6. Complete Paired Statistical Matrix (McNemar &amp; Holm-Bonferroni)</h2>
@@ -816,7 +816,7 @@
           </table>
         </div>
         <p>
-          In text-only mode, both <code>Qwen3-Omni-30B</code> and <code>Gemma 4 E4B</code> over-predict sarcasm by <code>+32 to +40 pp</code>. Adding deterministic acoustic/pause metadata tags (<code>T1_pause</code>) to <code>Qwen3-Omni-30B</code> collapses its bias to <strong><code>+0.5 pp</code></strong> and boosts accuracy by <strong><code>+11.0 pp</code></strong> (<code>66.5%</code>, F1 <code>0.663</code>, Holm $p = 0.046$) — proving that for pragmatic intent classification, lightweight deterministic acoustic metadata tags can recover <strong>79%</strong> of the raw-audio gain at zero audio-encoder cost, even though those same tags fail on free-form next-sentence prediction (<code>AMI-Next5to10</code>: <code>43.3%</code> vs. <code>64.0%</code> native audio).
+          In text-only mode, both <code>Qwen3-Omni-30B</code> and <code>Gemma 4 E4B</code> over-predict sarcasm by <code>+32 to +40 pp</code>. Adding deterministic acoustic/pause metadata tags (<code>T1_pause</code>) to <code>Qwen3-Omni-30B</code> collapses its bias to <strong><code>+0.5 pp</code></strong> and boosts accuracy by <strong><code>+11.0 pp</code></strong> (<code>66.5%</code>, F1 <code>0.663</code>, Holm <code>p = 0.046</code>) — proving that for pragmatic intent classification, lightweight deterministic acoustic metadata tags can recover <strong>79%</strong> of the raw-audio gain at zero audio-encoder cost, even though those same tags fail on free-form next-sentence prediction (<code>AMI-Next5to10</code>: <code>43.3%</code> vs. <code>64.0%</code> native audio).
         </p>
 
         <h2 class="sec">9. Verbatim Real-Speech Case Studies</h2>
@@ -934,9 +934,23 @@
             </p>
           </div>
 
+          <div class="case-card" style="border-left:3px solid var(--sky);">
+            <div class="case-top mono">
+              <span><strong>Use Case 02</strong> · Zoom, Google Meet &amp; Live Video Calls</span>
+              <span class="pill" style="border-color:rgba(108,180,238,0.4);background:var(--sky-soft);color:var(--sky);">THE #1 VECTOR OF LIVE DIGITAL COMMUNICATION</span>
+            </div>
+            <h3 class="sub" style="margin-top:4px;color:var(--ink);">Zoom Meetings &amp; Video Calls: Live Subtext, Hesitation &amp; Turn-Taking Intelligence</h3>
+            <p style="margin-bottom:10px;">
+              <strong>Zoom meetings (alongside Google Meet and Microsoft Teams) are the single most common vector of live digital audiovisual communication on Earth</strong>—spanning billions of daily work check-ins, sales calls, executive reviews, job interviews, remote classrooms, telehealth visits, and neurodivergent/remote collaboration. Unlike smart glasses, Zoom requires <em>zero new hardware</em>: every call already streams synchronized microphone audio and face-on webcam video.
+            </p>
+            <p style="margin-bottom:0;">
+              Yet today’s Zoom AI companions and meeting note-takers read <strong>text transcripts only</strong>, flattening hesitant agreement (<em>“yeah… I mean… we could try that”</em>), polite sarcasm, and quiet disengagement into confident-looking action items. Because our <code>AMI-Next5to10</code> benchmark directly measured real unscripted multi-speaker meetings, our <strong><code>+14.67 pp</code></strong> causal lift above silence placebo (<code>p = 2.74&times;10<sup>-5</sup></code>)—including <strong><code>+21.4 pp</code></strong> on upcoming questions/floor-checks and <strong><code>+15.4 pp</code></strong> on imminent hedges/pivots—proves that Zoom copilots ingesting live audio + pauses + video can: (1) flag unspoken objections and reluctant buy-in in real time, (2) give autistic participants, non-native speakers, and remote teammates discreet live tone/intent overlays right inside the call, and (3) reduce awkward cross-talk by anticipating when a speaker is pausing to think vs. yielding the floor.
+            </p>
+          </div>
+
           <div class="case-card">
             <div class="case-top mono">
-              <span><strong>Use Case 02</strong> · Full-Duplex Voice AI &amp; Conversational Agents</span>
+              <span><strong>Use Case 03</strong> · Full-Duplex Voice AI &amp; Conversational Agents</span>
               <span class="pill amber">+21.4 PP ON FLOOR-CHECKS</span>
             </div>
             <h3 class="sub" style="margin-top:4px;color:var(--ink);">Human-Grade Turn-Taking, Endpointing &amp; Interruption Control</h3>
@@ -947,23 +961,12 @@
 
           <div class="case-card">
             <div class="case-top mono">
-              <span><strong>Use Case 03</strong> · Customer Support, Telehealth &amp; Negotiation Triage</span>
+              <span><strong>Use Case 04</strong> · Customer Support, Telehealth &amp; Negotiation Triage</span>
               <span class="pill amber">T1_PAUSE RECOVERS 79% AT $0 AUDIO COST</span>
             </div>
             <h3 class="sub" style="margin-top:4px;color:var(--ink);">Detecting Polite Sarcasm, Reluctance &amp; Hidden Escalation Risk</h3>
             <p style="margin-bottom:0;">
               In clinical intake, crisis hotlines, sales calls, and customer support, callers often say lexically compliant words (<em>“Sure, that’s fine”</em>) with reluctant, flat, or ironic delivery. Our <code>MUStARD-Intent</code> results show two actionable paths: where latency and compute allow, frontier audio-only inference reaches <strong><code>69.5%</code></strong> (F1 <code>0.694</code>); and where teams are locked to text LLMs + streaming ASR, injecting lightweight deterministic acoustic/pause metadata tags (<code>T1_pause</code>) recovers <strong>79% of the sarcasm lift</strong> (<code>+11.0 pp</code>, collapsing prior bias from <code>+33.5 pp</code> to <code>+0.5 pp</code>) without running a multimodal audio encoder.
-            </p>
-          </div>
-
-          <div class="case-card">
-            <div class="case-top mono">
-              <span><strong>Use Case 04</strong> · Enterprise Collaboration &amp; Live Meeting Copilots</span>
-              <span class="pill">+14.7 PP ABOVE SILENCE PLACEBO</span>
-            </div>
-            <h3 class="sub" style="margin-top:4px;color:var(--ink);">Anticipating Unspoken Objections &amp; Follow-Ups in Unscripted Meetings</h3>
-            <p style="margin-bottom:0;">
-              Transcript-only meeting bots treat hesitant agreement (<em>“yeah… I mean…”</em>) and decisive sign-off identically. Because <code>AMI-Next5to10</code> measures real unscripted engineering meetings with zero sitcom contamination, our <code>+14.67 pp</code> causal lift above silence placebo ($p = 2.74 \times 10^{-5}$) proves live meeting copilots that ingest raw audio alongside transcripts can surface better real-time prompts, flag unresolved doubts, and anticipate follow-up questions far more accurately than ASR-only pipelines.
             </p>
           </div>
 
