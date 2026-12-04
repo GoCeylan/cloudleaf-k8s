@@ -252,6 +252,7 @@
         <a href="/">&larr; All Research</a>
         <a href="#interactive-results" class="hide-sm">Explorer</a>
         <a href="#causal-controls" class="hide-sm">Placebo &amp; Pauses</a>
+        <a href="#use-cases" class="hide-sm">Use Cases</a>
         <a href="#reproduce">Reproduce</a>
         <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="nav-cta">GitHub</a>
       </nav>
@@ -913,7 +914,72 @@
           </div>
         </div>
 
-        <h2 class="sec">10. Honest Limitations &amp; Threats to Validity</h2>
+        <h2 class="sec" id="use-cases">10. Real-World Use Cases &amp; Architectural Implications</h2>
+        <p>
+          These measurements are not just academic leaderboard numbers—they directly dictate which real-world products work today, which ones silently fail if built with naive edge Audio-LLMs, and how engineers should combine dedicated acoustic classifiers with frontier multimodal models.
+        </p>
+
+        <div class="case-grid">
+          <div class="case-card" style="border-left:3px solid var(--leaf);">
+            <div class="case-top mono">
+              <span><strong>Use Case 01</strong> · Accessibility &amp; Neurodivergent Assistive Tech</span>
+              <span class="pill">META SMART GLASSES + LIVE AUDIO/VIDEO</span>
+            </div>
+            <h3 class="sub" style="margin-top:4px;color:var(--ink);">Real-Time Emotion &amp; Social-Cue Assistive Wearables for People with Autism</h3>
+            <p style="margin-bottom:10px;">
+              Many autistic people report that the hardest part of live social conversation is not the words—it is rapidly decoding <strong>unspoken subtext</strong>: whether a polite remark is sarcastic or sincere, whether a sudden pause signals reluctance or floor-yielding, or whether a flat-worded statement carries genuine frustration or warmth. Feeding live audio + video from wearable smart glasses (such as <strong>Meta Ray-Ban / AR glasses</strong>) into a multimodal intent pipeline can surface discreet, opt-in cues (via whisper-quiet open-ear audio or peripheral HUD indicators) in real time—pairing vocal prosody and pause rhythm with facial micro-expressions and gaze.
+            </p>
+            <p style="margin-bottom:0;">
+              <strong>What our benchmark proves about building this safely:</strong> You <em>cannot</em> simply drop a compact edge Audio-LLM onto glasses and assume it hears emotion. As our ASR-collapse audit proved, <code>Gemma 4 E4B</code> transcribes words verbatim yet tells the user that dripping sarcasm (<em>“It’s just a privilege to watch your mind at work”</em>) is <em>“warm and appreciative.”</em> A trustworthy assistive wearable must use a <strong>hybrid pipeline</strong>: (1) a millisecond-latency <strong>dedicated acoustic/prosody classifier</strong> (our 17-feature linear probe already hits <code>65.6%</code> on neutral-text stance vs. <code>27.5%–33.8%</code> for end-to-end Audio-LLMs), (2) visual affect signals from the live smart-glasses camera, and (3) a frontier omni model (<code>Qwen3-Omni</code>-class) for pragmatic sarcasm and turn-taking cues (<code>+21.4 pp</code> on question/floor-checks)—designed with explicit consent, on-device privacy, and calibrated confidence thresholds so uncertain cues stay silent rather than misleading the wearer.
+            </p>
+          </div>
+
+          <div class="case-card">
+            <div class="case-top mono">
+              <span><strong>Use Case 02</strong> · Full-Duplex Voice AI &amp; Conversational Agents</span>
+              <span class="pill amber">+21.4 PP ON FLOOR-CHECKS</span>
+            </div>
+            <h3 class="sub" style="margin-top:4px;color:var(--ink);">Human-Grade Turn-Taking, Endpointing &amp; Interruption Control</h3>
+            <p style="margin-bottom:0;">
+              Voice assistants routinely cut users off mid-thought during a 1-second hesitation pause or sit awkwardly silent after a rising-intonation question. On unscripted 5–10s workplace turns (<code>AMI-Next5to10</code>), fusing raw voice with transcripts lifted <code>Qwen3-Omni-30B</code> from <code>53.6%</code> (silence placebo) to <strong><code>75.0%</code></strong> on upcoming questions/floor-checks and from <code>38.5%</code> to <strong><code>53.8%</code></strong> on imminent hedges/pivots (<em>“but / actually / well…”</em>)—showing native vocal prosody lets voice agents anticipate whether to hold silent, yield the floor, or prepare for pushback before the next sentence is even spoken.
+            </p>
+          </div>
+
+          <div class="case-card">
+            <div class="case-top mono">
+              <span><strong>Use Case 03</strong> · Customer Support, Telehealth &amp; Negotiation Triage</span>
+              <span class="pill amber">T1_PAUSE RECOVERS 79% AT $0 AUDIO COST</span>
+            </div>
+            <h3 class="sub" style="margin-top:4px;color:var(--ink);">Detecting Polite Sarcasm, Reluctance &amp; Hidden Escalation Risk</h3>
+            <p style="margin-bottom:0;">
+              In clinical intake, crisis hotlines, sales calls, and customer support, callers often say lexically compliant words (<em>“Sure, that’s fine”</em>) with reluctant, flat, or ironic delivery. Our <code>MUStARD-Intent</code> results show two actionable paths: where latency and compute allow, frontier audio-only inference reaches <strong><code>69.5%</code></strong> (F1 <code>0.694</code>); and where teams are locked to text LLMs + streaming ASR, injecting lightweight deterministic acoustic/pause metadata tags (<code>T1_pause</code>) recovers <strong>79% of the sarcasm lift</strong> (<code>+11.0 pp</code>, collapsing prior bias from <code>+33.5 pp</code> to <code>+0.5 pp</code>) without running a multimodal audio encoder.
+            </p>
+          </div>
+
+          <div class="case-card">
+            <div class="case-top mono">
+              <span><strong>Use Case 04</strong> · Enterprise Collaboration &amp; Live Meeting Copilots</span>
+              <span class="pill">+14.7 PP ABOVE SILENCE PLACEBO</span>
+            </div>
+            <h3 class="sub" style="margin-top:4px;color:var(--ink);">Anticipating Unspoken Objections &amp; Follow-Ups in Unscripted Meetings</h3>
+            <p style="margin-bottom:0;">
+              Transcript-only meeting bots treat hesitant agreement (<em>“yeah… I mean…”</em>) and decisive sign-off identically. Because <code>AMI-Next5to10</code> measures real unscripted engineering meetings with zero sitcom contamination, our <code>+14.67 pp</code> causal lift above silence placebo ($p = 2.74 \times 10^{-5}$) proves live meeting copilots that ingest raw audio alongside transcripts can surface better real-time prompts, flag unresolved doubts, and anticipate follow-up questions far more accurately than ASR-only pipelines.
+            </p>
+          </div>
+
+          <div class="case-card">
+            <div class="case-top mono">
+              <span><strong>Use Case 05</strong> · Multimodal Evaluation &amp; Voice-AI QA</span>
+              <span class="pill rose">MANDATORY PRE-SHIP CI GATE</span>
+            </div>
+            <h3 class="sub" style="margin-top:4px;color:var(--ink);">Auditing Voice Models for ASR-Collapse &amp; Placebo Prior Shifts</h3>
+            <p style="margin-bottom:0;">
+              Our <strong>6-clip ASR-vs-tone audit</strong> and <strong>duration-matched Silence Placebo</strong> double as a drop-in QA gate for any team evaluating commercial or open-weight speech models. Running this 2-minute check before deployment immediately catches whether a “native audio” model is genuinely attending to pitch and timing or quietly collapsing to transcript guessing (<code>Gemma 4 E4B</code>) or prompt-induced class-prior shifts (<code>MUStARD +8.5 pp</code> silence placebo).
+            </p>
+          </div>
+        </div>
+
+        <h2 class="sec">11. Honest Limitations &amp; Threats to Validity</h2>
         <ul>
           <li><strong>4-bit Quantization &amp; Local Scope:</strong> All three open-weight Audio-LLMs were run in 4-bit MLX quantization locally on M3 Max ($0 API cost, 100% reproducible). Full BF16 weights or proprietary closed models (e.g., Gemini Live / GPT-4o-audio) may narrow the Expresso 34-point acoustic gap further, though the within-model relative deltas and silence-placebo methodology transfer directly.</li>
           <li><strong>4-Way Discrimination vs. Free-Form Next-Sentence Generation:</strong> We intentionally chose 4-way forced choice with hard same-meeting TF-IDF-matched distractors rather than BLEU/LLM-as-a-judge generation so every McNemar test is exact and zero-judge-bias. Free-form generative perplexity over audio-conditioned continuations is a complementary follow-up.</li>
@@ -922,7 +988,7 @@
           <li><strong>Truncation Audit Transparency:</strong> In the initial <code>max_tokens=16/24</code> pass, 78 rows on <code>Qwen3-Omni-30B</code> and 80 rows on <code>Gemma 4 E4B</code> hit output limits before emitting an option letter. Re-running every truncated row uniformly at <code>max_tokens=160</code> raised Qwen3-Omni to <code>99.3%–100%</code> parse rate and confirmed zero change in any primary conclusion (e.g., AMI <code>A1_multimodal</code> remained <code>64.0%</code>; Gemma 4 AMI <code>A0</code> moved <code>24.0% &rarr; 24.7%</code>). Both raw and repaired JSONL logs are published in the repo.</li>
         </ul>
 
-        <h2 class="sec" id="reproduce">11. Reproduce Everything Locally ($0)</h2>
+        <h2 class="sec" id="reproduce">12. Reproduce Everything Locally ($0)</h2>
         <p>
           Every script, 510-clip corpus manifest, acoustic feature vector, SHA-256 checksum, and complete 11,570-row statistical summary is open source under Apache 2.0 in <code>benchmarks/voice-vs-text/</code>:
         </p>
