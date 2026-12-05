@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cloudleaf — Spot Hidden AI Agents Without Decrypting Traffic or Breaking Accessibility</title>
-  <meta name="description" content="Zero-decryption AI agent detection, zero-false-positive MCP traps, and reversible Kubernetes eBPF containment—backed by reproducible open-source research and direct 1-on-1 engineering." />
+  <meta name="description" content="Zero-decryption AI agent detection, zero-false-positive MCP traps, and reversible Kubernetes eBPF containment—backed by reproducible open-source research." />
   <meta property="og:title" content="Cloudleaf — Spot hidden AI agents without decrypting traffic or risking outages." />
   <meta property="og:description" content="0 bytes decrypted. 0 accessibility lockouts. 0 auto-bans on a guess. 20/20 hijacked agents caught by deterministic traps, reversible in one command." />
   <meta property="og:type" content="website" />
@@ -310,35 +310,14 @@
       color: var(--leaf);
     }
 
-    /* Consulting / 1-on-1 Section */
-    .consult-panel {
+    /* Contact panel */
+    .contact-panel {
       background: linear-gradient(180deg, #131815 0%, #0b0e0c 100%);
       border: 1px solid var(--line-strong);
       border-left: 3px solid var(--leaf);
       border-radius: 14px;
       padding: 28px 28px 30px;
     }
-    .consult-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      margin: 22px 0 24px;
-    }
-    .citem {
-      background: #080a09;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 16px 18px;
-    }
-    .citem-k {
-      font-size: 0.7rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--amber);
-      margin-bottom: 6px;
-    }
-    .citem h4 { margin: 0 0 6px; font-size: 0.96rem; font-weight: 800; }
-    .citem p { margin: 0; font-size: 0.83rem; color: var(--ink-2); }
 
     /* Research Archive Cards */
     .notes {
@@ -430,7 +409,7 @@
 
     @media (max-width: 840px) {
       .proof-band { grid-template-columns: repeat(2, 1fr); }
-      .stage-grid, .consult-grid { grid-template-columns: 1fr; }
+      .stage-grid { grid-template-columns: 1fr; }
       .track { grid-template-columns: 1fr; gap: 10px; }
       .track-verdict { text-align: left; }
       .stat-strip { grid-template-columns: repeat(2, 1fr); }
@@ -452,10 +431,9 @@
       </a>
       <nav class="nav-right">
         <a href="#how" class="hide-sm">How it works</a>
-        <a href="#engage" class="hide-sm">1-on-1 Consulting</a>
         <a href="#research">Research</a>
         <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a>
-        <a href="#engage" class="nav-cta">Work with me</a>
+        <a href="#contact" class="nav-cta">Get in touch</a>
       </nav>
     </div>
   </header>
@@ -470,9 +448,9 @@
       </p>
 
       <div class="hero-actions">
-        <a href="#engage" class="btn primary">Work with Goksu 1-on-1 &rarr;</a>
-        <a href="/research/detecting-ai-agents" class="btn">Read the Flagship Paper &rarr;</a>
+        <a href="/research/detecting-ai-agents" class="btn primary">Read the Flagship Paper &rarr;</a>
         <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="btn mono">GitHub (Apache 2.0)</a>
+        <a href="#contact" class="btn">Get in touch</a>
       </div>
 
       <div class="proof-band">
@@ -617,42 +595,8 @@
       </div>
     </section>
 
-    <!-- 1-on-1 Tailor-Made Consulting -->
-    <section class="sec" id="engage">
-      <div class="eyebrow amber mono"><b>Work With Me</b> · Direct 1-on-1 Forward-Deployed Security</div>
-      <div class="consult-panel">
-        <h2 class="sec-title" style="margin-bottom:10px;">Tailor-made for your cluster and AI agents—built directly with Goksu.</h2>
-        <p class="sec-sub" style="margin-bottom:0;">
-          No bloated SaaS contract, no sales layers, and no generic slideware. I work directly with CISOs, platform teams, and AI-infra founders to audit real agent workloads, ship custom Kubernetes/eBPF containment, and evolve it around your exact stack.
-        </p>
-
-        <div class="consult-grid">
-          <div class="citem">
-            <div class="citem-k mono">01 · Cluster &amp; Agent Audit</div>
-            <h4>Zero-Risk <code>dry-run</code> Discovery</h4>
-            <p>Instrument your staging Kubernetes/Cilium/Tetragon cluster to spot shadow AI agents without decrypting TLS and verify 0 false positives under real production noise.</p>
-          </div>
-          <div class="citem">
-            <div class="citem-k mono">02 · Model &amp; MCP Red-Team</div>
-            <h4>Open-Weight &amp; Tool Boundary Audit</h4>
-            <p>Static supply-chain GGUF/artifact auditing plus live prompt-injection and canary testing on the exact models powering your autonomous agents.</p>
-          </div>
-          <div class="citem">
-            <div class="citem-k mono">03 · Custom Harness RL</div>
-            <h4>Domain Verifiers &amp; LoRA Adapters</h4>
-            <p>Build fast deterministic Go/Python verifiers and train lightweight <code>AsyncGRPO</code> + <code>OpenEnv</code> LoRA adapters tuned to your real security tools and policies.</p>
-          </div>
-        </div>
-
-        <div class="hero-actions" style="margin-bottom:0;">
-          <a href="https://goksuceylan.com" target="_blank" rel="noopener" class="btn primary">Contact Goksu directly &rarr;</a>
-          <a href="https://github.com/goceylan/cloudleaf-k8s/discussions" target="_blank" rel="noopener" class="btn mono">Start a GitHub Discussion</a>
-        </div>
-      </div>
-    </section>
-
     <!-- Published Research Archive -->
-    <section class="sec" id="research" style="border-bottom:none;padding-bottom:24px;">
+    <section class="sec" id="research">
       <div class="eyebrow mono"><b>Published Research</b> · Reproducible Open-Source Evidence</div>
       <h2 class="sec-title">Every claim above is backed by an open, reproducible study.</h2>
       <p class="sec-sub">
@@ -752,6 +696,21 @@
           </div>
           <span class="read-link mono">Read the speech benchmark &rarr;</span>
         </a>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section class="sec" id="contact" style="border-bottom:none;padding-bottom:24px;">
+      <div class="contact-panel">
+        <div class="eyebrow mono" style="margin-bottom:12px;"><b>Cloudleaf</b> · Open Source &amp; Custom Builds</div>
+        <h2 class="sec-title" style="margin-bottom:10px;">Built around your exact setup.</h2>
+        <p class="sec-sub" style="margin-bottom:20px;">
+          Cloudleaf is open source under Apache 2.0 and built directly by Goksu—no sales layers, no bloated packages. If you’re trying to spot hidden AI agents or lock down agentic workloads in your stack, reach out and we can shape it around what you actually need.
+        </p>
+        <div class="hero-actions" style="margin-bottom:0;">
+          <a href="https://goksuceylan.com" target="_blank" rel="noopener" class="btn primary">Get in touch &rarr;</a>
+          <a href="https://github.com/goceylan/cloudleaf-k8s/discussions" target="_blank" rel="noopener" class="btn mono">GitHub Discussions</a>
+        </div>
       </div>
     </section>
   </main>
