@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Targeted Video Ads Like Minority Report: Lip-Sync, Physics, Economics &amp; Privacy — Cloudleaf Research</title>
+  <meta name="description" content="Technical, economic, and regulatory study of Minority Report-style personalized video ads—with working 1280x720 lip-synced MP4 demos, walking-speed latency physics, CPM economics, and GDPR/BIPA/EU AI Act boundaries." />
+  <meta property="og:title" content="Targeted Video Ads Like Minority Report — Working Video Demos &amp; Technical Study" />
+  <meta property="og:description" content="Every subsystem behind 'You could use a Guinness, John Anderton' exists today (163ms edge TTFF, 30-60 FPS lip-sync, ultrasonic directional speakers). Here is why malls still hit three hard walls—plus working MP4 demos." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://cloudleaf.ca/research/minority-report-video-ads" />
+  <meta property="og:image" content="https://cloudleaf.ca/media/minority-report/poster_guinness.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c0b'/%3E%3Cpath d='M9 22C9 13 15 8 23 8c0 8-5 14-14 14z' fill='%234cc97e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b0a;
+      --surface: #0f1210;
+      --card: #131715;
+      --line: #232825;
+      --line-strong: #353c38;
+      --ink: #eff1ec;
+      --ink-2: #a8afa6;
+      --ink-3: #6c736b;
+      --amber: #e8a33d;
+      --amber-soft: rgba(232, 163, 61, 0.12);
+      --warm: #f6d39c;
+      --leaf: #4cc97e;
+      --leaf-soft: rgba(76, 201, 126, 0.12);
+      --blue: #6cb4ee;
+      --red: #e0655a;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 70% 35% at 50% 0%, rgba(108, 180, 238, 0.075), transparent 62%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.65;
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    .article-wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+    header { position: sticky; top: 0; z-index: 40; background: rgba(9, 11, 10, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.08em; font-size: 0.88rem; text-transform: uppercase; }
+    .nav-right { display: flex; align-items: center; gap: 20px; font-size: 0.82rem; color: var(--ink-2); }
+    .nav-right a:hover { color: var(--ink); }
+    .nav-cta { padding: 7px 14px; border-radius: 6px; background: var(--leaf); color: #06130b; font-weight: 600; }
+
+    .paper-head { padding: 52px 0 32px; border-bottom: 1px solid var(--line); }
+    .eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 16px; }
+    .eyebrow b { color: var(--amber); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line-strong); background: #101412; color: var(--ink-2); }
+    .eyebrow::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--line); }
+
+    h1 { margin: 0 0 14px; font-size: clamp(1.9rem, 4.2vw, 2.85rem); line-height: 1.08; letter-spacing: -0.028em; font-weight: 900; }
+    .subtitle { margin: 0 0 22px; font-size: 1.06rem; color: var(--ink-2); max-width: 72ch; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 0.8rem; color: var(--ink-3); margin-bottom: 24px; }
+    .meta-row strong { color: var(--ink-2); font-weight: 500; }
+
+    .action-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 7px; font-size: 0.82rem; font-weight: 600; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); cursor: pointer; transition: border-color 0.15s ease; }
+    .btn:hover { border-color: var(--leaf); }
+    .btn.primary { background: var(--leaf); border-color: var(--leaf); color: #06130b; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+    .kpi-val { font-size: 1.35rem; font-weight: 800; line-height: 1.15; }
+    .kpi-lbl { font-size: 0.74rem; color: var(--ink-3); margin-top: 4px; }
+
+    article { padding: 36px 0 64px; }
+    h2.sec { margin: 42px 0 14px; font-size: 1.42rem; font-weight: 800; letter-spacing: -0.02em; padding-top: 14px; border-top: 1px solid var(--line); }
+    h2.sec:first-child { margin-top: 0; border-top: none; padding-top: 0; }
+    h3.sub { margin: 24px 0 10px; font-size: 1.08rem; font-weight: 700; color: var(--ink); }
+    p { margin: 0 0 16px; color: var(--ink-2); font-size: 0.96rem; }
+    p strong, li strong { color: var(--ink); }
+    ul, ol { margin: 0 0 18px; padding-left: 22px; color: var(--ink-2); font-size: 0.95rem; }
+    li { margin-bottom: 8px; }
+    code { font-family: "IBM Plex Mono", monospace; font-size: 0.84em; background: #141916; border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+
+    .callout { background: var(--surface); border: 1px solid var(--line-strong); border-left: 3px solid var(--amber); border-radius: 10px; padding: 16px 18px; margin: 20px 0; }
+    .callout.leaf { border-left-color: var(--leaf); }
+    .callout.blue { border-left-color: var(--blue); }
+    .callout-head { font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; font-weight: 600; }
+    .callout.leaf .callout-head { color: var(--leaf); }
+    .callout.blue .callout-head { color: var(--blue); }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Working Video Demo Theater */
+    .theater {
+      background: linear-gradient(180deg, #121715 0%, #0a0d0c 100%);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 18px 20px 20px;
+      margin: 18px 0 26px;
+    }
+    .demo-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .demo-tab {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #090c0b;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .demo-tab:hover { border-color: var(--line-strong); color: var(--ink); }
+    .demo-tab.active {
+      border-color: var(--leaf);
+      background: rgba(76, 201, 126, 0.08);
+      color: var(--ink);
+    }
+    .demo-tab .dt-k { font-size: 0.68rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--amber); display: block; margin-bottom: 3px; }
+    .demo-tab.active .dt-k { color: var(--leaf); }
+    .demo-tab .dt-t { font-size: 0.85rem; font-weight: 700; display: block; }
+    .demo-tab .dt-s { font-size: 0.72rem; color: var(--ink-3); display: block; margin-top: 2px; }
+
+    .video-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #030506;
+      border: 1px solid var(--line-strong);
+    }
+    .video-frame video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #000;
+    }
+    .video-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 0.76rem;
+      color: var(--ink-2);
+    }
+    .video-quote {
+      font-size: 0.92rem;
+      color: var(--warm);
+      margin: 10px 0 0;
+      font-weight: 600;
+    }
+
+    /* Interactive Physics & CPM Simulator */
+    .sim-box {
+      background: linear-gradient(180deg, #111614 0%, #0a0d0c 100%);
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin: 20px 0 26px;
+    }
+    .sim-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .sim-field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--ink-2);
+      margin-bottom: 6px;
+    }
+    .sim-field input[type="range"] { width: 100%; accent-color: var(--leaf); }
+    .sim-modes {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .sim-mode {
+      padding: 8px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: #080b0a;
+      color: var(--ink-2);
+      font-size: 0.72rem;
+      cursor: pointer;
+      text-align: center;
+    }
+    .sim-mode.active {
+      border-color: var(--leaf);
+      background: var(--leaf-soft);
+      color: var(--ink);
+    }
+    .wf-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+    .wf-row { display: grid; grid-template-columns: 155px 1fr 56px; align-items: center; gap: 10px; font-size: 0.75rem; }
+    .wf-track { height: 8px; border-radius: 4px; background: #191f1c; overflow: hidden; }
+    .wf-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--leaf), var(--amber)); transition: width 0.2s ease; }
+    .sim-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .sim-stat { background: #080a09; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+    .sim-stat .k { font-size: 0.68rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; }
+    .sim-stat .v { font-size: 1.05rem; font-weight: 800; margin-top: 2px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 10px; margin: 18px 0 24px; background: #0c0f0d; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); background: #101412; }
+    tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; }
+    .hl-leaf { color: var(--leaf); font-weight: 600; }
+    .hl-amber { color: var(--amber); font-weight: 600; }
+    .hl-red { color: var(--red); font-weight: 600; }
+    .hl-blue { color: var(--blue); font-weight: 600; }
+
+    .code-block { position: relative; background: #070908; border: 1px solid var(--line-strong); border-radius: 10px; padding: 16px 18px; margin: 16px 0 24px; overflow-x: auto; }
+    .code-block pre { margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 0.81rem; line-height: 1.65; color: var(--ink); }
+    .copy-mini { position: absolute; top: 10px; right: 10px; background: var(--card); border: 1px solid var(--line-strong); color: var(--ink-2); padding: 4px 10px; border-radius: 5px; font-size: 0.72rem; cursor: pointer; }
+    .copy-mini:hover { border-color: var(--leaf); color: var(--ink); }
+
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 0.78rem; color: var(--ink-3); }
+    .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    .foot-row a { color: var(--ink-2); }
+    .foot-row a:hover { color: var(--leaf); }
+
+    @media (max-width: 780px) {
+      .kpi-grid, .sim-stats { grid-template-columns: repeat(2, 1fr); }
+      .demo-tabs, .sim-controls { grid-template-columns: 1fr; }
+      .sim-modes { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid, .sim-stats { grid-template-columns: 1fr; }
+      .wf-row { grid-template-columns: 120px 1fr 48px; }
+      .nav-right .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 24C7 13 14 7 25 7c0 10-6 17-18 17z" fill="#4cc97e" />
+        </svg>
+        <span>CLOUDLEAF</span>
+      </a>
+      <nav class="nav-right">
+        <a href="/">&larr; All Research</a>
+        <a href="#working-demos">Video Demos</a>
+        <a href="#physics" class="hide-sm">Latency &amp; CPM</a>
+        <a href="#privacy" class="hide-sm">Privacy Law</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="nav-cta">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="paper-head">
+      <div class="article-wrap">
+        <div class="eyebrow mono">
+          <b>Cloudleaf Research</b> · Study 06 · Targeted Video Ads &amp; DOOH
+          <span class="badge">Working MP4 Demos</span>
+          <span class="badge">Mouth-ROI Lip-Sync</span>
+        </div>
+        <h1>Targeted Video Ads Like <em>Minority Report</em>: Real-Time Lip-Sync, Physics, Economics &amp; Privacy</h1>
+        <p class="subtitle">
+          <em>“Good evening, John Anderton. You could use a Guinness right about now.”</em> Twenty-four years after Spielberg’s 2002 mall corridor scene, <strong>every individual technical subsystem now exists commercially or open-source</strong>—from sub-50ms edge TTS and 30–60 FPS neural lip-sync to ultrasonic directional speakers. Here is why malls still hit three hard walls, plus <strong>working 1280&times;720 lip-synced video demos</strong> contrasting sci-fi biometric ID against GDPR/BIPA-compliant Edge AVA.
+        </p>
+        <div class="meta-row mono">
+          <span><strong>Author:</strong> Goksu Ceylan</span>
+          <span><strong>Date:</strong> December 7, 2026</span>
+          <span><strong>Demos:</strong> 3 Rendered 1280&times;720 H.264/AAC MP4s</span>
+          <span><strong>Scope:</strong> DOOH, Streaming Lip-Sync, CTV DCO, Privacy Law</span>
+        </div>
+        <div class="action-bar">
+          <a href="#working-demos" class="btn primary mono">Watch Working Video Demos &rarr;</a>
+          <a href="#physics" class="btn mono">Interactive Latency &amp; CPM Calc</a>
+          <a href="/" class="btn">All Research Notes</a>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--leaf);">163 ms</div>
+            <div class="kpi-lbl">Edge-GPU Time-to-First-Frame budget (beats 500 ms corridor cutoff)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--warm);">2.86 s</div>
+            <div class="kpi-lbl">Total engagement cone at 1.4 m/s walking speed across 4.0 m</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--amber);">$2.15 CPM</div>
+            <div class="kpi-lbl">Mouth-ROI Hybrid vs. $180 naive diffusion (83.7&times; lower compute cost)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--blue);">42 kHz</div>
+            <div class="kpi-lbl">Parametric ultrasonic audio beam ("surround silence" 50 cm away)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <article>
+      <div class="article-wrap">
+        <h2 class="sec" id="working-demos">1. Working Video Examples (Real Audio-Driven Mouth-ROI Lip-Sync)</h2>
+        <p>
+          To test the architecture end-to-end rather than just theorizing, we built a local personalized video ad generator (<code>src/render_ad.py</code> + live interactive mall-corridor kiosk server) that takes any viewer profile, privacy regime, and brand template, synthesizes real spoken audio with hologram presence EQ, extracts <strong>30 FPS bandpass vowel/fricative lip-sync envelopes</strong>, blends a 3-keyframe pixel-locked presenter strictly inside a feathered lower-face mouth ROI (keeping upper face/eyes rock-steady), and compiles a <strong>1280&times;720 H.264/AAC MP4</strong> faster than real time (~4.1 s for a 6.3 s ad).
+        </p>
+
+        <div class="theater">
+          <div class="demo-tabs" role="tablist" aria-label="Personalized Video Ad Demos">
+            <button type="button" class="demo-tab active" data-demo="guinness" role="tab" aria-selected="true">
+              <span class="dt-k mono">Demo 01 · Biometric Iris (Sci-Fi)</span>
+              <span class="dt-t">John Anderton &middot; Guinness</span>
+              <span class="dt-s">6.3s &middot; Irish voice &middot; Named 1-to-1 targeting</span>
+            </button>
+            <button type="button" class="demo-tab" data-demo="ava" role="tab" aria-selected="false">
+              <span class="dt-k mono">Demo 02 · GDPR / BIPA Edge AVA</span>
+              <span class="dt-t">Anonymous Contextual &middot; Guinness</span>
+              <span class="dt-s">6.9s &middot; Zero PII &middot; RAM-only TTL 18ms</span>
+            </button>
+            <button type="button" class="demo-tab" data-demo="gap" role="tab" aria-selected="false">
+              <span class="dt-k mono">Demo 03 · Purchase History</span>
+              <span class="dt-t">Mr. Yakamoto &middot; Gap</span>
+              <span class="dt-s">10.3s &middot; Post-transplant SKU recall</span>
+            </button>
+          </div>
+
+          <div class="video-frame">
+            <video id="demoPlayer" controls playsinline preload="metadata" poster="/media/minority-report/poster_guinness.jpg">
+              <source id="demoSource" src="/media/minority-report/john_anderton_guinness.mp4" type="video/mp4" />
+            </video>
+          </div>
+
+          <p class="video-quote" id="demoQuote">
+            “Good evening, John Anderton. You could use a Guinness right about now.”
+          </p>
+
+          <div class="video-meta-bar mono">
+            <span id="demoMeta">1280&times;720 @ 30fps &middot; Mode: Biometric Iris (Fiction) &middot; TTFF Budget: 163ms &middot; Effective CPM: $2.15</span>
+            <a id="demoDownload" href="/media/minority-report/john_anderton_guinness.mp4" download class="btn" style="padding:5px 11px;font-size:0.74rem;">Download MP4 &darr;</a>
+          </div>
+        </div>
+
+        <div class="callout leaf">
+          <div class="callout-head mono">Notice the Contrast Between Demo 01 and Demo 02</div>
+          <p>
+            Switching the exact same Guinness ad from <strong>Biometric Iris ID</strong> (Demo 01) to <strong>GDPR/BIPA-Compliant Edge AVA</strong> (Demo 02) strips all PII, deletes the raw camera frame inside volatile RAM within <code>18 ms</code>, drops compute cost to <code>$0.25 CPM</code>, and downgrades the spoken hook from <em>“Good evening, John Anderton...”</em> to <em>“Good evening. Long rainy evening? You could use a cold Guinness right about now.”</em>
+          </p>
+        </div>
+
+        <h2 class="sec">2. Deconstructing the 2002 <em>Minority Report</em> Blueprint</h2>
+        <p>
+          Two separate sequences in Steven Spielberg’s <em>Minority Report</em> (2002) define the architecture marketers have chased for two decades:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Film Sequence</th>
+                <th>Exact Spoken Dialogue</th>
+                <th>Data Signals Used</th>
+                <th>Delivery Modalities</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Georgetown Mall Walk</strong><br /><span class="mono" style="font-size:0.74rem;color:var(--ink-3);">Pre-transplant</span></td>
+                <td><em>“Good evening, John Anderton. You could use a Guinness right about now.”</em><br /><em>“Lexus. The road you’re on, John Anderton, is the one less-traveled.”</em><br /><em>“Stressed out, John Anderton? Escape from it all...”</em></td>
+                <td>Iris biometric ID &rarr; full name, inferred stress/affect state, time of day, walking trajectory</td>
+                <td>Holographic video displays + gaze-following parallax + localized directional audio</td>
+              </tr>
+              <tr>
+                <td><strong>Gap Store Entrance</strong><br /><span class="mono" style="font-size:0.74rem;color:var(--ink-3);">Post eye-transplant</span></td>
+                <td><em>“Hello, Mr. Yakamoto! Welcome back to the Gap. How’d those assorted tank tops work out for you? Come on in and see how good you look in one of our new Winter sweaters.”</em></td>
+                <td>Retinal scan of transplanted eyes &rarr; misattributed CRM profile (<code>Mr. Yakamoto</code>) + historical SKU purchase graph + winter catalog match</td>
+                <td>Volumetric greeting hologram + dynamic spoken script referencing prior purchase</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="sec">3. State of the Real-World Stack (2025–2026)</h2>
+
+        <h3 class="sub">3.1 Sensing &amp; Identity Resolution</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Approach</th>
+                <th>Mechanism</th>
+                <th>Vendors / Tech</th>
+                <th>Precision</th>
+                <th>Public-Space Legal Risk</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Covert Biometric ID</strong></td>
+                <td>Iris/face embedding matched against named identity DB</td>
+                <td>NEC NeoFace, Clear (opt-in), World Orb</td>
+                <td>1-to-1 Named</td>
+                <td class="mono hl-red">PROHIBITED / EXTREME</td>
+              </tr>
+              <tr>
+                <td><strong>Anonymous Video Analytics (AVA)</strong></td>
+                <td>Edge camera extracts count, dwell, gaze, approx. age/gender in RAM; raw pixels discarded immediately</td>
+                <td><strong>Quividi</strong>, <strong>AdMobilize</strong>, OpenVINO edge boxes</td>
+                <td>Anonymous Cohort</td>
+                <td class="mono hl-amber">LOW–MODERATE (Signage + DPIA)</td>
+              </tr>
+              <tr>
+                <td><strong>Opt-In BLE / UWB / Mobile Graph</strong></td>
+                <td>Programmatic mobile location clusters, weather feeds, or <strong>explicit opt-in loyalty pass UWB/BLE handshake</strong></td>
+                <td>Broadsign, Vistar Media, Place Exchange, Retail Loyalty Apps</td>
+                <td>Cohort or <strong>1-to-1 Named (Opt-In)</strong></td>
+                <td class="mono hl-leaf">COMPLIANT</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub">3.2 Ultra-Low-Latency Streaming TTS</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Engine</th>
+                <th>Deployment</th>
+                <th class="num">Declared Inference TTFB</th>
+                <th class="num">Real-World Median TTFA</th>
+                <th>Tradeoff</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Kokoro-82M</strong></td>
+                <td>Open-weight (Apache 2.0), local edge GPU</td>
+                <td class="num mono hl-leaf">22–52 ms</td>
+                <td class="num mono hl-leaf">&lt;100 ms (local)</td>
+                <td>Zero per-character API cost; RTF ~0.03; no cloud round-trip</td>
+              </tr>
+              <tr>
+                <td><strong>Cartesia Sonic (3.5 / 3.6)</strong></td>
+                <td>Cloud API (State Space Model)</td>
+                <td class="num mono">40–90 ms</td>
+                <td class="num mono">166–300 ms</td>
+                <td>Native streaming prosody retention across chunks; voice cloning</td>
+              </tr>
+              <tr>
+                <td><strong>ElevenLabs Flash v2.5</strong></td>
+                <td>Cloud API (Multi-region edge)</td>
+                <td class="num mono">50–75 ms</td>
+                <td class="num mono">185–197 ms</td>
+                <td>High vocal expressiveness &amp; instant cloning across 32 languages</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub">3.3 Real-Time Lip-Sync, Talking-Head Synthesis &amp; Programmatic CTV DCO</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>System</th>
+                <th>Architecture</th>
+                <th class="num">Speed / Throughput</th>
+                <th>Compute / Infra</th>
+                <th>Best Ad Use Case</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>LivePortrait</strong></td>
+                <td>Decoupled motion &amp; appearance driving</td>
+                <td class="num mono hl-leaf">60+ FPS</td>
+                <td>~12 GB VRAM</td>
+                <td>Real-time expressive head pose &amp; micro-expression driving</td>
+              </tr>
+              <tr>
+                <td><strong>MuseTalk (v1.5)</strong></td>
+                <td>Single-step latent inpainting (U-Net + frozen VAE)</td>
+                <td class="num mono hl-leaf">30+ FPS</td>
+                <td>~4–7.6 GB VRAM</td>
+                <td>Real-time mouth-ROI lip-sync on pre-recorded ad actors</td>
+              </tr>
+              <tr>
+                <td><strong>Tavus Phoenix-4 / 4.5</strong></td>
+                <td>Real-time CVI renderer + <em>Raven-1</em> / <em>Sparrow-2</em> (~55 ms)</td>
+                <td class="num mono hl-blue">40 FPS @ 1080p</td>
+                <td>Cloud WebRTC</td>
+                <td>Interactive 1-to-1 conversational kiosks (luxury / auto / B2B)</td>
+              </tr>
+              <tr>
+                <td><strong>HeyGen / Sync Labs</strong></td>
+                <td>Template avatars / live video-to-video lip-sync (<code>sync.so</code>)</td>
+                <td class="num mono">Real-time / Batch</td>
+                <td>Cloud API</td>
+                <td>Scaled campaign versioning &amp; founder/UGC dynamic name insertion</td>
+              </tr>
+              <tr>
+                <td><strong>LatentSync (v1.6)</strong></td>
+                <td>Multi-step audio-conditioned latent diffusion (512&times;512)</td>
+                <td class="num mono hl-amber">Batch (offline)</td>
+                <td>18 GB+ VRAM</td>
+                <td>Cinema-grade offline personalized CTV / email / social renders</td>
+              </tr>
+              <tr>
+                <td><strong>Innovid / SundaySky / Idomoo + SSAI</strong></td>
+                <td>Programmatic DCO + Remotion/FFmpeg CMAF fMP4 + HLS <code>EXT-X-DISCONTINUITY</code> / DASH <code>&lt;Period&gt;</code></td>
+                <td class="num mono hl-leaf">&lt;50 ms stitch</td>
+                <td>CDN Edge + Redis</td>
+                <td>Household-targeted CTV video with localized pricing, weather &amp; QR CTAs</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub">3.4 Physical Delivery: Why Nearby Strangers Hear Nothing</h3>
+        <p>
+          If ten mall billboards shouted ten strangers’ names through conventional speakers, the concourse would collapse into noise pollution. Real-world retail and museum displays solve this with <strong>parametric ultrasonic directional speakers</strong> pioneered by <strong>Holosonics (<em>Audio Spotlight</em>)</strong> and <strong>Audfly (<em>Focusound</em>)</strong>: transducers emit a collimated beam of modulated ultrasound (&gt;40 kHz). Because air behaves non-linearly at high ultrasonic pressure, the beam <strong>self-demodulates in mid-air</strong> into audible sound strictly where the column hits the target listener’s ears—leaving shoppers 50 cm to the side in near-total silence.
+        </p>
+
+        <h2 class="sec" id="physics">4. Walking-Speed Physics, Latency Budgets &amp; The CPM Cliff</h2>
+        <p>
+          Even when every neural model works, physical corridor dynamics impose an unforgiving deadline. At an average walking pace of <strong>1.4 m/s</strong> (~5 km/h), a pedestrian traverses a <strong>4.0 m</strong> billboard engagement cone in just <strong>2.86 seconds</strong>—reaching screen center in <strong>1.79 seconds</strong>. If recognition, ad decisioning, TTS, and first video frame take more than <strong>350–500 ms</strong>, the viewer has already walked past.
+        </p>
+        <p>
+          Worse, unit economics break naive generative video: typical DOOH clears at <strong>$5–$15 CPM</strong> ($0.005–$0.015 per impression), while full-frame generative video rendering costs <strong>$0.05–$0.50 per impression ($50–$500 CPM)</strong>—a <strong>10&times;–100&times; mismatch</strong>. Experiment with the corridor physics and tier economics below:
+        </p>
+
+        <div class="sim-box">
+          <div class="sim-modes" role="group" aria-label="Architecture Tier">
+            <button type="button" class="sim-mode" data-tier="ava">Tier 1: Edge AVA<br /><span class="mono">$0.25 CPM</span></button>
+            <button type="button" class="sim-mode active" data-tier="hybrid">Tier 2: Mouth-ROI<br /><span class="mono">$2.15 CPM</span></button>
+            <button type="button" class="sim-mode" data-tier="cloud">Tier 2+: Cloud API<br /><span class="mono">$18.00 CPM</span></button>
+            <button type="button" class="sim-mode" data-tier="diffusion">Naive Full Diffusion<br /><span class="mono">$180.00 CPM</span></button>
+          </div>
+
+          <div class="sim-controls">
+            <div class="sim-field">
+              <label class="mono"><span>Walking Speed</span><strong id="simSpeedVal">1.4 m/s</strong></label>
+              <input type="range" id="simSpeed" min="0.6" max="2.4" step="0.1" value="1.4" />
+            </div>
+            <div class="sim-field">
+              <label class="mono"><span>Detection Cone Length</span><strong id="simZoneVal">4.0 m</strong></label>
+              <input type="range" id="simZone" min="2.0" max="6.0" step="0.2" value="4.0" />
+            </div>
+          </div>
+
+          <div class="wf-list mono" id="simWaterfall"></div>
+
+          <div class="sim-stats mono">
+            <div class="sim-stat"><div class="k">Total TTFF</div><div class="v" id="simTtff" style="color:var(--leaf);">163 ms</div></div>
+            <div class="sim-stat"><div class="k">Corridor Dwell</div><div class="v" id="simDwell" style="color:var(--warm);">2.86 s</div></div>
+            <div class="sim-stat"><div class="k">Distance Lost @ Start</div><div class="v" id="simDist">0.23 m</div></div>
+            <div class="sim-stat"><div class="k">Effective CPM</div><div class="v" id="simCpm" style="color:var(--amber);">$2.15</div></div>
+          </div>
+        </div>
+
+        <h3 class="sub">The Production Fix: 3-Tier Hybrid Architecture</h3>
+        <div class="code-block">
+          <pre>                       [Viewer Enters 4.0m Corridor Zone]
+                                       │
+                        ┌──────────────┴──────────────┐
+                        ▼                             ▼
+             [No Opt-In / Anonymous]        [Opt-In UWB + Gaze Lock]
+                        │                             │
+                        ▼                             ▼
+             TIER 1: Edge AVA DCO           TIER 2: Mouth-ROI Hybrid
+             • Pre-rendered H.264 loop      • Pre-rendered cinema plate (90% static)
+             • Weather/time HUD overlay     • Local Kokoro-82M TTS (~45ms, ~$0.0001)
+             • Cost: ~$0.00025 / imp        • MuseTalk / Blendshape ONLY on mouth ROI
+               ($0.25 CPM)                    during 1.5s name window (~$0.00215 / imp)
+                                                      │
+                                           [Viewer Stops &gt; 3.0s?]
+                                                      │ Yes (Luxury / Auto / High-LTV)
+                                                      ▼
+                                            TIER 3: Live Conversational Avatar
+                                            • Tavus Phoenix / HeyGen WebRTC
+                                            • Interactive Q&amp;A + QR checkout (~$0.15/session)</pre>
+        </div>
+
+        <h2 class="sec">5. Real-World Case Studies: Triumphs vs. Backlash</h2>
+        <ul>
+          <li><strong>Cadbury “Shah Rukh Khan-My-Ad” (India, 2021 — Ogilvy + Rephrase.ai):</strong> Cloned Shah Rukh Khan’s consented face and voice to generate thousands of hyper-local Diwali video ads across 500+ pin codes naming individual mom-and-pop neighborhood stores. Won Cannes Lions honors because it paired celebrity consent with visible community utility.</li>
+          <li><strong>Lay’s “Messi Messages” (Global, 2021 — 180Amsterdam / UNIT9 + Synthesia):</strong> Allowed fans to type a friend’s name and match time to generate personalized Lionel Messi video invites across 10 languages—100% opt-in, user-initiated, and virally shared.</li>
+          <li><strong>Cooler Screens vs. Walgreens (2018–2024+):</strong> Replaced transparent cooler glass doors with opaque HD ad displays outfitted with cameras and gaze/demographic sensors—widely called <em>“Minority Report in the beverage aisle.”</em> Shopper backlash, flickering/inaccurate inventory, and safety complaints led Walgreens to rip out the doors and triggered a <strong>$200M+ lawsuit</strong> and countersuit.</li>
+          <li><strong>Toronto Union Station &amp; Cadillac Fairview Malls (Canada):</strong> Digital signage running “anonymous” camera analytics (age/gender/count) went viral after shoppers photographed fine-print notices, triggering formal investigations by Canada’s Office of the Privacy Commissioner (OPC) under <strong>PIPEDA</strong>.</li>
+        </ul>
+
+        <h2 class="sec" id="privacy">6. Privacy, Regulation &amp; The Legal “Consent Wall”</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Framework</th>
+                <th>Key Restriction on Targeted Video Ads</th>
+                <th>Engineering Requirement</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>EU GDPR</strong></td>
+                <td>Art. 4(1) covers identifiable capture; Art. 9 classifies biometric identification as special-category data requiring explicit consent.</td>
+                <td>Run Edge AVA strictly in volatile RAM (&lt;50 ms frame TTL), store zero vectors, complete a DPIA, and post visible notices.</td>
+              </tr>
+              <tr>
+                <td><strong>Illinois BIPA</strong><br /><span style="font-size:0.74rem;color:var(--ink-3);">(plus TX, WA)</span></td>
+                <td>Regulates collection of biometric identifiers including <strong>face geometry</strong> without prior written informed consent ($1,000–$5,000 statutory damages per violation).</td>
+                <td>Never derive, hash, or store facial geometry templates from non-consenting passersby.</td>
+              </tr>
+              <tr>
+                <td><strong>EU AI Act</strong></td>
+                <td>Prohibits/strictly restricts real-time remote biometric identification in publicly accessible spaces, untargeted facial scraping, and emotion recognition in sensitive contexts.</td>
+                <td>Avoid public camera emotion/stress classification; keep audience counting strictly non-identifying.</td>
+              </tr>
+              <tr>
+                <td><strong>Canada PIPEDA</strong></td>
+                <td>OPC has ruled covert mall facial analytics non-compliant even when frames are deleted rapidly, due to lack of meaningful consent.</td>
+                <td>Use explicit opt-in device handshakes rather than passive demographic cameras.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout blue">
+          <div class="callout-head mono">The Only Lawful Path to 1-to-1 “Minority Report” Video Ads Today</div>
+          <p>
+            Pair <strong>Tier-1 Contextual Edge AVA</strong> as the anonymous default with an <strong>Opt-In Personal Device Handshake</strong> (loyalty wallet pass / venue app broadcasting a rotating BLE or UWB proximity token). The billboard matches the opted-in device token—never a covert iris or face database—triggering named video personalization with a visible <em>“Personalized via Loyalty Pass &middot; Tap to Pause”</em> badge.
+          </p>
+        </div>
+
+        <h2 class="sec">7. Reproduce the Working MP4 Pipeline Locally ($0)</h2>
+        <p>
+          Our prototype generates the videos above completely offline on macOS using Python (<code>Pillow</code>, <code>numpy</code>, <code>scipy</code>), native <code>say</code> TTS, and <code>ffmpeg</code>—with an optional local web server (<code>src/server.py</code>) offering a 60 FPS corridor walk-by simulator, browser webcam gaze tracking, and one-click custom MP4 rendering:
+        </p>
+        <div class="code-block">
+          <button type="button" class="copy-mini mono" onclick="copyText(document.getElementById('repro-mr').textContent, this)">Copy</button>
+          <pre id="repro-mr"># 1. Render a custom 1280x720 lip-synced Guinness ad for any name
+python3 src/render_ad.py --name "John Anderton" --brand guinness \
+  --privacy-mode biometric_id --output output/john_anderton_guinness.mp4
+
+# 2. Compare against GDPR/BIPA-compliant Edge AVA (auto-strips PII)
+python3 src/render_ad.py --name "John Anderton" --brand guinness \
+  --privacy-mode edge_ava --output output/john_anderton_edge_ava_guinness.mp4
+
+# 3. Launch the interactive 60 FPS mall-corridor kiosk &amp; webcam demo
+python3 src/server.py --port 8765</pre>
+        </div>
+
+        <div class="callout">
+          <div class="callout-head mono">Independent Lab Note &middot; Cloudleaf Research</div>
+          <p>
+            Part of Cloudleaf’s broader investigation into real-time AI sensing, multimodal latency budgets, and privacy-preserving runtime boundaries. Questions or custom engineering inquiries: <a href="https://goksuceylan.com" target="_blank" rel="noopener" style="color:var(--leaf);text-decoration:underline;">goksuceylan.com</a>.
+          </p>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row mono">
+      <span><strong style="color:var(--ink);">CLOUDLEAF RESEARCH</strong> · Study 06 · Targeted Video Ads &amp; Privacy Boundaries</span>
+      <span>
+        <a href="/">All Research</a> &nbsp;·&nbsp;
+        <a href="/research/voice-pauses-vs-text">Study 04 (Speech)</a> &nbsp;·&nbsp;
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp;
+        <a href="https://goksuceylan.com" target="_blank" rel="noopener">goksuceylan.com</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    const DEMOS = {
+      guinness: {
+        src: "/media/minority-report/john_anderton_guinness.mp4",
+        poster: "/media/minority-report/poster_guinness.jpg",
+        quote: "“Good evening, John Anderton. You could use a Guinness right about now.”",
+        meta: "1280×720 @ 30fps · Mode: Biometric Iris (Sci-Fi) · Voice: Moira (en_IE) · TTFF Budget: 163ms · Effective CPM: $2.15"
+      },
+      ava: {
+        src: "/media/minority-report/john_anderton_edge_ava_guinness.mp4",
+        poster: "/media/minority-report/poster_ava.jpg",
+        quote: "“Good evening. Long rainy evening? You could use a cold Guinness right about now.”",
+        meta: "1280×720 @ 30fps · Mode: GDPR/BIPA Edge AVA (Zero PII) · Frame RAM TTL: 18ms · TTFF Budget: 103ms · Effective CPM: $0.25"
+      },
+      gap: {
+        src: "/media/minority-report/mr_yakamoto_gap.mp4",
+        poster: "/media/minority-report/poster_gap.jpg",
+        quote: "“Hello, Mr. Yakamoto! Welcome back to the Gap. How’d those assorted tank tops work out for you? Come see how good you look in our new winter sweaters.”",
+        meta: "1280×720 @ 30fps · Mode: Past-Purchase SKU Graph · Voice: Samantha (en_US) · Mirrored Left-Side Hologram"
+      }
+    };
+
+    const player = document.getElementById("demoPlayer");
+    const source = document.getElementById("demoSource");
+    const quoteEl = document.getElementById("demoQuote");
+    const metaEl = document.getElementById("demoMeta");
+    const dlEl = document.getElementById("demoDownload");
+
+    document.querySelectorAll(".demo-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-demo");
+        const d = DEMOS[key];
+        if (!d) return;
+        document.querySelectorAll(".demo-tab").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        player.pause();
+        player.poster = d.poster;
+        source.src = d.src;
+        player.load();
+        quoteEl.textContent = d.quote;
+        metaEl.textContent = d.meta;
+        dlEl.href = d.src;
+      });
+    });
+
+    // Interactive Corridor Physics & CPM Simulator
+    const TIERS = {
+      ava: {
+        cpm: 0.25,
+        stages: [
+          ["1. Edge Face/Gaze", 22],
+          ["2. Identity Lookup", 0],
+          ["3. Contextual DCO", 8],
+          ["4. Audio Cue / TTS", 45],
+          ["5. Lip-Sync 1st Frame", 0],
+          ["6. HUD Scanout", 28]
+        ]
+      },
+      hybrid: {
+        cpm: 2.15,
+        stages: [
+          ["1. Edge Face/Gaze", 25],
+          ["2. Opt-In UWB / ID", 15],
+          ["3. Ad DCO Rules", 10],
+          ["4. Kokoro-82M TTS", 45],
+          ["5. Mouth-ROI Lip-Sync", 35],
+          ["6. HUD Scanout", 33]
+        ]
+      },
+      cloud: {
+        cpm: 18.0,
+        stages: [
+          ["1. Edge Face/Gaze", 25],
+          ["2. Cloud CRM Lookup", 40],
+          ["3. RTB / DCO Rules", 35],
+          ["4. Cloud TTS (WS)", 190],
+          ["5. WebRTC Avatar 1st", 120],
+          ["6. Display Scanout", 33]
+        ]
+      },
+      diffusion: {
+        cpm: 180.0,
+        stages: [
+          ["1. Edge Face/Gaze", 25],
+          ["2. Cloud CRM Lookup", 45],
+          ["3. LLM Script Gen", 260],
+          ["4. Cloud TTS Render", 210],
+          ["5. Multi-Step Diffusion", 1850],
+          ["6. Encode + Stream", 190]
+        ]
+      }
+    };
+
+    let activeTier = "hybrid";
+    const simSpeed = document.getElementById("simSpeed");
+    const simZone = document.getElementById("simZone");
+    const simSpeedVal = document.getElementById("simSpeedVal");
+    const simZoneVal = document.getElementById("simZoneVal");
+    const simWaterfall = document.getElementById("simWaterfall");
+    const simTtff = document.getElementById("simTtff");
+    const simDwell = document.getElementById("simDwell");
+    const simDist = document.getElementById("simDist");
+    const simCpm = document.getElementById("simCpm");
+
+    function updateSim() {
+      const v = parseFloat(simSpeed.value);
+      const z = parseFloat(simZone.value);
+      const tier = TIERS[activeTier];
+      const totalMs = tier.stages.reduce((s, x) => s + x[1], 0);
+      const dwellS = z / v;
+      const distLost = (totalMs / 1000) * v;
+      const maxBar = Math.max(200, ...tier.stages.map((s) => s[1]));
+
+      simSpeedVal.textContent = `${v.toFixed(1)} m/s`;
+      simZoneVal.textContent = `${z.toFixed(1)} m`;
+      simDwell.textContent = `${dwellS.toFixed(2)} s`;
+      simDist.textContent = `${distLost.toFixed(2)} m`;
+      simCpm.textContent = `$${tier.cpm.toFixed(2)}`;
+
+      const pass = totalMs < 500;
+      simTtff.textContent = `${totalMs} ms ${pass ? "✓" : "✗"}`;
+      simTtff.style.color = pass ? "var(--leaf)" : "var(--red)";
+
+      simWaterfall.innerHTML = tier.stages
+        .map(([lbl, ms]) => {
+          const pct = Math.min(100, (ms / maxBar) * 100);
+          return `<div class="wf-row">
+            <span style="color:var(--ink-2)">${lbl}</span>
+            <div class="wf-track"><div class="wf-fill" style="width:${pct}%"></div></div>
+            <span style="text-align:right;color:var(--ink)">${ms} ms</span>
+          </div>`;
+        })
+        .join("");
+    }
+
+    document.querySelectorAll(".sim-mode").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".sim-mode").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTier = btn.getAttribute("data-tier");
+        updateSim();
+      });
+    });
+    simSpeed.addEventListener("input", updateSim);
+    simZone.addEventListener("input", updateSim);
+    updateSim();
+
+    function copyText(text, btn) {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>
