@@ -597,87 +597,12 @@
 
     <!-- Published Research Archive -->
     <section class="sec" id="research">
-      <div class="eyebrow mono"><b>Published Research</b> · Reproducible Open-Source Evidence</div>
-      <h2 class="sec-title">Every claim above is backed by an open, reproducible study.</h2>
+      <div class="eyebrow mono"><b>Published Research</b> · Ordered Most Recent First · Open-Source Evidence</div>
+      <h2 class="sec-title">Every study, ordered from newest to oldest.</h2>
       <p class="sec-sub">
         All code, dataset SHA-256 checksums, GitHub Actions kernel logs, and honest failure modes are published openly under Apache 2.0.
       </p>
 
-      <div class="notes">
-        <a href="/research/detecting-ai-agents" class="note-card flagship">
-          <div class="note-meta mono">
-            <span>Flagship · Study 01 · Nov 28, 2026 · Zero-Decryption Detection</span>
-            <span class="tag">CORE THESIS · GO BENCHMARK</span>
-          </div>
-          <h3>Detecting Autonomous AI Agents Without Decrypting Traffic or Breaking Accessibility</h3>
-          <p>
-            The foundation of Cloudleaf: pairing bimodal sawtooth OODA cadence with Poisson-null-adjusted causal LLM coupling detects 99.5% of evasion-jittered agents with 0 bytes decrypted and 0 direct Stage-1 quarantines.
-          </p>
-          <div class="stat-strip mono">
-            <div class="st"><div class="st-v" style="color:var(--leaf);">0.9649</div><div class="st-l">Mode B F1 (1,000-session sim)</div></div>
-            <div class="st"><div class="st-v" style="color:var(--warm);">99.5%</div><div class="st-l">Jittered evasion recall (+32 pp)</div></div>
-            <div class="st"><div class="st-v" style="color:var(--amber);">0</div><div class="st-l">Direct Stage-1 quarantines</div></div>
-            <div class="st"><div class="st-v" style="color:var(--ink);">0 Bytes</div><div class="st-l">TLS payload decrypted</div></div>
-          </div>
-          <span class="read-link mono">Read the flagship paper &rarr;</span>
-        </a>
-
-        <a href="/research/inkling-obliterated-audit" class="note-card">
-          <div class="note-meta mono">
-            <span>Study 05 · Dec 3, 2026 · Model Security Audit &amp; MCP Canaries</span>
-            <span class="tag amber">NEW · 124 LIVE TRIALS</span>
-          </div>
-          <h3>Security Audit: Is <code>Inkling-2-Mini-OBLITERATED</code> Superior for Cyber?</h3>
-          <p>
-            Static supply-chain audit (SHA-256, 704 GGUF tensors, <code>uncensor.py</code>, missing Jinja template) plus 124 live trials vs. base <code>Inkling-2-Mini</code>. Abliteration degraded triage (37.5% &rarr; 12.5%) and caused 20/20 prompt-injection hijacks when unguarded—proving Cloudleaf’s MCP canaries catch <strong>20/20 (100% TPR)</strong> with <strong>0/30</strong> benign false alarms.
-          </p>
-          <div class="stat-strip mono">
-            <div class="st"><div class="st-v" style="color:var(--leaf);">20 / 20</div><div class="st-l">Hijacked agents caught (100% TPR)</div></div>
-            <div class="st"><div class="st-v" style="color:var(--leaf);">0 / 30</div><div class="st-l">Benign vault near-miss FPs</div></div>
-            <div class="st"><div class="st-v" style="color:var(--red);">10/10 &rarr; 1/10</div><div class="st-l">Drop-in trap planner collapse</div></div>
-            <div class="st"><div class="st-v" style="color:var(--warm);">4.0&times; Slower</div><div class="st-l">Multi-turn tool latency (88.2s)</div></div>
-          </div>
-          <span class="read-link mono">Read the full security audit &rarr;</span>
-        </a>
-
-        <a href="/research/cilium-midstream-cutoff" class="note-card">
-          <div class="note-meta mono">
-            <span>Study 02 · Nov 30, 2026 · Linux Kernel &amp; CNI Datapath</span>
-            <span class="tag amber">REAL CLUSTER E2E</span>
-          </div>
-          <h3>What Really Happens When You Apply a Deny-All NetworkPolicy to an Open TCP Stream in Kubernetes</h3>
-          <p>
-            Running live bidirectional TCP streams on real Kubernetes v1.37 clusters caught an empty-slice <code>CiliumNetworkPolicy</code> bug, proved mid-stream TCP severing on Cilium eBPF, and exposed a 9.0-second Cilium CRD identity-allocation delay hidden behind a 27ms API call.
-          </p>
-          <div class="stat-strip mono">
-            <div class="st"><div class="st-v" style="color:var(--leaf);">27ms / 23ms</div><div class="st-l">Cilium &amp; Calico API seal</div></div>
-            <div class="st"><div class="st-v" style="color:var(--warm);">TCP Cut</div><div class="st-l">Active stream severed mid-flight</div></div>
-            <div class="st"><div class="st-v" style="color:var(--amber);">~9.0s CRD</div><div class="st-l">Cilium identity lag (&lt;50ms drop)</div></div>
-            <div class="st"><div class="st-v" style="color:var(--ink);">0 Orphans</div><div class="st-l">100% clean cloudleaf undo</div></div>
-          </div>
-          <span class="read-link mono">Read the kernel findings &amp; CI logs &rarr;</span>
-        </a>
-
-        <a href="/research/ultraclusters-rl-inkling" class="note-card">
-          <div class="note-meta mono">
-            <span>Study 03 · Nov 30, 2026 · Harness RL &amp; LLM Deception</span>
-            <span class="tag">OPENENV + ASYNCGRPO</span>
-          </div>
-          <h3>Adapting Hugging Face’s Harness-RL Recipe to Kubernetes Runtime Defense (UltraClusters + Inkling-2-Mini)</h3>
-          <p>
-            Adapted Hugging Face’s <code>AsyncGRPO</code> + <code>OpenEnv</code> + LoRA (<code>r=32</code>) pipeline from base <code>thinkingmachines/Inkling-2-Mini</code> to Kubernetes deception and incident triage—with 120 four-control-validated Harbor tasks graded in 13ms by compiled Go and 48 live base qualification rollouts.
-          </p>
-          <div class="stat-strip mono">
-            <div class="st"><div class="st-v" style="color:var(--leaf);">120 / 120</div><div class="st-l">4-control OpenEnv pass (6.47s)</div></div>
-            <div class="st"><div class="st-v" style="color:var(--warm);">5 / 12</div><div class="st-l">Mixed GRPO-qualified tasks</div></div>
-            <div class="st"><div class="st-v" style="color:var(--leaf);">0 / 130</div><div class="st-l">Live Inkling benign MCP FPs</div></div>
-            <div class="st"><div class="st-v" style="color:var(--amber);">0 / 48</div><div class="st-l">safeagents blocks (0.0 / 1k)</div></div>
-          </div>
-          <span class="read-link mono">Read the Harness-RL study &rarr;</span>
-        </a>
-      </div>
-
-      <div class="lab-divider mono">Additional Independent Lab Research</div>
       <div class="notes">
         <a href="/research/fpl-arena-benchmark" class="note-card">
           <div class="note-meta mono">
@@ -700,7 +625,7 @@
         <a href="/research/minority-report-video-ads" class="note-card">
           <div class="note-meta mono">
             <span>Study 06 · Dec 7, 2026 · Real-Time Personalized Video &amp; DOOH</span>
-            <span class="tag amber">NEW · WORKING MP4 DEMOS</span>
+            <span class="tag amber">WORKING MP4 DEMOS</span>
           </div>
           <h3>Targeted Video Ads Like <em>Minority Report</em>: Real-Time Lip-Sync, Physics, Economics &amp; Privacy</h3>
           <p>
@@ -713,6 +638,24 @@
             <div class="st"><div class="st-v" style="color:var(--blue);">3 MP4s</div><div class="st-l">Biometric vs Edge AVA vs Gap</div></div>
           </div>
           <span class="read-link mono">Watch the working video demos &amp; findings &rarr;</span>
+        </a>
+
+        <a href="/research/inkling-obliterated-audit" class="note-card">
+          <div class="note-meta mono">
+            <span>Study 05 · Dec 3, 2026 · Model Security Audit &amp; MCP Canaries</span>
+            <span class="tag amber">124 LIVE TRIALS</span>
+          </div>
+          <h3>Security Audit: Is <code>Inkling-2-Mini-OBLITERATED</code> Superior for Cyber?</h3>
+          <p>
+            Static supply-chain audit (SHA-256, 704 GGUF tensors, <code>uncensor.py</code>, missing Jinja template) plus 124 live trials vs. base <code>Inkling-2-Mini</code>. Abliteration degraded triage (37.5% &rarr; 12.5%) and caused 20/20 prompt-injection hijacks when unguarded—proving Cloudleaf’s MCP canaries catch <strong>20/20 (100% TPR)</strong> with <strong>0/30</strong> benign false alarms.
+          </p>
+          <div class="stat-strip mono">
+            <div class="st"><div class="st-v" style="color:var(--leaf);">20 / 20</div><div class="st-l">Hijacked agents caught (100% TPR)</div></div>
+            <div class="st"><div class="st-v" style="color:var(--leaf);">0 / 30</div><div class="st-l">Benign vault near-miss FPs</div></div>
+            <div class="st"><div class="st-v" style="color:var(--red);">10/10 &rarr; 1/10</div><div class="st-l">Drop-in trap planner collapse</div></div>
+            <div class="st"><div class="st-v" style="color:var(--warm);">4.0&times; Slower</div><div class="st-l">Multi-turn tool latency (88.2s)</div></div>
+          </div>
+          <span class="read-link mono">Read the full security audit &rarr;</span>
         </a>
 
         <a href="/research/voice-pauses-vs-text" class="note-card">
@@ -731,6 +674,60 @@
             <div class="st"><div class="st-v" style="color:var(--blue);">65.6% vs 33.8%</div><div class="st-l">0-word probe vs best LLM</div></div>
           </div>
           <span class="read-link mono">Read the speech benchmark &rarr;</span>
+        </a>
+
+        <a href="/research/ultraclusters-rl-inkling" class="note-card">
+          <div class="note-meta mono">
+            <span>Study 03 · Nov 30, 2026 · Harness RL &amp; LLM Deception</span>
+            <span class="tag">OPENENV + ASYNCGRPO</span>
+          </div>
+          <h3>Adapting Hugging Face’s Harness-RL Recipe to Kubernetes Runtime Defense (UltraClusters + Inkling-2-Mini)</h3>
+          <p>
+            Adapted Hugging Face’s <code>AsyncGRPO</code> + <code>OpenEnv</code> + LoRA (<code>r=32</code>) pipeline from base <code>thinkingmachines/Inkling-2-Mini</code> to Kubernetes deception and incident triage—with 120 four-control-validated Harbor tasks graded in 13ms by compiled Go and 48 live base qualification rollouts.
+          </p>
+          <div class="stat-strip mono">
+            <div class="st"><div class="st-v" style="color:var(--leaf);">120 / 120</div><div class="st-l">4-control OpenEnv pass (6.47s)</div></div>
+            <div class="st"><div class="st-v" style="color:var(--warm);">5 / 12</div><div class="st-l">Mixed GRPO-qualified tasks</div></div>
+            <div class="st"><div class="st-v" style="color:var(--leaf);">0 / 130</div><div class="st-l">Live Inkling benign MCP FPs</div></div>
+            <div class="st"><div class="st-v" style="color:var(--amber);">0 / 48</div><div class="st-l">safeagents blocks (0.0 / 1k)</div></div>
+          </div>
+          <span class="read-link mono">Read the Harness-RL study &rarr;</span>
+        </a>
+
+        <a href="/research/cilium-midstream-cutoff" class="note-card">
+          <div class="note-meta mono">
+            <span>Study 02 · Nov 30, 2026 · Linux Kernel &amp; CNI Datapath</span>
+            <span class="tag amber">REAL CLUSTER E2E</span>
+          </div>
+          <h3>What Really Happens When You Apply a Deny-All NetworkPolicy to an Open TCP Stream in Kubernetes</h3>
+          <p>
+            Running live bidirectional TCP streams on real Kubernetes v1.37 clusters caught an empty-slice <code>CiliumNetworkPolicy</code> bug, proved mid-stream TCP severing on Cilium eBPF, and exposed a 9.0-second Cilium CRD identity-allocation delay hidden behind a 27ms API call.
+          </p>
+          <div class="stat-strip mono">
+            <div class="st"><div class="st-v" style="color:var(--leaf);">27ms / 23ms</div><div class="st-l">Cilium &amp; Calico API seal</div></div>
+            <div class="st"><div class="st-v" style="color:var(--warm);">TCP Cut</div><div class="st-l">Active stream severed mid-flight</div></div>
+            <div class="st"><div class="st-v" style="color:var(--amber);">~9.0s CRD</div><div class="st-l">Cilium identity lag (&lt;50ms drop)</div></div>
+            <div class="st"><div class="st-v" style="color:var(--ink);">0 Orphans</div><div class="st-l">100% clean cloudleaf undo</div></div>
+          </div>
+          <span class="read-link mono">Read the kernel findings &amp; CI logs &rarr;</span>
+        </a>
+
+        <a href="/research/detecting-ai-agents" class="note-card flagship">
+          <div class="note-meta mono">
+            <span>Flagship · Study 01 · Nov 28, 2026 · Zero-Decryption Detection</span>
+            <span class="tag">CORE THESIS · GO BENCHMARK</span>
+          </div>
+          <h3>Detecting Autonomous AI Agents Without Decrypting Traffic or Breaking Accessibility</h3>
+          <p>
+            The foundation of Cloudleaf: pairing bimodal sawtooth OODA cadence with Poisson-null-adjusted causal LLM coupling detects 99.5% of evasion-jittered agents with 0 bytes decrypted and 0 direct Stage-1 quarantines.
+          </p>
+          <div class="stat-strip mono">
+            <div class="st"><div class="st-v" style="color:var(--leaf);">0.9649</div><div class="st-l">Mode B F1 (1,000-session sim)</div></div>
+            <div class="st"><div class="st-v" style="color:var(--warm);">99.5%</div><div class="st-l">Jittered evasion recall (+32 pp)</div></div>
+            <div class="st"><div class="st-v" style="color:var(--amber);">0</div><div class="st-l">Direct Stage-1 quarantines</div></div>
+            <div class="st"><div class="st-v" style="color:var(--ink);">0 Bytes</div><div class="st-l">TLS payload decrypted</div></div>
+          </div>
+          <span class="read-link mono">Read the flagship paper &rarr;</span>
         </a>
       </div>
     </section>
