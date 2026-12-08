@@ -597,8 +597,39 @@
         </p>
       </div>
 
-      <!-- Section 6: Engineering Lessons & Limitations -->
-      <h2 class="sec" id="limitations">6. Honest Failure Modes &amp; Harness Engineering Lessons</h2>
+      <!-- Section 6: Model Class Perspective -->
+      <h2 class="sec" id="model-class">6. Are LLMs Even the Right Model Class for FPL?</h2>
+      <p>
+        <strong>No — not as standalone optimizers.</strong> An honest benchmark study should separate <em>what wins the domain cheapest</em> from <em>why the domain is a useful probe of general-purpose AI</em>.
+      </p>
+
+      <div class="arch-grid">
+        <div class="acard">
+          <div class="acard-k mono">To Actually Win FPL</div>
+          <h4>Tabular ML + MILP ($0.00)</h4>
+          <p>Gradient-boosted trees (<code>XGBoost</code>/<code>LightGBM</code>, e.g. <code>OpenFPL</code>) + betting-market implied odds + multi-horizon <code>HiGHS</code> MILP solve a full 38-GW season in <strong>~3 seconds on CPU</strong> with 100% legality. Our untuned 5-GW MILP hit <strong>2,411 pts</strong> on real 2024–25 (~Top 1–2% of 11M managers) at zero API cost.</p>
+        </div>
+        <div class="acard">
+          <div class="acard-k mono">Where LLMs Add Real Edge</div>
+          <h4>Thin Unstructured Extractor</h4>
+          <p>Instead of eyeballing 15-player knapsack math or 50%-profit arithmetic, a small cheap LLM belongs <strong>upstream of the solver</strong>—parsing manager press conferences, injury quotes, European rotation risk, and tactical role shifts into structured <code>expected_minutes</code> and <code>availability_prob</code> priors fed into MILP.</p>
+        </div>
+        <div class="acard">
+          <div class="acard-k mono">Why Benchmark LLMs Here</div>
+          <h4>Stress-Test for General Agents</h4>
+          <p>FPL is valuable as a frontier-AI benchmark precisely because pure LLMs struggle with it: it tests long-horizon planning under irreversible constraints, recency-bias resistance, contamination auditing, and whether an agent <strong>knows when to write and trust a Python/MILP solver (Tier 2)</strong>.</p>
+        </div>
+      </div>
+
+      <div class="callout blue">
+        <div class="callout-head mono">Takeaway · Production Architecture vs. Benchmark Science</div>
+        <p>
+          If your goal is maximizing FPL rank per dollar, <strong>do not put a $20/M-token reasoning LLM in the inner optimization loop</strong> — use tabular ML + rolling MILP, optionally augmented by a penny-cost LLM news parser. Use FPL-Arena instead as a high-signal, contamination-resistant testbed for evaluating autonomous agent reasoning, tool delegation, and long-horizon coherence.
+        </p>
+      </div>
+
+      <!-- Section 7: Engineering Lessons & Limitations -->
+      <h2 class="sec" id="limitations">7. Honest Failure Modes &amp; Harness Engineering Lessons</h2>
       <ul>
         <li><strong>Thinking-token truncation &amp; OpenRouter reasoning-cap non-adherence:</strong> Even when passing explicit <code>reasoning: {"max_tokens": 2048}</code>, upstream OpenRouter endpoints for <code>deepseek/deepseek-v4-pro</code> (<code>Relace</code>) and <code>google/gemini-4-neon</code> ignored the cap and exhausted the full 8,192 completion budget on internal chain-of-thought (<code>147k–158k</code> completion tokens across 18–20 calls for DeepSeek), causing <code>90–100%</code> fallback on DeepSeek and <code>50–60%</code> on Neon.</li>
         <li><strong>Schema prompt sensitivity in Tier 2:</strong> Omitting explicit JSON field names inside a tool wrapper caused <code>claude-opus-5.5</code> to miss on attempt 1 (<code>0%</code> first-try legality, self-correcting 100% on retry 1); embedding the full <code>ManagerAction</code> schema directly in the Tier-2 system prompt raised first-try legality to <code>70%</code> immediately.</li>
@@ -606,8 +637,8 @@
         <li><strong>Budget guardrails:</strong> Running parallel multi-turn reasoning models across 10 gameweeks consumed <code>$16.76</code> on OpenRouter; production benchmark runners should enforce hard per-run <code>--max-budget-usd</code> circuit breakers and inspect account-level credit endpoints rather than key limits.</li>
       </ul>
 
-      <!-- Section 7: Reproducibility -->
-      <h2 class="sec" id="reproduce">7. Reproducible Commands &amp; References</h2>
+      <!-- Section 8: Reproducibility -->
+      <h2 class="sec" id="reproduce">8. Reproducible Commands &amp; References</h2>
       <div class="code-block">
         <button class="copy-mini mono" onclick="copyText(this.nextElementSibling.textContent, this)">Copy</button>
         <pre># 1. Verify exact 2026/27 FPL rules engine, anonymizer, and agent harness (17/17 tests)
