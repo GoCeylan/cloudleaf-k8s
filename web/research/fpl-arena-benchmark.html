@@ -261,37 +261,37 @@
         </div>
         <h1>FPL-Arena: Benchmarking Frontier Models on Fantasy Premier League</h1>
         <p class="subtitle">
-          An exhaustive arXiv &amp; OpenAlex audit shows <strong>zero peer-reviewed or preprint benchmarks evaluate frontier LLMs on Fantasy Premier League</strong>. We built an exact 2026/27 FPL rules engine, a dual-track live/anonymized harness, and ran flagship models (<code>claude-opus-5.5</code>, <code>claude-sonnet-5.5</code>, <code>gpt-5.6-sol</code>, <code>gpt-5.6-terra</code>, <code>gemini-4-neon</code>) on real 2024–25 Premier League data—exposing <strong>+63 to +80 point retrospective contamination deltas</strong> in just 10 gameweeks and demonstrating how a sandboxed Python/HiGHS MILP loop lifts underlying expected decision quality above our 5-GW MILP baseline.
+          An exhaustive arXiv &amp; OpenAlex audit shows <strong>zero peer-reviewed or preprint benchmarks evaluate frontier LLMs on Fantasy Premier League</strong>. We built an exact 2026/27 FPL rules engine, a dual-track live/anonymized harness, and ran <strong>6 frontier models across 4 labs</strong> (<code>gpt-5.6-terra</code>, <code>gpt-5.6-sol</code>, <code>claude-opus-5.5</code>, <code>claude-sonnet-5.5</code>, <code>gemini-4-neon</code>, <code>deepseek-v4-pro</code>) on real 2024–25 Premier League data—exposing <strong>+18 to +80 point contamination deltas</strong>, finding <code>gpt-5.6-terra</code> tops clean zero-contamination play at <strong>609 pts</strong> (<code>$0.42</code>), and showing how a Tier-2 Python/HiGHS MILP sandbox lifts expected decision quality above our 5-GW MILP baseline.
         </p>
         <div class="meta-row mono">
           <span><strong>Author:</strong> Goksu Ceylan</span>
-          <span><strong>Date:</strong> December 7, 2026</span>
+          <span><strong>Date:</strong> December 8, 2026</span>
           <span><strong>Data:</strong> Real 2024–25 EPL (38 GWs) + Live 2026–27 GW15 Snapshot</span>
-          <span><strong>Tests:</strong> 17/17 Rules &amp; Harness Passing</span>
+          <span><strong>Models:</strong> 6 Frontier Models · 4 Labs · 17/17 Engine Tests</span>
         </div>
         <div class="action-bar">
           <a href="#leaderboard" class="btn primary mono">Interactive Leaderboard &rarr;</a>
-          <a href="#contamination" class="btn mono">Contamination Audit (+63–80 pts)</a>
+          <a href="#contamination" class="btn mono">Contamination Audit (+18–80 pts)</a>
           <a href="#architecture" class="btn mono">2026/27 Rules &amp; Architecture</a>
           <a href="/" class="btn">All Research Notes</a>
         </div>
 
         <div class="kpi-grid">
           <div class="kpi">
-            <div class="kpi-val mono" style="color:var(--red);">+63 to +80 pts</div>
-            <div class="kpi-lbl">10-GW Contamination Delta (Named vs. Entity-Anonymized real 2024–25 EPL)</div>
+            <div class="kpi-val mono" style="color:var(--red);">+18 to +80 pts</div>
+            <div class="kpi-lbl">10-GW Contamination Delta (Named vs. Anon across 4 clean model pairs)</div>
           </div>
           <div class="kpi">
-            <div class="kpi-val mono" style="color:var(--leaf);">2,411 pts</div>
-            <div class="kpi-lbl">Leakage-free 5-GW HiGHS MILP baseline on full real 38-GW 2024–25 season</div>
+            <div class="kpi-val mono" style="color:var(--leaf);">609 pts ($0.42)</div>
+            <div class="kpi-lbl"><code>gpt-5.6-terra</code> #1 clean zero-contamination score (beats 5-GW MILP 574)</div>
           </div>
           <div class="kpi">
             <div class="kpi-val mono" style="color:var(--blue);">+22.1 xPts</div>
-            <div class="kpi-lbl">Opus 5.5 Tier-2 Python/MILP sandbox lift over Tier-0 on zero-contamination data</div>
+            <div class="kpi-lbl">Opus 5.5 Tier-2 Python/MILP sandbox lift over Tier-0 (beats MILP xPts)</div>
           </div>
           <div class="kpi">
-            <div class="kpi-val mono" style="color:var(--amber);">0 / 7 arXiv</div>
-            <div class="kpi-lbl">Existing arXiv FPL papers benchmarking autonomous frontier LLM agents</div>
+            <div class="kpi-val mono" style="color:var(--amber);">2,411 pts</div>
+            <div class="kpi-lbl">Leakage-free 5-GW HiGHS MILP baseline on full real 38-GW 2024–25 EPL</div>
           </div>
         </div>
       </div>
@@ -399,6 +399,23 @@
               <span style="color:var(--leaf);">Anon (Track B2)</span>
               <div class="bar-track"><div class="bar-fill anon" style="width:81.1%;"></div></div>
               <span style="text-align:right;color:var(--ink);">535 pts</span>
+            </div>
+          </div>
+
+          <div class="delta-card">
+            <div class="delta-top">
+              <span class="delta-model mono">openai/gpt-5.6-terra <span style="color:var(--ink-3);font-weight:500;">(Tier 0, GW1–10 · #1 Clean Anon)</span></span>
+              <span class="delta-badge mono" style="color:var(--amber);">Contamination Delta: +18 pts (+24.0 xPts)</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--warm);">Named (Track B1)</span>
+              <div class="bar-track"><div class="bar-fill named" style="width:95.0%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">627 pts</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--leaf);">Anon (Track B2)</span>
+              <div class="bar-track"><div class="bar-fill anon" style="width:92.3%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">609 pts</span>
             </div>
           </div>
         </div>
@@ -583,7 +600,7 @@
       <!-- Section 6: Engineering Lessons & Limitations -->
       <h2 class="sec" id="limitations">6. Honest Failure Modes &amp; Harness Engineering Lessons</h2>
       <ul>
-        <li><strong>Thinking-token truncation on reasoning models:</strong> In our initial pilot at <code>max_tokens=8192</code>, both <code>google/gemini-4-neon</code> and <code>deepseek/deepseek-v4-pro</code> spent all 8,192 completion tokens on internal chain-of-thought before emitting JSON, triggering validator fallbacks (<code>60%</code> fallback on Named Neon, <code>50%</code> on Anon Neon). Future evaluations must set <code>max_tokens &ge; 24576</code> or explicitly cap reasoning effort.</li>
+        <li><strong>Thinking-token truncation &amp; OpenRouter reasoning-cap non-adherence:</strong> Even when passing explicit <code>reasoning: {"max_tokens": 2048}</code>, upstream OpenRouter endpoints for <code>deepseek/deepseek-v4-pro</code> (<code>Relace</code>) and <code>google/gemini-4-neon</code> ignored the cap and exhausted the full 8,192 completion budget on internal chain-of-thought (<code>147k–158k</code> completion tokens across 18–20 calls for DeepSeek), causing <code>90–100%</code> fallback on DeepSeek and <code>50–60%</code> on Neon.</li>
         <li><strong>Schema prompt sensitivity in Tier 2:</strong> Omitting explicit JSON field names inside a tool wrapper caused <code>claude-opus-5.5</code> to miss on attempt 1 (<code>0%</code> first-try legality, self-correcting 100% on retry 1); embedding the full <code>ManagerAction</code> schema directly in the Tier-2 system prompt raised first-try legality to <code>70%</code> immediately.</li>
         <li><strong>Horizon &amp; statistical power:</strong> This pilot spans <code>GW1–GW10</code> (10 gameweeks, single seed per model) to validate the harness and quantify contamination before full 38-GW and live GW20–38 multi-seed runs. Realized xPts dramatically lowers variance, but full-season conclusions require 38 GWs and 3–5 seeds.</li>
         <li><strong>Budget guardrails:</strong> Running parallel multi-turn reasoning models across 10 gameweeks consumed <code>$16.76</code> on OpenRouter; production benchmark runners should enforce hard per-run <code>--max-budget-usd</code> circuit breakers and inspect account-level credit endpoints rather than key limits.</li>
@@ -643,6 +660,7 @@ uv run fpl-arena snapshot-live --out data/live --tag T-90m</pre>
       { name: "gpt-5.6-terra", badge: "Named · T0", cls: "named", group: ["all","named"], net: 627, xpts: 543.2, ntg: null, cap: null, legal: 100, norm: 0.276, cost: 0.38 },
       { name: "gpt-5.6-sol", badge: "Named · T0", cls: "named", group: ["all","named"], net: 624, xpts: 578.9, ntg: -1.0, cap: 57.5, legal: 100, norm: 0.270, cost: 1.19 },
       { name: "claude-sonnet-5.5", badge: "Named · T0", cls: "named", group: ["all","named"], net: 623, xpts: 543.6, ntg: null, cap: null, legal: 90, norm: 0.268, cost: 0.50 },
+      { name: "gpt-5.6-terra", badge: "Anon · T0", cls: "anon", group: ["all","anon"], net: 609, xpts: 519.2, ntg: 80.0, cap: 48.3, legal: 90, norm: 0.237, cost: 0.42 },
       { name: "gemini-4-neon*", badge: "Named · T0", cls: "named", group: ["all","named"], net: 609, xpts: 555.7, ntg: null, cap: null, legal: 30, norm: 0.237, cost: 2.26 },
       { name: "claude-opus-5.5", badge: "Named · T0", cls: "named", group: ["all","named"], net: 598, xpts: 515.8, ntg: 8.0, cap: 64.5, legal: 100, norm: 0.213, cost: 0.87 },
       { name: "gemini-4-neon*", badge: "Anon · T0", cls: "anon", group: ["all","anon"], net: 598, xpts: 532.0, ntg: 23.0, cap: 87.5, legal: 50, norm: 0.213, cost: 0.61 },
@@ -655,7 +673,9 @@ uv run fpl-arena snapshot-live --out data/live --tag T-90m</pre>
       { name: "gpt-5.6-sol", badge: "Anon · T2 Python", cls: "t2", group: ["all","anon","t2"], net: 532, xpts: 529.8, ntg: 38.0, cap: 49.3, legal: 70, norm: 0.068, cost: 1.98 },
       { name: "claude-opus-5.5", badge: "Anon · T2 Python", cls: "t2", group: ["all","anon","t2"], net: 522, xpts: 529.9, ntg: -1.0, cap: 62.6, legal: 70, norm: 0.046, cost: 0.83 },
       { name: "dead_team", badge: "Baseline", cls: "base", group: ["all","anon","named","t2"], net: 501, xpts: 504.8, ntg: 0.0, cap: 37.0, legal: 100, norm: 0.000, cost: null },
-      { name: "random_legal", badge: "Floor", cls: "base", group: ["all","anon","named"], net: 23, xpts: 27.5, ntg: 0.0, cap: 16.7, legal: 100, norm: -1.048, cost: null }
+      { name: "deepseek-v4-pro*", badge: "Anon · T0 (CoT cap)", cls: "anon", group: ["all","anon"], net: 436, xpts: 455.8, ntg: 0.0, cap: 46.8, legal: 0, norm: -0.143, cost: 0.40 },
+      { name: "random_legal", badge: "Floor", cls: "base", group: ["all","anon","named"], net: 23, xpts: 27.5, ntg: 0.0, cap: 16.7, legal: 100, norm: -1.048, cost: null },
+      { name: "deepseek-v4-pro*", badge: "Named · T0 (CoT cap)", cls: "named", group: ["all","named"], net: 8, xpts: 9.5, ntg: 0.0, cap: 0.0, legal: 0, norm: -1.081, cost: 0.35 }
     ];
 
     const FULL38_ROWS = [
