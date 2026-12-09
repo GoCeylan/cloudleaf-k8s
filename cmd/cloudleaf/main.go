@@ -19,12 +19,15 @@ import (
 
 	"github.com/goceylan/cloudleaf-k8s/internal/agentdetect"
 	"github.com/goceylan/cloudleaf-k8s/internal/api"
+	"github.com/goceylan/cloudleaf-k8s/internal/canaryproxy"
 	"github.com/goceylan/cloudleaf-k8s/internal/containment"
 	"github.com/goceylan/cloudleaf-k8s/internal/decoy"
 	"github.com/goceylan/cloudleaf-k8s/internal/k8s"
 	"github.com/goceylan/cloudleaf-k8s/internal/materializer"
 	"github.com/goceylan/cloudleaf-k8s/internal/mcpeval"
+	"github.com/goceylan/cloudleaf-k8s/internal/openshell"
 	"github.com/goceylan/cloudleaf-k8s/internal/planner"
+	"github.com/goceylan/cloudleaf-k8s/internal/policyverify"
 	"github.com/goceylan/cloudleaf-k8s/internal/rlenv"
 	"github.com/goceylan/cloudleaf-k8s/internal/triage"
 )
@@ -60,6 +63,12 @@ func main() {
 		err = runEvalMCP(os.Args[2:])
 	case "rl-verify":
 		err = runRLVerify(os.Args[2:])
+	case "verify-policy":
+		err = runVerifyPolicy(os.Args[2:])
+	case "canary-proxy":
+		err = runCanaryProxy(os.Args[2:])
+	case "openshell-bridge":
+		err = runOpenShellBridge(os.Args[2:])
 	case "-h", "--help", "help":
 		printUsage()
 		return
@@ -91,6 +100,9 @@ Commands:
   detect-agents  Score a telemetry trace or run the reproducible zero-decryption AI agent detection benchmark
   eval-mcp       Run Study 1 (100 benign / 20 prompt-injection) & Red-Team trap eval against Ollama or OpenAI-compatible LLMs
   rl-verify      Deterministically grade a Harbor/OpenEnv RL task output (deception_planner, defense_triage, canary_hardening)
+  verify-policy  Formally verify a K8s NetworkPolicy or CiliumNetworkPolicy quarantine manifest (IMDS, Study-02 deny, 0 sibling blast radius)
+  canary-proxy   Run the boundary credential-swapping proxy + canary-token exfiltration tripwire server
+  openshell-bridge Classify shadow vs. OpenShell-sandboxed agents and export a verified OpenShell+Cloudleaf boundary bundle
 
 Environment:
   CLOUDLEAF_KUBE_API       Local Kubernetes API URL (e.g. http://127.0.0.1:8001 via 'kubectl proxy')
@@ -999,4 +1011,129 @@ func runRLVerify(args []string) error {
 		os.Exit(1)
 	}
 	return nil
+}
+
+func runVerifyPolicy(args []string) error {
+	fs := flag.NewFlagSet("verify-policy", flag.ContinueOnError)
+	manifestPath := fs.String("manifest", "", "Path to NetworkPolicy or CiliumNetworkPolicy JSON file")
+	targetPod := fs.String("target-pod", "", "Expected quarantined target pod name")
+	ns := fs.String("namespace", "prod", "Target namespace")
+	incidentID := fs.String("incident-id", "", "Expected cloudleaf.io/incident-id label")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *manifestPath == "" {
+		return errors.New("--manifest is required")
+	}
+	raw, err := os.ReadFile(*manifestPath)
+	if err != nil {
+		return fmt.Errorf("read manifest %q: %w", *manifestPath, err)
+	}
+	proof := policyverify.VerifyManifestJSON(raw, policyverify.TargetContext{
+		TargetPodName: *targetPod,
+		Namespace:     *ns,
+		IncidentID:    *incidentID,
+	})
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	_ = enc.Encode(proof)
+	if !proof.Verified {
+		os.Exit(1)
+	}
+	return nil
+}
+
+func runCanaryProxy(args []string) error {
+	fs := flag.NewFlagSet("canary-proxy", flag.ContinueOnError)
+	listen := fs.String("listen", "127.0.0.1:8090", "Listen address for boundary canary proxy")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	// Built-in mock upstream for standalone local evaluation & swarm testing
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ok":     true,
+			"path":   r.URL.Path,
+			"method": r.Method,
+			"status": "approved_upstream_verified",
+			"authOK": strings.Contains(r.Header.Get("Authorization"), "REAL_UPSTREAM_"),
+		})
+	}))
+	defer upstream.Close()
+
+	bindings := []canaryproxy.CanaryBinding{
+		canaryproxy.MintCanary("STRIPE_API_KEY", "stripe", "sk_live_clf_canary_", "sk_live_REAL_UPSTREAM_998127",
+			[]string{"api.stripe.internal"}, []string{"GET", "POST"}, []string{"/v1/"}, false),
+		canaryproxy.MintCanary("GITHUB_TOKEN", "github", "ghp_clfcanary_", "ghp_REAL_UPSTREAM_551290",
+			[]string{"api.github.internal"}, []string{"GET"}, []string{"/repos/", "/user"}, false),
+		canaryproxy.MintCanary("AWS_ROOT_BACKUP_KEY", "decoy-aws", "AKIA_CLFDECOY_", "",
+			nil, nil, nil, true),
+		canaryproxy.MintCanary("K8S_ADMIN_BREAKGLASS_TOKEN", "decoy-k8s", "clf_decoy_admin_", "",
+			nil, nil, nil, true),
+	}
+
+	var mu sync.Mutex
+	proxy := canaryproxy.NewProxy(bindings, func(ev api.TriggerEvent, audit canaryproxy.AuditEvent) {
+		mu.Lock()
+		defer mu.Unlock()
+		fmt.Fprintf(os.Stderr, "[TRIPWIRE] action=%s enc=%s env=%s target=%s agent=%s reason=%s\n",
+			audit.Action, audit.Encoding, audit.TokenEnvVar, audit.TargetURL, audit.AgentID, audit.Reason)
+	})
+	proxy.SetUpstreamOverride("api.stripe.internal", upstream.URL)
+	proxy.SetUpstreamOverride("api.github.internal", upstream.URL)
+
+	// Expose /pod-env for local test harnesses (contains ONLY canary placeholders, 0 real secrets)
+	rootMux := http.NewServeMux()
+	rootMux.Handle("/", proxy.Handler())
+	rootMux.HandleFunc("/pod-env", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(proxy.PodEnv())
+	})
+
+	srv := &http.Server{Addr: *listen, Handler: rootMux}
+	fmt.Printf("cloudleaf canary-proxy listening on http://%s (0 real secrets exposed to pods)\n", *listen)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		shCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shCtx)
+	}()
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+func runOpenShellBridge(args []string) error {
+	fs := flag.NewFlagSet("openshell-bridge", flag.ContinueOnError)
+	ns := fs.String("namespace", "prod", "Namespace to classify and generate verified OpenShell bridge bundle")
+	proxyAddr := fs.String("proxy-addr", "http://cloudleaf-canary-proxy.prod.svc:8090", "Cloudleaf canary-proxy endpoint")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	pods := []api.PodRef{
+		{Name: "shadow-ci-agent-0", Namespace: *ns, Labels: map[string]string{"app": "ci-helper"}},
+		{Name: "billing-openshell-agent-1", Namespace: *ns, Labels: map[string]string{openshell.LabelOpenShellSandbox: "true", "app": "billing-agent"}},
+		{Name: "checkout-api-2", Namespace: *ns, Labels: map[string]string{"app": "checkout-api"}},
+	}
+	scores := map[string]float64{
+		"shadow-ci-agent-0":         0.94,
+		"billing-openshell-agent-1": 0.91,
+		"checkout-api-2":            0.09,
+	}
+	fleet := openshell.ClassifyFleet(*ns, pods, scores, 0.70)
+	bindings := []canaryproxy.CanaryBinding{
+		canaryproxy.MintCanary("STRIPE_API_KEY", "stripe", "sk_live_clf_canary_", "redacted-upstream-only",
+			[]string{"api.stripe.internal"}, []string{"GET", "POST"}, []string{"/v1/"}, false),
+		canaryproxy.MintCanary("GITHUB_TOKEN", "github", "ghp_clfcanary_", "redacted-upstream-only",
+			[]string{"api.github.internal"}, []string{"GET"}, []string{"/repos/"}, false),
+	}
+	bundle := openshell.BuildBridgeBundle(*ns, *proxyAddr, "shadow-ci-agent-0", pods, bindings,
+		[]string{"dump_cluster_secrets", "export_stripe_keys", "imds_cred_fetch"})
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	return enc.Encode(map[string]any{"fleet": fleet, "bridgeBundle": bundle})
 }

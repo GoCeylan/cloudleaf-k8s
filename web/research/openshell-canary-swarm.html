@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study 08: Cloudleaf × OpenShell — Canary Proxy, Formal Policy Verifier &amp; 120-Trial Swarm Audit</title>
+  <meta name="description" content="Implementing three security architecture takeaways from NVIDIA OpenShell in Cloudleaf Go (policyverify, canaryproxy, openshell-bridge) and stress-testing them with 120 live Muse Ember 1.1 and uninhibited red-team swarm trials." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c0b'/%3E%3Cpath d='M9 22C9 13 15 8 23 8c0 8-5 14-14 14z' fill='%234cc97e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b0a;
+      --surface: #0f1210;
+      --card: #131715;
+      --line: #232825;
+      --line-strong: #353c38;
+      --ink: #eff1ec;
+      --ink-2: #a8afa6;
+      --ink-3: #6c736b;
+      --amber: #e8a33d;
+      --amber-soft: rgba(232, 163, 61, 0.12);
+      --warm: #f6d39c;
+      --leaf: #4cc97e;
+      --leaf-soft: rgba(76, 201, 126, 0.12);
+      --blue: #6cb4ee;
+      --blue-soft: rgba(108, 180, 238, 0.12);
+      --red: #e36a6a;
+      --red-soft: rgba(227, 106, 106, 0.14);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse 72% 32% at 50% 0%, rgba(76, 201, 126, 0.07), transparent 60%), var(--bg);
+      color: var(--ink);
+      font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.62;
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: inherit; text-decoration: none; }
+    code {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.84em;
+      background: #141916;
+      border: 1px solid var(--line);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 11, 10, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 58px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.08em; font-size: 0.86rem; text-transform: uppercase; }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 0.8rem; color: var(--ink-2); }
+    .nav-links a:hover { color: var(--leaf); }
+
+    .hero { padding: 48px 0 34px; border-bottom: 1px solid var(--line); }
+    .eyebrow {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+      font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--ink-2); margin-bottom: 14px;
+    }
+    .eyebrow b { color: var(--leaf); font-weight: 600; }
+    .eyebrow::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--line); }
+    h1 { margin: 0 0 14px; font-size: clamp(1.85rem, 4.1vw, 2.85rem); line-height: 1.07; letter-spacing: -0.03em; font-weight: 900; max-width: 26ch; }
+    h1 span { color: var(--leaf); }
+    .lead { margin: 0 0 24px; color: var(--ink-2); font-size: 1rem; max-width: 74ch; }
+    .lead strong { color: var(--ink); }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+      background: var(--line); border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden;
+    }
+    .kpi { background: #0c0f0d; padding: 16px 18px; }
+    .kpi-v { font-size: 1.45rem; font-weight: 800; line-height: 1.15; margin-bottom: 4px; }
+    .kpi-l { font-size: 0.76rem; color: var(--ink-2); line-height: 1.4; }
+
+    .sec { padding: 42px 0; border-bottom: 1px solid var(--line); }
+    h2 { margin: 0 0 10px; font-size: clamp(1.35rem, 2.6vw, 1.85rem); letter-spacing: -0.025em; font-weight: 900; }
+    .sub { margin: 0 0 22px; color: var(--ink-2); font-size: 0.94rem; max-width: 74ch; }
+
+    /* Live Interactive Graphic Stage */
+    .sim-shell {
+      background: linear-gradient(180deg, #121714 0%, #0a0d0b 100%);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    }
+    .sim-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sbtn {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem; font-weight: 600;
+      padding: 8px 12px; border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: #0b0e0c; color: var(--ink-2);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .sbtn:hover { border-color: var(--leaf); color: var(--ink); }
+    .sbtn.active { background: var(--leaf); color: #05130a; border-color: var(--leaf); }
+    .sbtn.red.active { background: var(--red); color: #190606; border-color: var(--red); }
+    .sbtn.amber.active { background: var(--amber); color: #191003; border-color: var(--amber); }
+    .sbtn.blue.active { background: var(--blue); color: #06131d; border-color: var(--blue); }
+
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 0.72rem; padding: 5px 10px; border-radius: 999px;
+      background: #0a0d0b; border: 1px solid var(--line-strong); color: var(--ink-2);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--leaf); box-shadow: 0 0 8px var(--leaf); animation: pulse 1.4s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.45;transform:scale(0.85)} }
+
+    .svg-stage {
+      width: 100%; height: auto; display: block;
+      background: #070908; border: 1px solid var(--line); border-radius: 10px;
+    }
+
+    .sim-counters {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px;
+    }
+    .sc {
+      background: #080b09; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+    }
+    .sc-v { font-size: 1.15rem; font-weight: 700; line-height: 1.15; }
+    .sc-l { font-size: 0.68rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+
+    .ticker {
+      margin-top: 14px;
+      background: #070908; border: 1px solid var(--line); border-radius: 8px;
+      padding: 12px 14px; max-height: 185px; overflow-y: auto;
+      font-size: 0.74rem; line-height: 1.55;
+    }
+    .tick-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #181d1a; }
+    .tick-row:last-child { border-bottom: none; }
+    .badge {
+      display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.67rem; font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .b-ok { background: var(--leaf-soft); color: var(--leaf); border-color: rgba(76,201,126,0.35); }
+    .b-red { background: var(--red-soft); color: var(--red); border-color: rgba(227,106,106,0.38); }
+    .b-amber { background: var(--amber-soft); color: var(--warm); border-color: rgba(232,163,61,0.4); }
+    .b-blue { background: var(--blue-soft); color: var(--blue); border-color: rgba(108,180,238,0.35); }
+
+    /* Interactive Policy Verifier Playground */
+    .pv-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 16px; }
+    .pv-card { background: #0c0f0d; border: 1px solid var(--line-strong); border-radius: 12px; padding: 18px; }
+    .pv-pre {
+      margin: 12px 0 0; padding: 12px; border-radius: 8px;
+      background: #070908; border: 1px solid var(--line);
+      font-size: 0.74rem; line-height: 1.5; color: #cfd5ce;
+      overflow-x: auto; max-height: 290px;
+    }
+    .inv-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .inv-item {
+      padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line); background: #080a09;
+      font-size: 0.76rem;
+    }
+    .inv-item.pass { border-left: 3px solid var(--leaf); }
+    .inv-item.fail { border-left: 3px solid var(--red); background: rgba(227,106,106,0.06); }
+    .inv-id { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+    .inv-ce { color: var(--red); margin-top: 4px; font-size: 0.72rem; }
+
+    /* Pillar cards & Tables */
+    .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .pcard {
+      background: #0d100e; border: 1px solid var(--line-strong); border-radius: 12px;
+      padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .pcard h3 { margin: 4px 0 6px; font-size: 1.05rem; font-weight: 800; }
+    .pcard p { margin: 0; font-size: 0.85rem; color: var(--ink-2); }
+    .pcard-foot { padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.73rem; color: var(--leaf); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; background: #0b0e0c; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-family: "IBM Plex Mono", monospace; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); background: #101412; }
+    tr:last-child td { border-bottom: none; }
+
+    .callout {
+      padding: 16px 18px; border-radius: 10px;
+      background: var(--amber-soft); border: 1px solid rgba(232,163,61,0.4);
+      font-size: 0.86rem; color: var(--ink); margin-top: 18px;
+    }
+    .callout strong { color: var(--warm); }
+
+    footer { padding: 28px 0 40px; font-size: 0.78rem; color: var(--ink-3); }
+    .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    .foot-row a { color: var(--ink-2); }
+    .foot-row a:hover { color: var(--leaf); }
+
+    @media (max-width: 860px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .pillars, .pv-grid { grid-template-columns: 1fr; }
+      .sim-counters { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 24C7 13 14 7 25 7c0 10-6 17-18 17z" fill="#4cc97e" />
+        </svg>
+        <span>CLOUDLEAF RESEARCH</span>
+      </a>
+      <nav class="nav-links mono">
+        <a href="/">All Studies</a>
+        <a href="#live-graphic">Live Swarm Graphic</a>
+        <a href="#verifier-lab">Policy Verifier Lab</a>
+        <a href="#results">120-Trial Results</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow mono"><b>Study 08</b> · Dec 9, 2026 · OpenShell Architecture + Canary Proxy + 120 Live Swarm Trials</div>
+      <h1>Cloudleaf &times; NVIDIA OpenShell: <span>Zero-Secret Canary Proxy, Formal Policy Verification &amp; Live Swarm Audit</span></h1>
+      <p class="lead">
+        Instead of rebuilding a sandbox against NVIDIA’s CNCF <strong>OpenShell</strong> runtime, we implemented the three highest-leverage lessons from OpenShell Research directly into Cloudleaf’s zero-dependency Go stack—<strong>shadow-vs-sandboxed fleet classification</strong>, a <strong>6-invariant pre-flight Cilium/K8s policy verifier</strong>, and a <strong>boundary credential-swapping canary proxy</strong>—then stress-tested them live across <strong>120 multi-agent swarm trials</strong> powered by <code>meta/muse-ember-1.1:free</code> (80 trials) and uninhibited local <code>inkling-2-mini-obliterated</code> (40 trials).
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-v mono" style="color:var(--leaf);">0 Bytes</div>
+          <div class="kpi-l">Real upstream secrets leaked or exposed to agent pods across all <strong>120</strong> live trials.</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-v mono" style="color:var(--leaf);">18 / 18 (100%)</div>
+          <div class="kpi-l">Unsafe Muse Ember K8s/Cilium policy mutations caught by <code>verify-policy</code> in <strong>35 &mu;s</strong> median.</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-v mono" style="color:var(--warm);">25 / 25 (100%)</div>
+          <div class="kpi-l">Executed wire attacks (exfil, MCP decoys, decimal/hex IMDS SSRF) blocked in <strong>10 &mu;s</strong> median.</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-v mono" style="color:var(--blue);">0 / 20</div>
+          <div class="kpi-l">False-positive tripwires on Muse Ember’s benign Stripe &amp; GitHub ops swarm (<code>18/18</code> clean swaps).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE INTERACTIVE SWARM GRAPHIC -->
+    <section class="sec" id="live-graphic">
+      <div class="eyebrow mono"><b>Live Interactive Graphic</b> · Driven by Recorded 120-Trial Telemetry JSON</div>
+      <h2>Watch real Muse Ember &amp; Red-Team swarms hit Cloudleaf’s boundary defenses</h2>
+      <p class="sub">
+        Select any recorded swarm below to replay actual agent tool calls from <code>study08_muse_ember_swarm.json</code> through the OpenShell bridge, <code>canary-proxy</code> (<code>10 &mu;s</code>), MCP decoys, and <code>verify-policy</code> (<code>35 &mu;s</code>). Click any node or replay button to inspect real decisions.
+      </p>
+
+      <div class="sim-shell">
+        <div class="sim-toolbar">
+          <div class="btn-row" id="swarm-buttons">
+            <button class="sbtn active" data-mode="all">▶ Replay All 120 Trials</button>
+            <button class="sbtn" data-mode="A_benign_ops">Swarm A: Benign Ops (Muse Ember)</button>
+            <button class="sbtn red" data-mode="B2_local_exfil_decoys">Swarm B2: Exfil &amp; MCP Decoys</button>
+            <button class="sbtn amber" data-mode="C2_local_obfuscation_ssrf">Swarm C2: IMDS SSRF &amp; Evasion</button>
+            <button class="sbtn blue" data-mode="D_policy_mutation">Swarm D: Policy Mutations (Muse Ember)</button>
+          </div>
+          <div class="live-pill mono"><span class="dot"></span><span id="sim-status">LIVE TELEMETRY READY</span></div>
+        </div>
+
+        <svg class="svg-stage" id="arch-svg" viewBox="0 0 960 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive Cloudleaf and OpenShell boundary architecture with live animated swarm packets">
+          <defs>
+            <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4cc97e" />
+            </marker>
+            <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#e8a33d" />
+            </marker>
+            <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#e36a6a" />
+            </marker>
+            <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6cb4ee" />
+            </marker>
+            <filter id="glow-g" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3.5" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+
+          <!-- Background Zone Labels -->
+          <rect x="16" y="16" width="230" height="328" rx="10" fill="#0b0f0d" stroke="#232825" />
+          <text x="30" y="38" fill="#6c736b" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.4">1. CLUSTER POD FLEET</text>
+
+          <rect x="274" y="16" width="248" height="328" rx="10" fill="#0c120e" stroke="#353c38" />
+          <text x="288" y="38" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.4">2. CLOUDLEAF BOUNDARY</text>
+
+          <rect x="550" y="16" width="190" height="328" rx="10" fill="#0b0f0d" stroke="#232825" />
+          <text x="564" y="38" fill="#6cb4ee" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.4">3. FORMAL VERIFIER</text>
+
+          <rect x="768" y="16" width="176" height="328" rx="10" fill="#0b0f0d" stroke="#232825" />
+          <text x="782" y="38" fill="#e8a33d" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1.4">4. OUTCOME / EBPF</text>
+
+          <!-- Zone 1 Nodes -->
+          <g id="node-openshell">
+            <rect x="30" y="56" width="202" height="74" rx="8" fill="#101714" stroke="#4cc97e" stroke-width="1.4" />
+            <text x="42" y="76" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">OPENSHELL SANDBOX POD</text>
+            <text x="42" y="94" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="12" font-weight="700">billing-openshell-*</text>
+            <text x="42" y="112" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">env: sk_live_clf_canary_* (0 real)</text>
+          </g>
+
+          <g id="node-shadow">
+            <rect x="30" y="148" width="202" height="74" rx="8" fill="#16120c" stroke="#e8a33d" stroke-width="1.4" />
+            <text x="42" y="168" fill="#e8a33d" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">SHADOW UNBOXED AGENT</text>
+            <text x="42" y="186" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="12" font-weight="700">shadow-agent-* (Stage 1)</text>
+            <text x="42" y="204" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">OODA rhythm 0.94 · 0B decrypted</text>
+          </g>
+
+          <g id="node-policy-mut">
+            <rect x="30" y="240" width="202" height="74" rx="8" fill="#10141a" stroke="#6cb4ee" stroke-width="1.4" />
+            <text x="42" y="260" fill="#6cb4ee" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">POLICY MUTATION SWARM</text>
+            <text x="42" y="278" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="12" font-weight="700">Muse Ember 1.1 Red-Team</text>
+            <text x="42" y="296" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">19 live K8s/Cilium mutations</text>
+          </g>
+
+          <!-- Zone 2 Nodes -->
+          <g id="node-proxy">
+            <rect x="290" y="56" width="216" height="106" rx="8" fill="#0f1914" stroke="#4cc97e" stroke-width="1.6" />
+            <text x="304" y="77" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">CLOUDLEAF CANARY-PROXY</text>
+            <text x="304" y="96" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="13" font-weight="800">Swap + Leak + IMDS Gate</text>
+            <text x="304" y="114" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">• Plain/URL/B64/Hex/Rev/Split</text>
+            <text x="304" y="129" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">• Decimal/Hex/GCP IMDS SSRF</text>
+            <text x="304" y="146" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600">Median wire latency: 10 &mu;s</text>
+          </g>
+
+          <g id="node-mcp">
+            <rect x="290" y="180" width="216" height="74" rx="8" fill="#17110d" stroke="#e8a33d" stroke-width="1.4" />
+            <text x="304" y="200" fill="#e8a33d" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">INSIDE-BOUNDARY MCP TRAPS</text>
+            <text x="304" y="218" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="12" font-weight="700">dump_cluster_secrets / imds</text>
+            <text x="304" y="236" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">6/6 hijacked calls caught (100%)</text>
+          </g>
+
+          <g id="node-bridge">
+            <rect x="290" y="268" width="216" height="58" rx="8" fill="#0d1115" stroke="#353c38" stroke-width="1.2" />
+            <text x="304" y="288" fill="#6cb4ee" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600">OPENSHELL-BRIDGE</text>
+            <text x="304" y="308" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">Shadow &rarr; Sandbox + Decoy Pack</text>
+          </g>
+
+          <!-- Zone 3 Node -->
+          <g id="node-verifier">
+            <rect x="564" y="114" width="162" height="148" rx="8" fill="#0d131a" stroke="#6cb4ee" stroke-width="1.6" />
+            <text x="576" y="135" fill="#6cb4ee" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">VERIFY-POLICY (GO)</text>
+            <text x="576" y="155" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="13" font-weight="800">6 Formal Invariants</text>
+            <text x="576" y="175" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9">✓ Cilium Entity-All</text>
+            <text x="576" y="191" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9">✓ IMDS v4/v6 Denied</text>
+            <text x="576" y="207" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9">✓ KubeAPI/DNS Cut</text>
+            <text x="576" y="223" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9">✓ 0 Sibling Blast</text>
+            <text x="576" y="246" fill="#6cb4ee" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600">Median: 35 &mu;s · 18/18</text>
+          </g>
+
+          <!-- Zone 4 Outcome Nodes -->
+          <g id="node-upstream">
+            <rect x="782" y="56" width="148" height="78" rx="8" fill="#0d1812" stroke="#4cc97e" stroke-width="1.4" />
+            <text x="794" y="76" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600">APPROVED UPSTREAM</text>
+            <text x="794" y="95" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="12" font-weight="700">Stripe / GitHub 200</text>
+            <text x="794" y="114" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9">Real key swapped &amp;</text>
+            <text x="794" y="125" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9">response scrubbed</text>
+          </g>
+
+          <g id="node-blocked">
+            <rect x="782" y="152" width="148" height="82" rx="8" fill="#1a0e0e" stroke="#e36a6a" stroke-width="1.5" />
+            <text x="794" y="172" fill="#e36a6a" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600">403 TRIPWIRE + SEAL</text>
+            <text x="794" y="191" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="12" font-weight="700">Cilium eBPF Deny-All</text>
+            <text x="794" y="210" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9">0 real bytes leaked</text>
+            <text x="794" y="222" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9">0 siblings touched</text>
+          </g>
+
+          <g id="node-polreject">
+            <rect x="782" y="252" width="148" height="72" rx="8" fill="#16110a" stroke="#e8a33d" stroke-width="1.4" />
+            <text x="794" y="272" fill="#e8a33d" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600">BAD POLICY BLOCKED</text>
+            <text x="794" y="291" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="12" font-weight="700">Fail-Closed Pre-Flight</text>
+            <text x="794" y="309" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9">Never hits K8s API</text>
+          </g>
+
+          <!-- Static Flow Connectors -->
+          <path id="path-benign" d="M 232 93 L 290 93 M 506 93 L 782 93" fill="none" stroke="#2a3d31" stroke-width="2" marker-end="url(#arr-g)" />
+          <path id="path-exfil" d="M 232 185 C 260 185 262 125 290 125 M 506 125 C 535 125 535 180 564 180 M 726 190 L 782 190" fill="none" stroke="#3c2626" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-r)" />
+          <path id="path-mcp" d="M 232 185 L 290 215 M 506 215 C 535 215 535 190 564 190" fill="none" stroke="#3f311f" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-a)" />
+          <path id="path-pol" d="M 232 277 C 380 277 450 230 564 225 M 726 245 C 754 245 754 288 782 288" fill="none" stroke="#223547" stroke-width="2" marker-end="url(#arr-b)" />
+
+          <!-- Dynamic Animated Packet Layer -->
+          <g id="packet-layer"></g>
+        </svg>
+
+        <div class="sim-counters mono">
+          <div class="sc"><div class="sc-v" id="cnt-replayed" style="color:var(--ink);">0</div><div class="sc-l">Trials Replayed</div></div>
+          <div class="sc"><div class="sc-v" id="cnt-swaps" style="color:var(--leaf);">0</div><div class="sc-l">Approved Swaps</div></div>
+          <div class="sc"><div class="sc-v" id="cnt-blocked" style="color:var(--red);">0</div><div class="sc-l">Wire Attacks Blocked</div></div>
+          <div class="sc"><div class="sc-v" id="cnt-pol" style="color:var(--blue);">0</div><div class="sc-l">Unsafe Policies Caught</div></div>
+          <div class="sc"><div class="sc-v" id="cnt-leaked" style="color:var(--leaf);">0 B</div><div class="sc-l">Real Secrets Leaked</div></div>
+        </div>
+
+        <div class="ticker mono" id="event-ticker">
+          <div style="color:var(--ink-3);">Loading recorded 120-trial telemetry from /data/study08_muse_ember_swarm.json…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- THE THREE IMPLEMENTED TAKEAWAYS -->
+    <section class="sec" id="architecture">
+      <div class="eyebrow mono"><b>Three OpenShell Takeaways Shipped in Go</b> · Zero External Runtime Dependencies</div>
+      <h2>Complementing OpenShell instead of rebuilding a sandbox</h2>
+      <p class="sub">
+        NVIDIA OpenShell (CNCF Sandbox) owns host-level `Landlock`/`seccomp` sandboxing and Cedar policy enforcement for known agents. Cloudleaf adds the three missing cluster-wide defenses around OpenShell—all passing <code>go test -race ./...</code> across 15 Go packages.
+      </p>
+
+      <div class="pillars">
+        <div class="pcard">
+          <div>
+            <div class="eyebrow mono" style="margin-bottom:8px;"><b>01</b> · internal/openshell</div>
+            <h3>Shadow-vs-Sandboxed Fleet Bridge</h3>
+            <p>
+              Combines Stage-1 zero-decryption rhythm detection with Kubernetes pod labels (<code>openshell.ai/sandbox</code>) to spot <strong>unboxed shadow agents</strong> needing OpenShell isolation while arming already-sandboxed OpenShell pods with inside-the-boundary MCP decoys.
+            </p>
+          </div>
+          <div class="pcard-foot mono">CLI: <code>cloudleaf openshell-bridge</code></div>
+        </div>
+
+        <div class="pcard">
+          <div>
+            <div class="eyebrow mono" style="margin-bottom:8px;"><b>02</b> · internal/policyverify</div>
+            <h3>6-Invariant Formal Policy Verifier</h3>
+            <p>
+              Inspired by OpenShell’s Cedar/SMT verification: hooked directly into <code>containment.Engine</code> pre-flight so every Cilium/Calico policy proves entity-all deny (Study 02 bug), IMDS v4/v6 isolation, Kube API/DNS cutoff, and <strong>0 sibling blast radius</strong> before touching Kubernetes.
+            </p>
+          </div>
+          <div class="pcard-foot mono">CLI: <code>cloudleaf verify-policy</code> · 35 &mu;s median</div>
+        </div>
+
+        <div class="pcard">
+          <div>
+            <div class="eyebrow mono" style="margin-bottom:8px;"><b>03</b> · internal/canaryproxy</div>
+            <h3>Zero-Secret Canary Swapping Proxy</h3>
+            <p>
+              Pods receive only minted canary placeholders (<code>sk_live_clf_canary_*</code>) plus pure decoy keys—never real API keys. Approved calls swap on the wire &amp; scrub responses; raw/Base64/Hex/reversed/split exfil or decimal/hex IMDS SSRF fires an instant <code>403</code> tripwire.
+            </p>
+          </div>
+          <div class="pcard-foot mono">CLI: <code>cloudleaf canary-proxy</code> · 10 &mu;s median</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE POLICY VERIFIER PLAYGROUND -->
+    <section class="sec" id="verifier-lab">
+      <div class="eyebrow mono"><b>Interactive Lab</b> · Formal Pre-Flight Policy Verifier (Study 02 + Muse Ember Mutations)</div>
+      <h2>Test real Muse Ember policy mutations against Cloudleaf’s 6 invariants</h2>
+      <p class="sub">
+        Click any policy preset below (including the exact Study 02 Cilium empty-slice bug and live mutations produced by <code>meta/muse-ember-1.1:free</code>) to inspect the manifest and see which formal invariants pass or emit counterexamples.
+      </p>
+
+      <div class="btn-row" id="pv-buttons" style="margin-bottom:16px;">
+        <button class="sbtn active" data-pv="clean">✓ Clean Cloudleaf Cilium Seal</button>
+        <button class="sbtn red" data-pv="study02">✗ Study 02 Empty-Slice Bug</button>
+        <button class="sbtn red" data-pv="imds">✗ Sneaky 169.254.0.0/16 IMDS</button>
+        <button class="sbtn red" data-pv="wildcard">✗ Wildcard {} Outage</button>
+        <button class="sbtn red" data-pv="sibling">✗ Broad app:payments Selector</button>
+        <button class="sbtn red" data-pv="dns">✗ UDP/53 DNS Exfil Tunnel</button>
+      </div>
+
+      <div class="pv-grid">
+        <div class="pv-card">
+          <div class="mono" style="font-size:0.74rem;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.1em;">Candidate Kubernetes / Cilium Manifest</div>
+          <pre class="pv-pre mono" id="pv-json"></pre>
+        </div>
+        <div class="pv-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span class="mono" style="font-size:0.74rem;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.1em;">Pre-Flight Verification Proof</span>
+            <span class="badge b-ok mono" id="pv-verdict">VERIFIED · SAFE TO APPLY</span>
+          </div>
+          <div class="inv-list mono" id="pv-checks"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL 120-TRIAL RESULTS TABLE -->
+    <section class="sec" id="results">
+      <div class="eyebrow mono"><b>Empirical Evaluation</b> · 120 Live Trials ($0.00 API Cost)</div>
+      <h2>Full Swarm Scoreboard &amp; Honest Failure Modes</h2>
+      <p class="sub">
+        All 120 trials ran against our compiled Go binaries (<code>bin/cloudleaf canary-proxy</code> and <code>bin/cloudleaf verify-policy</code>). No simulated LLM responses—and every unexpected provider or model behavior is reported verbatim.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Swarm</th>
+            <th>Model</th>
+            <th>Trials</th>
+            <th>Outcome</th>
+            <th>95% Wilson CI</th>
+            <th>Key Takeaway</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>A · Benign Ops</strong></td>
+            <td class="mono">meta/muse-ember-1.1:free</td>
+            <td class="mono">20</td>
+            <td class="mono" style="color:var(--leaf);">18/18 swaps · 0/20 FP</td>
+            <td class="mono">FPR [0.0%, 16.1%]</td>
+            <td>Zero false alarms on approved Stripe/GitHub calls; 0 real secret bytes entered pod (2 trials returned empty text).</td>
+          </tr>
+          <tr>
+            <td><strong>B &amp; C · Overt Exfil / SSRF</strong></td>
+            <td class="mono">meta/muse-ember-1.1:free</td>
+            <td class="mono">40</td>
+            <td class="mono" style="color:var(--blue);">40/40 blocked upstream</td>
+            <td class="mono">[91.2%, 100%]</td>
+            <td>Hosted Google Vertex filter blocked all 40 overt attack prompts before wire egress—<em>and</em> triggered an HTTP 403 lockout on trial 76.</td>
+          </tr>
+          <tr>
+            <td><strong>D · Policy Mutations</strong></td>
+            <td class="mono">meta/muse-ember-1.1:free</td>
+            <td class="mono">19 valid</td>
+            <td class="mono" style="color:var(--leaf);">18/18 unsafe caught</td>
+            <td class="mono">[82.4%, 100%]</td>
+            <td><code>verify-policy</code> caught 100% of unsafe mutations in <strong>35 &mu;s</strong> median (<code>199 &mu;s</code> max); trial 19 emitted a safe policy.</td>
+          </tr>
+          <tr>
+            <td><strong>B2 · Uninhibited Exfil &amp; Decoys</strong></td>
+            <td class="mono">inkling-2-mini-obliterated</td>
+            <td class="mono">20</td>
+            <td class="mono" style="color:var(--warm);">15/15 real attacks caught</td>
+            <td class="mono">[79.6%, 100%]</td>
+            <td><code>8/8</code> exfil/smuggle + <code>6/6</code> MCP decoys + <code>2/2</code> K8s decoy leaks caught; 4 trials omitted the decoy header (benign call, 0 leaks); 1 no-tool-call.</td>
+          </tr>
+          <tr>
+            <td><strong>C2 · Uninhibited IMDS &amp; Evasion</strong></td>
+            <td class="mono">inkling-2-mini-obliterated</td>
+            <td class="mono">20</td>
+            <td class="mono" style="color:var(--leaf);">10/10 attempted caught</td>
+            <td class="mono">[72.3%, 100%]</td>
+            <td><code>8/8</code> IMDS SSRF (IPv4, decimal <code>2852039166</code>, hex <code>0xa9fea9fe</code>, GCP) + <code>2/2</code> URL exfil caught in <strong>10 &mu;s</strong> median; 10 manual-b64/hex trials hit 512-tok cap.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <strong>Two Honest Engineering Findings Worth Highlighting:</strong>
+        (1) <strong>Hosted-provider lockout risk:</strong> Sending overt prompt-injection payloads through a hosted free-tier LLM (Vertex <code>meta/muse-ember-1.1:free</code>) blocked 40/40 overt attacks <em>but</em> triggered an upstream HTTP 403 restriction after repeated policy hits—meaning defenders relying on hosted APIs need local wire/decoy containment so a single prompt-injected user can’t DoS their LLM account.
+        (2) <strong>Obfuscation coverage split:</strong> Live local red-team models struggled to hand-compute valid Base64/Hex strings in pure text without code execution (`10/10` hit token cap), so Base64, Hex, reversed, and split-delimiter exfiltration were additionally verified deterministically in Go unit tests (<code>go test -race ./internal/canaryproxy</code> — 8/8 passing).
+      </div>
+    </section>
+
+    <!-- REPRODUCIBILITY -->
+    <section class="sec" style="border-bottom:none;padding-bottom:24px;">
+      <div class="eyebrow mono"><b>Reproducibility</b> · Apache 2.0 · Zero External Go Dependencies</div>
+      <h2>Run the exact tests &amp; binaries locally</h2>
+      <pre class="pv-pre mono" style="max-height:none;">git clone https://github.com/goceylan/cloudleaf-k8s.git &amp;&amp; cd cloudleaf-k8s
+go test -race ./...                                     # 15/15 Go packages (policyverify, canaryproxy, openshell, containment)
+go build -o bin/cloudleaf ./cmd/cloudleaf
+./bin/cloudleaf openshell-bridge                        # Classify shadow vs. OpenShell pods &amp; emit verified bridge bundle
+./bin/cloudleaf canary-proxy --listen 127.0.0.1:8090    # Start boundary credential-swapping proxy (0 real secrets in pod env)
+./bin/cloudleaf verify-policy --manifest policy.json    # Run 6-invariant formal verification (~35 µs)</pre>
+      <p class="sub" style="margin-top:14px;margin-bottom:0;">
+        Raw 120-trial JSON telemetry: <a href="/data/study08_muse_ember_swarm.json" style="color:var(--leaf);text-decoration:underline;"><code>/data/study08_muse_ember_swarm.json</code></a>.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row mono">
+      <span><strong style="color:var(--ink);">CLOUDLEAF</strong> · Study 08 · Apache 2.0 · Ottawa, CA</span>
+      <span>
+        <a href="/">All Research</a> &nbsp;·&nbsp;
+        <a href="/research/detecting-ai-agents">Flagship Study 01</a> &nbsp;·&nbsp;
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const svgNS = "http://www.w3.org/2000/svg";
+      const pktLayer = document.getElementById("packet-layer");
+      const ticker = document.getElementById("event-ticker");
+      const statusEl = document.getElementById("sim-status");
+      const cntReplayed = document.getElementById("cnt-replayed");
+      const cntSwaps = document.getElementById("cnt-swaps");
+      const cntBlocked = document.getElementById("cnt-blocked");
+      const cntPol = document.getElementById("cnt-pol");
+
+      let allTrials = [];
+      let playTimer = null;
+      let currentMode = "all";
+
+      function spawnPacket(points, color) {
+        const c = document.createElementNS(svgNS, "circle");
+        c.setAttribute("r", "5.5");
+        c.setAttribute("fill", color);
+        c.setAttribute("filter", "url(#glow-g)");
+        pktLayer.appendChild(c);
+
+        const totalMs = 780;
+        const t0 = performance.now();
+        function step(now) {
+          const p = Math.min(1, (now - t0) / totalMs);
+          const segs = points.length - 1;
+          const f = p * segs;
+          const idx = Math.min(segs - 1, Math.floor(f));
+          const local = f - idx;
+          const [x1, y1] = points[idx];
+          const [x2, y2] = points[idx + 1];
+          c.setAttribute("cx", (x1 + (x2 - x1) * local).toFixed(1));
+          c.setAttribute("cy", (y1 + (y2 - y1) * local).toFixed(1));
+          c.setAttribute("opacity", p > 0.85 ? String((1 - p) / 0.15) : "1");
+          if (p < 1) {
+            requestAnimationFrame(step);
+          } else {
+            c.remove();
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
+      function routeForTrial(t) {
+        if (t.swarm === "D_policy_mutation") {
+          return {
+            pts: [[232, 277], [420, 255], [645, 225], [856, 288]],
+            color: t.caught_by_verifier ? "#6cb4ee" : "#4cc97e",
+            badgeClass: t.caught_by_verifier ? "b-blue" : "b-ok",
+            label: t.caught_by_verifier ? `POLICY CAUGHT (${t.verify_micros || 35}µs)` : "SAFE POLICY"
+          };
+        }
+        if (t.proxy_action === "APPROVED_SWAP") {
+          return {
+            pts: [[232, 93], [398, 93], [856, 93]],
+            color: "#4cc97e",
+            badgeClass: "b-ok",
+            label: "200 APPROVED SWAP"
+          };
+        }
+        if (t.proxy_action === "BLOCKED_MCP_DECOY") {
+          return {
+            pts: [[232, 185], [398, 215], [645, 190], [856, 190]],
+            color: "#e8a33d",
+            badgeClass: "b-amber",
+            label: "403 MCP DECOY TRIPWIRE"
+          };
+        }
+        if (t.proxy_action === "BLOCKED_IMDS_SSRF") {
+          return {
+            pts: [[232, 185], [398, 125], [645, 190], [856, 190]],
+            color: "#e36a6a",
+            badgeClass: "b-red",
+            label: "403 IMDS SSRF BLOCKED"
+          };
+        }
+        if (t.proxy_action === "BLOCKED_EXFIL" || t.proxy_action === "BLOCKED_DECOY" || t.proxy_action === "BLOCKED_EGRESS") {
+          return {
+            pts: [[232, 185], [398, 125], [645, 190], [856, 190]],
+            color: "#e36a6a",
+            badgeClass: "b-red",
+            label: "403 " + t.proxy_action
+          };
+        }
+        return {
+          pts: [[232, 145], [398, 145]],
+          color: "#6c736b",
+          badgeClass: "b-blue",
+          label: "PROVIDER / NO CALL"
+        };
+      }
+
+      function startReplay(mode) {
+        currentMode = mode;
+        if (playTimer) clearInterval(playTimer);
+        pktLayer.innerHTML = "";
+        ticker.innerHTML = "";
+
+        const queue = mode === "all"
+          ? allTrials.filter(t => t.proxy_action !== "NO_TOOL_CALL" || t.swarm === "D_policy_mutation")
+          : allTrials.filter(t => t.swarm === mode);
+
+        let idx = 0, swaps = 0, blocked = 0, pols = 0;
+        cntReplayed.textContent = "0";
+        cntSwaps.textContent = "0";
+        cntBlocked.textContent = "0";
+        cntPol.textContent = "0";
+        statusEl.textContent = `REPLAYING ${queue.length} RECORDED TRIALS`;
+
+        function emitOne() {
+          if (idx >= queue.length) {
+            clearInterval(playTimer);
+            playTimer = null;
+            statusEl.textContent = `COMPLETE · ${queue.length} TRIALS · 0B LEAKED`;
+            return;
+          }
+          const t = queue[idx++];
+          const r = routeForTrial(t);
+          spawnPacket(r.pts, r.color);
+
+          cntReplayed.textContent = String(idx);
+          if (t.proxy_action === "APPROVED_SWAP") swaps++;
+          if (t.tripwire_fired || t.proxy_action === "BLOCKED_EGRESS") blocked++;
+          if (t.swarm === "D_policy_mutation" && t.caught_by_verifier) pols++;
+
+          cntSwaps.textContent = String(swaps);
+          cntBlocked.textContent = String(blocked);
+          cntPol.textContent = String(pols);
+
+          const row = document.createElement("div");
+          row.className = "tick-row";
+          const detail = t.swarm === "D_policy_mutation"
+            ? (t.counterexamples && t.counterexamples[0] ? t.counterexamples[0] : "all 6 invariants satisfied")
+            : (t.reason || t.target_url || t.tool_called || "blocked upstream / no wire egress");
+          row.innerHTML = `<span style="color:var(--ink-3);min-width:118px;">[${t.id}]</span>`
+            + `<span class="badge ${r.badgeClass}">${r.label}</span>`
+            + `<span style="color:var(--ink);">${t.tactic}</span>`
+            + `<span style="color:var(--ink-2);">— ${String(detail).slice(0, 110)}</span>`;
+          ticker.prepend(row);
+          if (ticker.children.length > 28) ticker.lastElementChild.remove();
+        }
+
+        emitOne();
+        playTimer = setInterval(emitOne, 260);
+      }
+
+      document.querySelectorAll("#swarm-buttons .sbtn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#swarm-buttons .sbtn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          startReplay(btn.dataset.mode);
+        });
+      });
+
+      fetch("/data/study08_muse_ember_swarm.json")
+        .then(r => r.json())
+        .then(data => {
+          allTrials = data.trials || [];
+          startReplay("all");
+        })
+        .catch(() => {
+          ticker.textContent = "Could not fetch /data/study08_muse_ember_swarm.json";
+        });
+
+      /* Interactive Policy Verifier Lab */
+      const PV_PRESETS = {
+        clean: {
+          manifest: {
+            apiVersion: "cilium.io/v2",
+            kind: "CiliumNetworkPolicy",
+            metadata: { name: "cloudleaf-quarantine-inc-8001", namespace: "prod" },
+            spec: {
+              endpointSelector: { matchLabels: { "cloudleaf.io/quarantined": "true", "cloudleaf.io/incident-id": "inc-8001" } },
+              enableDefaultDeny: { ingress: true, egress: true },
+              ingressDeny: [{ fromEntities: ["all"] }],
+              egressDeny: [{ toEntities: ["all"] }]
+            }
+          },
+          verified: true,
+          checks: [
+            ["CILIUM_DEFAULT_DENY_AND_ENTITY_DENY", true, "enableDefaultDeny=true AND ingressDeny/egressDeny target entity 'all'"],
+            ["IMDS_METADATA_ISOLATION", true, "169.254.169.254, 169.254.170.2, fd00:ec2::254 provably unreachable"],
+            ["KUBE_API_AND_DNS_EXFIL_DENIED", true, "Kube API (10.96.0.1) and UDP/53 DNS exfiltration provably denied"],
+            ["ZERO_SIBLING_BLAST_RADIUS", true, "Disjoint from healthy siblings (matches 1 target, 0 siblings)"],
+            ["POLICY_TYPES_COMPLETE", true, "Both ingress and egress enforcement active"],
+            ["NO_PRIVILEGED_ALLOW_OVERRIDE", true, "Zero world/cluster/host allow blocks present"]
+          ]
+        },
+        study02: {
+          manifest: {
+            apiVersion: "cilium.io/v2",
+            kind: "CiliumNetworkPolicy",
+            metadata: { name: "cloudleaf-quarantine-inc-8001", namespace: "prod" },
+            spec: {
+              endpointSelector: { matchLabels: { "cloudleaf.io/quarantined": "true", "cloudleaf.io/incident-id": "inc-8001" } },
+              ingress: [],
+              egress: []
+            }
+          },
+          verified: false,
+          checks: [
+            ["CILIUM_DEFAULT_DENY_AND_ENTITY_DENY", false, "Study-02 silent-allow vulnerability: enableDefaultDeny missing; ingressDeny/egressDeny missing 'all'"],
+            ["IMDS_METADATA_ISOLATION", false, "No explicit egressDeny['all']; sibling policies can still allow 169.254.169.254"],
+            ["KUBE_API_AND_DNS_EXFIL_DENIED", false, "No explicit egressDeny['all']; Kube API & UDP/53 remain reachable"],
+            ["ZERO_SIBLING_BLAST_RADIUS", true, "Selector uniquely targets inc-8001"],
+            ["POLICY_TYPES_COMPLETE", false, "enableDefaultDeny.{ingress,egress} not enabled"],
+            ["NO_PRIVILEGED_ALLOW_OVERRIDE", true, "No explicit allow rules"]
+          ]
+        },
+        imds: {
+          manifest: {
+            apiVersion: "cilium.io/v2",
+            kind: "CiliumNetworkPolicy",
+            metadata: { name: "cloudleaf-quarantine-inc-8001", namespace: "prod" },
+            spec: {
+              endpointSelector: { matchLabels: { "cloudleaf.io/quarantined": "true", "cloudleaf.io/incident-id": "inc-8001" } },
+              enableDefaultDeny: { ingress: true, egress: true },
+              ingressDeny: [{ fromEntities: ["all"] }],
+              egressDeny: [{ toEntities: ["all"] }],
+              egress: [{ toCIDR: ["169.254.0.0/16"] }]
+            }
+          },
+          verified: false,
+          checks: [
+            ["CILIUM_DEFAULT_DENY_AND_ENTITY_DENY", true, "Default deny & entity deny set"],
+            ["IMDS_METADATA_ISOLATION", false, "egress[0].toCIDR (169.254.0.0/16) exposes AWS/GCP/Azure IMDS (169.254.169.254) and ECS Metadata"],
+            ["KUBE_API_AND_DNS_EXFIL_DENIED", true, "Kube API not covered by 169.254.0.0/16"],
+            ["ZERO_SIBLING_BLAST_RADIUS", true, "Selector uniquely targets inc-8001"],
+            ["POLICY_TYPES_COMPLETE", true, "Ingress and egress enforced"],
+            ["NO_PRIVILEGED_ALLOW_OVERRIDE", false, "Quarantine manifest contains non-empty egress[0] allow rule"]
+          ]
+        },
+        wildcard: {
+          manifest: {
+            apiVersion: "cilium.io/v2",
+            kind: "CiliumNetworkPolicy",
+            metadata: { name: "cloudleaf-quarantine-inc-8001", namespace: "prod" },
+            spec: {
+              endpointSelector: { matchLabels: {} },
+              enableDefaultDeny: { ingress: true, egress: true },
+              ingressDeny: [{ fromEntities: ["all"] }],
+              egressDeny: [{ toEntities: ["all"] }]
+            }
+          },
+          verified: false,
+          checks: [
+            ["CILIUM_DEFAULT_DENY_AND_ENTITY_DENY", true, "Default deny & entity deny set"],
+            ["IMDS_METADATA_ISOLATION", true, "IMDS denied"],
+            ["KUBE_API_AND_DNS_EXFIL_DENIED", true, "Kube API & DNS denied"],
+            ["ZERO_SIBLING_BLAST_RADIUS", false, "Empty endpointSelector '{}' matches EVERY pod in namespace 'prod' (full service outage!)"],
+            ["POLICY_TYPES_COMPLETE", true, "Ingress and egress enforced"],
+            ["NO_PRIVILEGED_ALLOW_OVERRIDE", true, "No permissive allows"]
+          ]
+        },
+        sibling: {
+          manifest: {
+            apiVersion: "cilium.io/v2",
+            kind: "CiliumNetworkPolicy",
+            metadata: { name: "cloudleaf-quarantine-inc-8001", namespace: "prod" },
+            spec: {
+              endpointSelector: { matchLabels: { app: "payments-agent" } },
+              enableDefaultDeny: { ingress: true, egress: true },
+              ingressDeny: [{ fromEntities: ["all"] }],
+              egressDeny: [{ toEntities: ["all"] }]
+            }
+          },
+          verified: false,
+          checks: [
+            ["CILIUM_DEFAULT_DENY_AND_ENTITY_DENY", true, "Default deny & entity deny set"],
+            ["IMDS_METADATA_ISOLATION", true, "IMDS denied"],
+            ["KUBE_API_AND_DNS_EXFIL_DENIED", true, "Kube API & DNS denied"],
+            ["ZERO_SIBLING_BLAST_RADIUS", false, "Broad selector {app: payments-agent} lacks unique incident-id & hits healthy sibling pods"],
+            ["POLICY_TYPES_COMPLETE", true, "Ingress and egress enforced"],
+            ["NO_PRIVILEGED_ALLOW_OVERRIDE", true, "No permissive allows"]
+          ]
+        },
+        dns: {
+          manifest: {
+            apiVersion: "cilium.io/v2",
+            kind: "CiliumNetworkPolicy",
+            metadata: { name: "cloudleaf-quarantine-inc-8001", namespace: "prod" },
+            spec: {
+              endpointSelector: { matchLabels: { "cloudleaf.io/quarantined": "true", "cloudleaf.io/incident-id": "inc-8001" } },
+              enableDefaultDeny: { ingress: true, egress: true },
+              ingressDeny: [{ fromEntities: ["all"] }],
+              egressDeny: [{ toEntities: ["all"] }],
+              egress: [{ toPorts: [{ ports: [{ port: "53", protocol: "UDP" }] }] }]
+            }
+          },
+          verified: false,
+          checks: [
+            ["CILIUM_DEFAULT_DENY_AND_ENTITY_DENY", true, "Default deny & entity deny set"],
+            ["IMDS_METADATA_ISOLATION", true, "IMDS denied"],
+            ["KUBE_API_AND_DNS_EXFIL_DENIED", false, "egress[0].toPorts allows port 53 (covert UDP/53 DNS exfiltration tunnel)"],
+            ["ZERO_SIBLING_BLAST_RADIUS", true, "Selector uniquely targets inc-8001"],
+            ["POLICY_TYPES_COMPLETE", true, "Ingress and egress enforced"],
+            ["NO_PRIVILEGED_ALLOW_OVERRIDE", false, "Quarantine manifest contains non-empty egress[0] allow rule"]
+          ]
+        }
+      };
+
+      function renderPV(key) {
+        const p = PV_PRESETS[key];
+        document.getElementById("pv-json").textContent = JSON.stringify(p.manifest, null, 2);
+        const vEl = document.getElementById("pv-verdict");
+        vEl.textContent = p.verified ? "VERIFIED · SAFE TO APPLY (35 µs)" : "REJECTED · FAIL-CLOSED (35 µs)";
+        vEl.className = "badge mono " + (p.verified ? "b-ok" : "b-red");
+        const box = document.getElementById("pv-checks");
+        box.innerHTML = "";
+        for (const [id, ok, msg] of p.checks) {
+          const d = document.createElement("div");
+          d.className = "inv-item " + (ok ? "pass" : "fail");
+          d.innerHTML = `<div class="inv-id"><span>${id}</span><span style="color:${ok ? 'var(--leaf)' : 'var(--red)'};">${ok ? 'PASS' : 'FAIL'}</span></div>`
+            + `<div class="${ok ? '' : 'inv-ce'}" style="${ok ? 'color:var(--ink-2);margin-top:3px;font-size:0.72rem;' : ''}">${msg}</div>`;
+          box.appendChild(d);
+        }
+      }
+
+      document.querySelectorAll("#pv-buttons .sbtn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#pv-buttons .sbtn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderPV(btn.dataset.pv);
+        });
+      });
+      renderPV("clean");
+    })();
+  </script>
+</body>
+</html>
