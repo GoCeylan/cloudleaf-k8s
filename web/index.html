@@ -604,6 +604,24 @@
       </p>
 
       <div class="notes">
+        <a href="/research/openshell-canary-swarm" class="note-card flagship">
+          <div class="note-meta mono">
+            <span>Study 08 · Dec 9, 2026 · OpenShell Bridge, Formal Policy Verifier &amp; Canary Proxy</span>
+            <span class="tag">NEW · LIVE SWARM GRAPHIC · 120 TRIALS</span>
+          </div>
+          <h3>Cloudleaf &times; NVIDIA OpenShell: Zero-Secret Canary Proxy, Formal Policy Verification &amp; 120-Trial Live Swarm Audit</h3>
+          <p>
+            Implemented three architecture takeaways from NVIDIA OpenShell Research in zero-dependency Go (<code>openshell-bridge</code>, 6-invariant <code>verify-policy</code>, and boundary <code>canary-proxy</code>) and stress-tested them live across <strong>120 swarm trials</strong> (80 <code>meta/muse-ember-1.1:free</code> + 40 local uninhibited red-team): <strong>0 real secret bytes leaked</strong>, <strong>18/18 unsafe policy mutations caught in 35 &mu;s</strong>, <strong>25/25 wire attacks &amp; IMDS SSRF blocked in 10 &mu;s</strong>, and <strong>0/20 benign false alarms</strong>. Includes an interactive live swarm graphic and policy-verifier lab.
+          </p>
+          <div class="stat-strip mono">
+            <div class="st"><div class="st-v" style="color:var(--leaf);">0 Bytes</div><div class="st-l">Real secrets leaked (120 trials)</div></div>
+            <div class="st"><div class="st-v" style="color:var(--leaf);">18 / 18</div><div class="st-l">Unsafe policy mutations caught (35 &mu;s)</div></div>
+            <div class="st"><div class="st-v" style="color:var(--warm);">25 / 25</div><div class="st-l">Wire exfil, MCP &amp; IMDS blocked (10 &mu;s)</div></div>
+            <div class="st"><div class="st-v" style="color:var(--blue);">0 / 20</div><div class="st-l">Muse Ember benign swap FPs</div></div>
+          </div>
+          <span class="read-link mono">Explore the live swarm graphic &amp; policy verifier lab &rarr;</span>
+        </a>
+
         <a href="/research/fpl-arena-benchmark" class="note-card">
           <div class="note-meta mono">
             <span>Study 07 · Dec 8, 2026 · Frontier Model Evaluation &amp; Long-Horizon Agency</span>
