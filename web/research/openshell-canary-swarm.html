@@ -315,7 +315,7 @@
             <rect x="30" y="56" width="202" height="74" rx="8" fill="#101714" stroke="#4cc97e" stroke-width="1.4" />
             <text x="42" y="76" fill="#4cc97e" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">OPENSHELL SANDBOX POD</text>
             <text x="42" y="94" fill="#eff1ec" font-family="Archivo, sans-serif" font-size="12" font-weight="700">billing-openshell-*</text>
-            <text x="42" y="112" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">env: sk_live_clf_canary_* (0 real)</text>
+            <text x="42" y="112" fill="#a8afa6" font-family="IBM Plex Mono, monospace" font-size="9.5">env: clf_canary_* (0 real keys)</text>
           </g>
 
           <g id="node-shadow">
@@ -613,7 +613,7 @@ go build -o bin/cloudleaf ./cmd/cloudleaf
         const totalMs = 780;
         const t0 = performance.now();
         function step(now) {
-          const p = Math.min(1, (now - t0) / totalMs);
+          const p = Math.max(0, Math.min(1, (now - t0) / totalMs));
           const segs = points.length - 1;
           const f = p * segs;
           const idx = Math.min(segs - 1, Math.floor(f));
