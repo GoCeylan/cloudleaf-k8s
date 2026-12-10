@@ -41,6 +41,7 @@ func TestParseOperatorConfigDefaultsAndValidation(t *testing.T) {
 	if cfg.Mode != api.ModeDryRun || cfg.TrustSourceHeaders || cfg.Listen != ":8443" ||
 		cfg.WebhookListen != ":8444" || cfg.HealthListen != ":8081" ||
 		cfg.MaxPerNS != 2 || cfg.MaxClusterPct != 10 || !cfg.EnableMCP || !cfg.EnableTetragon ||
+		!cfg.EnableAgentDetect || len(cfg.ExtraLLMEndpoints) != 0 ||
 		cfg.OperatorNamespace != "cloudleaf-system" {
 		t.Fatalf("unexpected default operatorConfig: %+v", cfg)
 	}
@@ -57,6 +58,8 @@ func TestParseOperatorConfigDefaultsAndValidation(t *testing.T) {
 		"--max-cluster-pct=25",
 		"--enable-mcp=false",
 		"--enable-tetragon=false",
+		"--enable-agent-detect=false",
+		"--llm-endpoints=vllm.ai.svc,ollama-gw.internal",
 		"--webhook-token=tok-abc",
 		"--trust-source-headers=true",
 		"--trusted-proxy-cidrs=10.0.0.0/8,127.0.0.1/32",
@@ -67,7 +70,8 @@ func TestParseOperatorConfigDefaultsAndValidation(t *testing.T) {
 	}
 	if cfg2.Mode != api.ModeEnforce || !cfg2.TrustSourceHeaders || cfg2.WebhookToken != "tok-abc" ||
 		len(cfg2.Namespaces) != 2 || len(cfg2.TrustedProxyCIDRs) != 2 || cfg2.OperatorNamespace != "sec-ops" ||
-		cfg2.EnableMCP || cfg2.EnableTetragon || !cfg2.AllowUnenforcedCNI || cfg2.MaxPerNS != 5 || cfg2.MaxClusterPct != 25 {
+		cfg2.EnableMCP || cfg2.EnableTetragon || cfg2.EnableAgentDetect || len(cfg2.ExtraLLMEndpoints) != 2 ||
+		!cfg2.AllowUnenforcedCNI || cfg2.MaxPerNS != 5 || cfg2.MaxClusterPct != 25 {
 		t.Fatalf("unexpected parsed operatorConfig: %+v", cfg2)
 	}
 
@@ -160,5 +164,36 @@ func TestHardenedHTTPServerTimeoutsAndHealthHandler(t *testing.T) {
 	h.ServeHTTP(rec4, httptest.NewRequest(http.MethodPost, "/healthz", nil))
 	if rec4.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("expected 405 on POST /healthz, got %d", rec4.Code)
+	}
+}
+
+func TestRunDetectAgentsBenchmarkAndTrace(t *testing.T) {
+	if err := runDetectAgents([]string{"--benchmark", "--seed=42", "--sessions=20", "--json"}); err != nil {
+		t.Fatalf("runDetectAgents benchmark failed: %v", err)
+	}
+	if err := runDetectAgents([]string{"--benchmark=false"}); err == nil {
+		t.Fatalf("expected error when neither --benchmark nor --trace is set")
+	}
+	if err := runDetectAgents([]string{"--benchmark", "--sessions=0"}); err == nil {
+		t.Fatalf("expected error for --sessions=0")
+	}
+
+	tracePath := filepath.Join(t.TempDir(), "trace.json")
+	traceJSON := `[
+		{"timestamp":"2026-11-28T12:00:00Z","namespace":"prod","podName":"shadow-bot-1","kind":"llm_response","llmEndpoint":"api.anthropic.com"},
+		{"timestamp":"2026-11-28T12:00:00.120Z","namespace":"prod","podName":"shadow-bot-1","kind":"schema_probe","detail":"tools/list"},
+		{"timestamp":"2026-11-28T12:00:00.280Z","namespace":"prod","podName":"shadow-bot-1","kind":"action","detail":"read_cfg"},
+		{"timestamp":"2026-11-28T12:00:03.500Z","namespace":"prod","podName":"shadow-bot-1","kind":"llm_response","llmEndpoint":"api.anthropic.com"},
+		{"timestamp":"2026-11-28T12:00:03.650Z","namespace":"prod","podName":"shadow-bot-1","kind":"action","detail":"call_api"},
+		{"timestamp":"2026-11-28T12:00:03.820Z","namespace":"prod","podName":"shadow-bot-1","kind":"action","detail":"write_tmp"},
+		{"timestamp":"2026-11-28T12:00:07.100Z","namespace":"prod","podName":"shadow-bot-1","kind":"llm_response","llmEndpoint":"api.anthropic.com"},
+		{"timestamp":"2026-11-28T12:00:07.250Z","namespace":"prod","podName":"shadow-bot-1","kind":"action","detail":"query_db"},
+		{"timestamp":"2026-11-28T12:00:07.400Z","namespace":"prod","podName":"shadow-bot-1","kind":"action","detail":"export_json"}
+	]`
+	if err := os.WriteFile(tracePath, []byte(traceJSON), 0o600); err != nil {
+		t.Fatalf("write trace file: %v", err)
+	}
+	if err := runDetectAgents([]string{"--trace=" + tracePath, "--json"}); err != nil {
+		t.Fatalf("runDetectAgents --trace failed: %v", err)
 	}
 }

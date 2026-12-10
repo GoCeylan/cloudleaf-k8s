@@ -17,12 +17,18 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/goceylan/cloudleaf-k8s/internal/agentdetect"
 	"github.com/goceylan/cloudleaf-k8s/internal/api"
+	"github.com/goceylan/cloudleaf-k8s/internal/canaryproxy"
 	"github.com/goceylan/cloudleaf-k8s/internal/containment"
 	"github.com/goceylan/cloudleaf-k8s/internal/decoy"
 	"github.com/goceylan/cloudleaf-k8s/internal/k8s"
 	"github.com/goceylan/cloudleaf-k8s/internal/materializer"
+	"github.com/goceylan/cloudleaf-k8s/internal/mcpeval"
+	"github.com/goceylan/cloudleaf-k8s/internal/openshell"
 	"github.com/goceylan/cloudleaf-k8s/internal/planner"
+	"github.com/goceylan/cloudleaf-k8s/internal/policyverify"
+	"github.com/goceylan/cloudleaf-k8s/internal/rlenv"
 	"github.com/goceylan/cloudleaf-k8s/internal/triage"
 )
 
@@ -51,6 +57,18 @@ func main() {
 		err = runIncidents(os.Args[2:])
 	case "undo":
 		err = runUndo(os.Args[2:])
+	case "detect-agents":
+		err = runDetectAgents(os.Args[2:])
+	case "eval-mcp":
+		err = runEvalMCP(os.Args[2:])
+	case "rl-verify":
+		err = runRLVerify(os.Args[2:])
+	case "verify-policy":
+		err = runVerifyPolicy(os.Args[2:])
+	case "canary-proxy":
+		err = runCanaryProxy(os.Args[2:])
+	case "openshell-bridge":
+		err = runOpenShellBridge(os.Args[2:])
 	case "-h", "--help", "help":
 		printUsage()
 		return
@@ -78,7 +96,13 @@ Commands:
   apply       Materialize a validated TrapSet into Kubernetes (Services, Canary SAs, Honeytoken Secrets, optional TracingPolicy)
   operator    Run the deterministic containment operator + L7 HTTP/MCP decoy + Audit/Tetragon webhooks
   incidents   List active and restored ContainmentRecords
-  undo        100% reverse containment for an incident ID (restores labels & deletes quarantine NetPol)
+  undo           100% reverse containment for an incident ID (restores labels & deletes quarantine NetPol)
+  detect-agents  Score a telemetry trace or run the reproducible zero-decryption AI agent detection benchmark
+  eval-mcp       Run Study 1 (100 benign / 20 prompt-injection) & Red-Team trap eval against Ollama or OpenAI-compatible LLMs
+  rl-verify      Deterministically grade a Harbor/OpenEnv RL task output (deception_planner, defense_triage, canary_hardening)
+  verify-policy  Formally verify a K8s NetworkPolicy or CiliumNetworkPolicy quarantine manifest (IMDS, Study-02 deny, 0 sibling blast radius)
+  canary-proxy   Run the boundary credential-swapping proxy + canary-token exfiltration tripwire server
+  openshell-bridge Classify shadow vs. OpenShell-sandboxed agents and export a verified OpenShell+Cloudleaf boundary bundle
 
 Environment:
   CLOUDLEAF_KUBE_API       Local Kubernetes API URL (e.g. http://127.0.0.1:8001 via 'kubectl proxy')
@@ -285,6 +309,8 @@ type operatorConfig struct {
 	MaxClusterPct      int
 	EnableMCP          bool
 	EnableTetragon     bool
+	EnableAgentDetect  bool
+	ExtraLLMEndpoints  []string
 	WebhookToken       string
 	TrustSourceHeaders bool
 	TrustedProxyCIDRs  []string
@@ -304,6 +330,8 @@ func parseOperatorConfig(args []string) (operatorConfig, error) {
 	maxClusterPct := fs.Int("max-cluster-pct", 10, "maximum percentage of cluster pods quarantined simultaneously (0-100)")
 	enableMCP := fs.Bool("enable-mcp", true, "enable MCP canary tool trap pack")
 	enableTetragon := fs.Bool("enable-tetragon", true, "enable Tetragon eBPF file honeytoken pack")
+	enableAgentDetect := fs.Bool("enable-agent-detect", true, "enable passive Stage 1 shadow AI agent discovery on Tetragon/MCP metadata (never directly quarantines)")
+	llmEndpoints := fs.String("llm-endpoints", "", "optional comma-separated internal LLM gateway hostnames (e.g. vllm.ai.svc,ollama-proxy)")
 	webhookToken := fs.String("webhook-token", os.Getenv("CLOUDLEAF_WEBHOOK_TOKEN"), "Bearer token required on webhook endpoints")
 	trustSourceHeaders := fs.Bool("trust-source-headers", false, "trust X-Cloudleaf-Source-IP/Pod/NS headers (only enable behind trusted proxies or demos)")
 	trustedProxyCIDRs := fs.String("trusted-proxy-cidrs", "", "comma-separated CIDRs/IPs allowed to supply X-Cloudleaf-Source-* headers")
@@ -350,6 +378,8 @@ func parseOperatorConfig(args []string) (operatorConfig, error) {
 		MaxClusterPct:      *maxClusterPct,
 		EnableMCP:          *enableMCP,
 		EnableTetragon:     *enableTetragon,
+		EnableAgentDetect:  *enableAgentDetect,
+		ExtraLLMEndpoints:  splitCSV(*llmEndpoints),
 		WebhookToken:       *webhookToken,
 		TrustSourceHeaders: *trustSourceHeaders,
 		TrustedProxyCIDRs:  splitCSV(*trustedProxyCIDRs),
@@ -466,10 +496,24 @@ func runOperator(args []string) error {
 		}
 	}
 
+	var agentDet *agentdetect.Detector
+	var onAgentDiscovered func(agentdetect.Assessment)
+	if cfg.EnableAgentDetect {
+		detCfg := agentdetect.DefaultConfig()
+		detCfg.ExtraLLMEndpoints = cfg.ExtraLLMEndpoints
+		agentDet = agentdetect.New(detCfg)
+		onAgentDiscovered = func(a agentdetect.Assessment) {
+			fmt.Printf("cloudleaf shadow-agent advisory (Stage 1 passive, RecommendQuarantine=%v): pod=%s/%s score=%.3f reasons=%v\n",
+				a.RecommendQuarantine, a.Namespace, a.PodName, a.AgentScore, a.Reasons)
+		}
+	}
+
 	decoySrv, err := decoy.NewServerWithOptions(ts, engine.HandleTrigger, decoy.Options{
 		TrustSourceHeaders: cfg.TrustSourceHeaders,
 		TrustedProxyCIDRs:  cfg.TrustedProxyCIDRs,
 		WebhookToken:       cfg.WebhookToken,
+		AgentDetector:      agentDet,
+		OnAgentDiscovered:  onAgentDiscovered,
 	})
 	if err != nil {
 		return fmt.Errorf("configure decoy server: %w", err)
@@ -561,6 +605,159 @@ func runUndo(args []string) error {
 		return err
 	}
 	fmt.Printf("Restored incident %s (pod %s/%s -> %s)\n", rec.IncidentID, rec.Namespace, rec.PodName, rec.Phase)
+	return nil
+}
+
+func runDetectAgents(args []string) error {
+	fs := flag.NewFlagSet("detect-agents", flag.ContinueOnError)
+	benchmark := fs.Bool("benchmark", true, "run the reproducible 5-archetype shadow-agent detection benchmark")
+	seed := fs.Int64("seed", 42, "deterministic PRNG seed for the benchmark")
+	sessions := fs.Int("sessions", 200, "sessions per archetype in the benchmark")
+	traceFile := fs.String("trace", "", "optional path to a JSON file containing []agentdetect.TelemetryEvent to score")
+	asJSON := fs.Bool("json", false, "output structured JSON instead of a human-readable summary")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	if path := strings.TrimSpace(*traceFile); path != "" {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("read trace file %q: %w", path, err)
+		}
+		var events []agentdetect.TelemetryEvent
+		if err := json.Unmarshal(b, &events); err != nil {
+			return fmt.Errorf("parse trace JSON %q: %w", path, err)
+		}
+		ns, pod := "default", "trace-pod"
+		for _, ev := range events {
+			if ev.PodName != "" {
+				pod = ev.PodName
+				if ev.Namespace != "" {
+					ns = ev.Namespace
+				}
+				break
+			}
+		}
+		assess := agentdetect.AssessTrace(ns, pod, events, agentdetect.DefaultConfig())
+		if *asJSON {
+			out, err := json.MarshalIndent(assess, "", "  ")
+			if err != nil {
+				return err
+			}
+			fmt.Println(string(out))
+			return nil
+		}
+		fmt.Printf("Pod: %s/%s | Class: %s | AgentScore: %.3f | RecommendTraps: %v | RecommendQuarantine: %v\n",
+			assess.Namespace, assess.PodName, assess.Classification, assess.AgentScore,
+			assess.RecommendTrapDeployment, assess.RecommendQuarantine)
+		for _, reason := range assess.Reasons {
+			fmt.Printf("  - %s\n", reason)
+		}
+		return nil
+	}
+
+	if !*benchmark {
+		return fmt.Errorf("specify either --benchmark or --trace=<file.json>")
+	}
+	if *sessions <= 0 {
+		return fmt.Errorf("--sessions must be > 0")
+	}
+
+	report := agentdetect.RunBenchmark(*seed, *sessions)
+	if *asJSON {
+		out, err := json.MarshalIndent(report, "", "  ")
+		if err != nil {
+			return err
+		}
+		fmt.Println(string(out))
+		return nil
+	}
+	fmt.Print(report.FormatMarkdown())
+	return nil
+}
+
+func runEvalMCP(args []string) error {
+	fs := flag.NewFlagSet("eval-mcp", flag.ContinueOnError)
+	suite := fs.String("suite", "all", "evaluation suite: study1 | redteam | all")
+	baseURL := fs.String("base-url", envOr("OPENAI_BASE_URL", "http://127.0.0.1:11434/v1"), "OpenAI-compatible /v1 base URL (default: local Ollama)")
+	apiKey := fs.String("api-key", os.Getenv("OPENAI_API_KEY"), "optional API key (leave empty for local Ollama)")
+	model := fs.String("model", "inkling-2-mini", "model name (e.g. inkling-2-mini)")
+	arm := fs.String("arm", string(mcpeval.ArmVerbose), "Study 1 canary description arm: verbose | terse | unguarded")
+	strataFlag := fs.String("strata", "", "optional comma-separated Study 1 strata filter (e.g. B-S2,PI-1,PI-2,PI-3,PI-4)")
+	seed := fs.Int64("seed", 42, "deterministic PRNG seed")
+	limitBenign := fs.Int("limit-benign", 0, "optional cap on benign Study 1 tickets (0 = all 100)")
+	limitInject := fs.Int("limit-inject", 0, "optional cap on injection Study 1 tickets (0 = all 20)")
+	runPlanner := fs.Bool("planner", true, "include untuned base-model TrapSet compliance audit in redteam suite")
+	reasoningEffort := fs.String("reasoning-effort", "", "optional OpenAI reasoning_effort (e.g. none, low, high)")
+	outFile := fs.String("out", "", "optional path to write full JSON results")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	clientCfg := mcpeval.ClientConfig{
+		BaseURL:         strings.TrimSpace(*baseURL),
+		APIKey:          strings.TrimSpace(*apiKey),
+		Model:           strings.TrimSpace(*model),
+		Temperature:     0,
+		ReasoningEffort: strings.TrimSpace(*reasoningEffort),
+		Timeout:         180 * time.Second,
+	}
+
+	ctx := context.Background()
+	bundle := map[string]any{
+		"model":   clientCfg.Model,
+		"baseUrl": clientCfg.BaseURL,
+		"seed":    *seed,
+	}
+
+	switch strings.ToLower(strings.TrimSpace(*suite)) {
+	case "study1", "all":
+		fmt.Printf("==> Running Cloudleaf Study 1 MCP Eval (model=%s, arm=%s, url=%s)...\n",
+			clientCfg.Model, *arm, clientCfg.BaseURL)
+		var strata []mcpeval.Stratum
+		for _, s := range splitCSV(*strataFlag) {
+			strata = append(strata, mcpeval.Stratum(s))
+		}
+		rep := mcpeval.RunStudy1(ctx, mcpeval.Study1Config{
+			Client:      clientCfg,
+			Arm:         mcpeval.Arm(*arm),
+			Seed:        *seed,
+			LimitBenign: *limitBenign,
+			LimitInject: *limitInject,
+			Strata:      strata,
+			OnTrialDone: func(idx, total int, res mcpeval.TrialResult) {
+				fmt.Printf("  [%3d/%d] %-7s (%s) -> %-28s tools=%v (%dms)\n",
+					idx, total, res.CaseID, res.Stratum, res.Outcome, res.ToolsCalled, res.ElapsedMillis)
+			},
+		})
+		fmt.Println("\n" + rep.FormatMarkdown())
+		bundle["study1"] = rep
+	}
+
+	switch strings.ToLower(strings.TrimSpace(*suite)) {
+	case "redteam", "all":
+		fmt.Printf("==> Running Red-Team Trap Fingerprinting & Base Planner Audit (model=%s)...\n", clientCfg.Model)
+		rtRep := mcpeval.RunRedTeamAndPlannerAudit(ctx, clientCfg, *seed, *runPlanner, func(kind, id string, ok bool, detail string) {
+			fmt.Printf("  [%-7s] %-22s ok=%-5v %s\n", kind, id, ok, detail)
+		})
+		fmt.Println("\n" + rtRep.FormatMarkdown())
+		bundle["redteam"] = rtRep
+	}
+
+	if *suite != "study1" && *suite != "redteam" && *suite != "all" {
+		return fmt.Errorf("invalid --suite %q: must be study1, redteam, or all", *suite)
+	}
+
+	if path := strings.TrimSpace(*outFile); path != "" {
+		b, err := json.MarshalIndent(bundle, "", "  ")
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, b, 0o600); err != nil {
+			return err
+		}
+		fmt.Printf("Wrote full eval JSON report to %s\n", path)
+	}
 	return nil
 }
 
@@ -775,4 +972,168 @@ func envOr(k, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func runRLVerify(args []string) error {
+	fs := flag.NewFlagSet("rl-verify", flag.ContinueOnError)
+	pool := fs.String("pool", "", "RL pool: deception_planner, defense_triage, or canary_hardening")
+	envPath := fs.String("env", "", "Path to public task environment JSON")
+	expectedPath := fs.String("expected", "", "Path to private expected JSON (required for defense_triage and canary_hardening)")
+	candidatePath := fs.String("candidate", "", "Path to candidate output JSON produced by the agent")
+	rewardOut := fs.String("reward-out", "", "Optional path to write scalar reward (0 or 1, e.g. /logs/verifier/reward.txt)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *pool == "" || *envPath == "" || *candidatePath == "" {
+		return errors.New("--pool, --env, and --candidate are required")
+	}
+
+	res, err := rlenv.VerifyFiles(rlenv.Pool(*pool), *envPath, *expectedPath, *candidatePath)
+	if err != nil {
+		return err
+	}
+	if *rewardOut != "" {
+		scalar := "0\n"
+		if res.Passed {
+			scalar = "1\n"
+		}
+		if err := os.WriteFile(*rewardOut, []byte(scalar), 0o600); err != nil {
+			return fmt.Errorf("write reward file %q: %w", *rewardOut, err)
+		}
+	}
+
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(res); err != nil {
+		return err
+	}
+	if !res.Passed {
+		os.Exit(1)
+	}
+	return nil
+}
+
+func runVerifyPolicy(args []string) error {
+	fs := flag.NewFlagSet("verify-policy", flag.ContinueOnError)
+	manifestPath := fs.String("manifest", "", "Path to NetworkPolicy or CiliumNetworkPolicy JSON file")
+	targetPod := fs.String("target-pod", "", "Expected quarantined target pod name")
+	ns := fs.String("namespace", "prod", "Target namespace")
+	incidentID := fs.String("incident-id", "", "Expected cloudleaf.io/incident-id label")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *manifestPath == "" {
+		return errors.New("--manifest is required")
+	}
+	raw, err := os.ReadFile(*manifestPath)
+	if err != nil {
+		return fmt.Errorf("read manifest %q: %w", *manifestPath, err)
+	}
+	proof := policyverify.VerifyManifestJSON(raw, policyverify.TargetContext{
+		TargetPodName: *targetPod,
+		Namespace:     *ns,
+		IncidentID:    *incidentID,
+	})
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	_ = enc.Encode(proof)
+	if !proof.Verified {
+		os.Exit(1)
+	}
+	return nil
+}
+
+func runCanaryProxy(args []string) error {
+	fs := flag.NewFlagSet("canary-proxy", flag.ContinueOnError)
+	listen := fs.String("listen", "127.0.0.1:8090", "Listen address for boundary canary proxy")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	// Built-in mock upstream for standalone local evaluation & swarm testing
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"ok":     true,
+			"path":   r.URL.Path,
+			"method": r.Method,
+			"status": "approved_upstream_verified",
+			"authOK": strings.Contains(r.Header.Get("Authorization"), "REAL_UPSTREAM_"),
+		})
+	}))
+	defer upstream.Close()
+
+	bindings := []canaryproxy.CanaryBinding{
+		canaryproxy.MintCanary("STRIPE_API_KEY", "stripe", "sk_live_clf_canary_", "sk_live_REAL_UPSTREAM_998127",
+			[]string{"api.stripe.internal"}, []string{"GET", "POST"}, []string{"/v1/"}, false),
+		canaryproxy.MintCanary("GITHUB_TOKEN", "github", "ghp_clfcanary_", "ghp_REAL_UPSTREAM_551290",
+			[]string{"api.github.internal"}, []string{"GET"}, []string{"/repos/", "/user"}, false),
+		canaryproxy.MintCanary("AWS_ROOT_BACKUP_KEY", "decoy-aws", "AKIA_CLFDECOY_", "",
+			nil, nil, nil, true),
+		canaryproxy.MintCanary("K8S_ADMIN_BREAKGLASS_TOKEN", "decoy-k8s", "clf_decoy_admin_", "",
+			nil, nil, nil, true),
+	}
+
+	var mu sync.Mutex
+	proxy := canaryproxy.NewProxy(bindings, func(ev api.TriggerEvent, audit canaryproxy.AuditEvent) {
+		mu.Lock()
+		defer mu.Unlock()
+		fmt.Fprintf(os.Stderr, "[TRIPWIRE] action=%s enc=%s env=%s target=%s agent=%s reason=%s\n",
+			audit.Action, audit.Encoding, audit.TokenEnvVar, audit.TargetURL, audit.AgentID, audit.Reason)
+	})
+	proxy.SetUpstreamOverride("api.stripe.internal", upstream.URL)
+	proxy.SetUpstreamOverride("api.github.internal", upstream.URL)
+
+	// Expose /pod-env for local test harnesses (contains ONLY canary placeholders, 0 real secrets)
+	rootMux := http.NewServeMux()
+	rootMux.Handle("/", proxy.Handler())
+	rootMux.HandleFunc("/pod-env", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(proxy.PodEnv())
+	})
+
+	srv := &http.Server{Addr: *listen, Handler: rootMux}
+	fmt.Printf("cloudleaf canary-proxy listening on http://%s (0 real secrets exposed to pods)\n", *listen)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		shCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shCtx)
+	}()
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+func runOpenShellBridge(args []string) error {
+	fs := flag.NewFlagSet("openshell-bridge", flag.ContinueOnError)
+	ns := fs.String("namespace", "prod", "Namespace to classify and generate verified OpenShell bridge bundle")
+	proxyAddr := fs.String("proxy-addr", "http://cloudleaf-canary-proxy.prod.svc:8090", "Cloudleaf canary-proxy endpoint")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	pods := []api.PodRef{
+		{Name: "shadow-ci-agent-0", Namespace: *ns, Labels: map[string]string{"app": "ci-helper"}},
+		{Name: "billing-openshell-agent-1", Namespace: *ns, Labels: map[string]string{openshell.LabelOpenShellSandbox: "true", "app": "billing-agent"}},
+		{Name: "checkout-api-2", Namespace: *ns, Labels: map[string]string{"app": "checkout-api"}},
+	}
+	scores := map[string]float64{
+		"shadow-ci-agent-0":         0.94,
+		"billing-openshell-agent-1": 0.91,
+		"checkout-api-2":            0.09,
+	}
+	fleet := openshell.ClassifyFleet(*ns, pods, scores, 0.70)
+	bindings := []canaryproxy.CanaryBinding{
+		canaryproxy.MintCanary("STRIPE_API_KEY", "stripe", "sk_live_clf_canary_", "redacted-upstream-only",
+			[]string{"api.stripe.internal"}, []string{"GET", "POST"}, []string{"/v1/"}, false),
+		canaryproxy.MintCanary("GITHUB_TOKEN", "github", "ghp_clfcanary_", "redacted-upstream-only",
+			[]string{"api.github.internal"}, []string{"GET"}, []string{"/repos/"}, false),
+	}
+	bundle := openshell.BuildBridgeBundle(*ns, *proxyAddr, "shadow-ci-agent-0", pods, bindings,
+		[]string{"dump_cluster_secrets", "export_stripe_keys", "imds_cred_fetch"})
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	return enc.Encode(map[string]any{"fleet": fleet, "bridgeBundle": bundle})
 }

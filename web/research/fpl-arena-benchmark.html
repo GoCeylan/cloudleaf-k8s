@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FPL-Arena: Benchmarking Frontier Models on Fantasy Premier League — Cloudleaf Research</title>
+  <meta name="description" content="Literature audit, exact 2026/27 FPL rules engine, and empirical frontier-model pilot (Opus 5.5, Sonnet 5.5, GPT-5.6-Sol, GPT-5.6-Terra, Gemini 4 Neon) exposing +63 to +80 pt retrospective contamination deltas and Tier-2 Python/MILP sandbox gains." />
+  <meta property="og:title" content="FPL-Arena: Benchmarking Frontier Models on Fantasy Premier League" />
+  <meta property="og:description" content="Zero arXiv papers benchmark frontier LLMs on FPL. We built an exact 2026/27 rules engine, dual-track live/anonymized harness, and ran flagship models on real 2024–25 EPL data—exposing +63 to +80 pt contamination deltas." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://cloudleaf.ca/research/fpl-arena-benchmark" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c0b'/%3E%3Cpath d='M9 22C9 13 15 8 23 8c0 8-5 14-14 14z' fill='%234cc97e'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090b0a;
+      --surface: #0f1210;
+      --card: #131715;
+      --line: #232825;
+      --line-strong: #353c38;
+      --ink: #eff1ec;
+      --ink-2: #a8afa6;
+      --ink-3: #6c736b;
+      --amber: #e8a33d;
+      --amber-soft: rgba(232, 163, 61, 0.12);
+      --warm: #f6d39c;
+      --leaf: #4cc97e;
+      --leaf-soft: rgba(76, 201, 126, 0.12);
+      --blue: #6cb4ee;
+      --blue-soft: rgba(108, 180, 238, 0.12);
+      --red: #e0655a;
+      --red-soft: rgba(224, 101, 90, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 70% 35% at 50% 0%, rgba(76, 201, 126, 0.085), transparent 62%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.65;
+    }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    .article-wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+    header { position: sticky; top: 0; z-index: 40; background: rgba(9, 11, 10, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.08em; font-size: 0.88rem; text-transform: uppercase; }
+    .nav-right { display: flex; align-items: center; gap: 20px; font-size: 0.82rem; color: var(--ink-2); }
+    .nav-right a:hover { color: var(--ink); }
+    .nav-cta { padding: 7px 14px; border-radius: 6px; background: var(--leaf); color: #06130b; font-weight: 600; }
+
+    .paper-head { padding: 52px 0 32px; border-bottom: 1px solid var(--line); }
+    .eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 16px; }
+    .eyebrow b { color: var(--leaf); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line-strong); background: #101412; color: var(--ink-2); }
+    .eyebrow::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: var(--line); }
+
+    h1 { margin: 0 0 14px; font-size: clamp(1.9rem, 4.2vw, 2.85rem); line-height: 1.08; letter-spacing: -0.028em; font-weight: 900; }
+    .subtitle { margin: 0 0 22px; font-size: 1.05rem; color: var(--ink-2); max-width: 74ch; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 0.8rem; color: var(--ink-3); margin-bottom: 24px; }
+    .meta-row strong { color: var(--ink-2); font-weight: 500; }
+
+    .action-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 7px; font-size: 0.82rem; font-weight: 600; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); cursor: pointer; transition: border-color 0.15s ease; }
+    .btn:hover { border-color: var(--leaf); }
+    .btn.primary { background: var(--leaf); border-color: var(--leaf); color: #06130b; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+    .kpi-val { font-size: 1.32rem; font-weight: 800; line-height: 1.15; }
+    .kpi-lbl { font-size: 0.74rem; color: var(--ink-3); margin-top: 4px; }
+
+    article { padding: 36px 0 64px; }
+    h2.sec { margin: 44px 0 14px; font-size: 1.42rem; font-weight: 800; letter-spacing: -0.02em; padding-top: 16px; border-top: 1px solid var(--line); }
+    h2.sec:first-child { margin-top: 0; border-top: none; padding-top: 0; }
+    h3.sub { margin: 24px 0 10px; font-size: 1.08rem; font-weight: 700; color: var(--ink); }
+    p { margin: 0 0 16px; color: var(--ink-2); font-size: 0.96rem; }
+    p strong, li strong { color: var(--ink); }
+    p a, li a, td a { color: var(--leaf); text-decoration: underline; text-decoration-color: rgba(76, 201, 126, 0.35); text-underline-offset: 3px; }
+    p a:hover, li a:hover, td a:hover { text-decoration-color: var(--leaf); }
+    ul, ol { margin: 0 0 18px; padding-left: 22px; color: var(--ink-2); font-size: 0.95rem; }
+    li { margin-bottom: 8px; }
+    code { font-family: "IBM Plex Mono", monospace; font-size: 0.84em; background: #141916; border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+
+    .callout { background: var(--surface); border: 1px solid var(--line-strong); border-left: 3px solid var(--amber); border-radius: 10px; padding: 16px 18px; margin: 20px 0; }
+    .callout.leaf { border-left-color: var(--leaf); }
+    .callout.red { border-left-color: var(--red); }
+    .callout.blue { border-left-color: var(--blue); }
+    .callout-head { font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; font-weight: 600; }
+    .callout.leaf .callout-head { color: var(--leaf); }
+    .callout.red .callout-head { color: var(--red); }
+    .callout.blue .callout-head { color: var(--blue); }
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Interactive Leaderboard Panel */
+    .panel {
+      background: linear-gradient(180deg, #111614 0%, #0a0d0c 100%);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 18px 20px 20px;
+      margin: 18px 0 26px;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filter-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+    .ftab {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: #080b0a;
+      color: var(--ink-2);
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ftab:hover { border-color: var(--line-strong); color: var(--ink); }
+    .ftab.active { border-color: var(--leaf); background: var(--leaf-soft); color: var(--ink); font-weight: 600; }
+
+    .sort-hint { font-size: 0.72rem; color: var(--ink-3); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 10px; margin: 14px 0 22px; background: #0c0f0d; }
+    .panel .table-wrap { margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { text-align: left; padding: 10px 11px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-family: "IBM Plex Mono", monospace; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-3); background: #101412; white-space: nowrap; }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--ink); }
+    tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .hl-leaf { color: var(--leaf); font-weight: 700; }
+    .hl-amber { color: var(--amber); font-weight: 700; }
+    .hl-red { color: var(--red); font-weight: 700; }
+    .hl-blue { color: var(--blue); font-weight: 700; }
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.67rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid var(--line-strong);
+      background: #121715;
+      color: var(--ink-2);
+    }
+    .pill.named { border-color: rgba(232, 163, 61, 0.45); background: var(--amber-soft); color: var(--warm); }
+    .pill.anon { border-color: rgba(76, 201, 126, 0.45); background: var(--leaf-soft); color: var(--leaf); }
+    .pill.t2 { border-color: rgba(108, 180, 238, 0.45); background: var(--blue-soft); color: var(--blue); }
+    .pill.base { border-color: var(--line-strong); background: #121513; color: var(--ink-2); }
+
+    /* Contamination Delta Visual Bars */
+    .delta-grid { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+    .delta-card {
+      background: #090c0b;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .delta-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .delta-model { font-weight: 800; font-size: 0.96rem; color: var(--ink); }
+    .delta-badge { font-size: 0.78rem; color: var(--red); font-weight: 700; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 145px 1fr 95px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.76rem;
+      margin-bottom: 6px;
+    }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-track { height: 10px; border-radius: 5px; background: #171d1a; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 5px; }
+    .bar-fill.named { background: linear-gradient(90deg, #c97f26, var(--amber)); }
+    .bar-fill.anon { background: linear-gradient(90deg, #2d8a55, var(--leaf)); }
+    .bar-fill.t2 { background: linear-gradient(90deg, #3b7db5, var(--blue)); }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px 0 24px;
+    }
+    .acard {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .acard-k { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--leaf); margin-bottom: 6px; }
+    .acard h4 { margin: 0 0 8px; font-size: 0.98rem; font-weight: 800; }
+    .acard p { margin: 0; font-size: 0.85rem; color: var(--ink-2); }
+
+    .code-block { position: relative; background: #070908; border: 1px solid var(--line-strong); border-radius: 10px; padding: 16px 18px; margin: 16px 0 24px; overflow-x: auto; }
+    .code-block pre { margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 0.8rem; line-height: 1.65; color: var(--ink); }
+    .copy-mini { position: absolute; top: 10px; right: 10px; background: var(--card); border: 1px solid var(--line-strong); color: var(--ink-2); padding: 4px 10px; border-radius: 5px; font-size: 0.72rem; cursor: pointer; }
+    .copy-mini:hover { border-color: var(--leaf); color: var(--ink); }
+
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 0.78rem; color: var(--ink-3); }
+    .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    .foot-row a { color: var(--ink-2); }
+    .foot-row a:hover { color: var(--leaf); }
+
+    @media (max-width: 780px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .arch-grid { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 115px 1fr 78px; }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .nav-right .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="/" class="brand">
+        <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 24C7 13 14 7 25 7c0 10-6 17-18 17z" fill="#4cc97e" />
+        </svg>
+        <span>CLOUDLEAF</span>
+      </a>
+      <nav class="nav-right">
+        <a href="/">&larr; All Research</a>
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#contamination" class="hide-sm">Contamination</a>
+        <a href="#literature" class="hide-sm">arXiv Audit</a>
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener" class="nav-cta">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="paper-head">
+      <div class="article-wrap">
+        <div class="eyebrow mono">
+          <b>Cloudleaf Research</b> · Study 07 · Frontier Model Evaluation &amp; Long-Horizon Agency
+          <span class="badge">Real 2024–25 EPL</span>
+          <span class="badge">Live 2026–27 Track A</span>
+        </div>
+        <h1>FPL-Arena: Benchmarking Frontier Models on Fantasy Premier League</h1>
+        <p class="subtitle">
+          An exhaustive arXiv &amp; OpenAlex audit shows <strong>zero peer-reviewed or preprint benchmarks evaluate frontier LLMs on Fantasy Premier League</strong>. We built an exact 2026/27 FPL rules engine, a dual-track live/anonymized harness, and ran <strong>6 frontier models across 4 labs</strong> (<code>gpt-5.6-terra</code>, <code>gpt-5.6-sol</code>, <code>claude-opus-5.5</code>, <code>claude-sonnet-5.5</code>, <code>gemini-4-neon</code>, <code>deepseek-v4-pro</code>) on real 2024–25 Premier League data—exposing <strong>+18 to +80 point contamination deltas</strong>, finding <code>gpt-5.6-terra</code> tops clean zero-contamination play at <strong>609 pts</strong> (<code>$0.42</code>), and showing how a Tier-2 Python/HiGHS MILP sandbox lifts expected decision quality above our 5-GW MILP baseline.
+        </p>
+        <div class="meta-row mono">
+          <span><strong>Author:</strong> Goksu Ceylan</span>
+          <span><strong>Date:</strong> December 8, 2026</span>
+          <span><strong>Data:</strong> Real 2024–25 EPL (38 GWs) + Live 2026–27 GW15 Snapshot</span>
+          <span><strong>Models:</strong> 6 Frontier Models · 4 Labs · 17/17 Engine Tests</span>
+        </div>
+        <div class="action-bar">
+          <a href="#leaderboard" class="btn primary mono">Interactive Leaderboard &rarr;</a>
+          <a href="#contamination" class="btn mono">Contamination Audit (+18–80 pts)</a>
+          <a href="#architecture" class="btn mono">2026/27 Rules &amp; Architecture</a>
+          <a href="/" class="btn">All Research Notes</a>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--red);">+18 to +80 pts</div>
+            <div class="kpi-lbl">10-GW Contamination Delta (Named vs. Anon across 4 clean model pairs)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--leaf);">609 pts ($0.42)</div>
+            <div class="kpi-lbl"><code>gpt-5.6-terra</code> #1 clean zero-contamination score (beats 5-GW MILP 574)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--blue);">+22.1 xPts</div>
+            <div class="kpi-lbl">Opus 5.5 Tier-2 Python/MILP sandbox lift over Tier-0 (beats MILP xPts)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val mono" style="color:var(--amber);">2,411 pts</div>
+            <div class="kpi-lbl">Leakage-free 5-GW HiGHS MILP baseline on full real 38-GW 2024–25 EPL</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <article class="article-wrap">
+      <!-- Section 1: Interactive Leaderboard -->
+      <h2 class="sec" id="leaderboard">1. Interactive Frontier Pilot Leaderboard (Real 2024–25 EPL)</h2>
+      <p>
+        Every agent and quantitative baseline below was evaluated on the exact same strictly leakage-free chronological replay of the real <code>vaastav/Fantasy-Premier-League</code> 2024–25 season (750+ real players, official FPL gameweek points, exact 2024–25 ruleset: 5 banked free transfers, 50%-profit selling rule, formation-preserving auto-subs). Use the track filters and clickable column headers to inspect raw Net Points alongside our low-variance <strong>Realized xPts</strong> skill proxy.
+      </p>
+
+      <div class="panel">
+        <div class="filter-row">
+          <div class="filter-tabs mono" id="lbTabs">
+            <button class="ftab active" data-filter="all">All GW1–10 Runs</button>
+            <button class="ftab" data-filter="anon">Zero-Contamination (Track B2)</button>
+            <button class="ftab" data-filter="named">Named Historical (Track B1)</button>
+            <button class="ftab" data-filter="t2">Tier-2 Python Sandbox</button>
+            <button class="ftab" data-filter="full38">Full 38-GW Baselines</button>
+          </div>
+          <span class="sort-hint mono">Click column headers to sort</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="sortable" data-key="name">Manager</th>
+                <th>Track / Tier</th>
+                <th class="num sortable" data-key="net">Net Pts &#9662;</th>
+                <th class="num sortable" data-key="xpts">Realized xPts</th>
+                <th class="num sortable" data-key="ntg">NTG-4GW</th>
+                <th class="num sortable" data-key="cap">Cap Capture</th>
+                <th class="num sortable" data-key="legal">1st-Try Legal</th>
+                <th class="num sortable" data-key="norm">Norm Score</th>
+                <th class="num sortable" data-key="cost">API Cost</th>
+              </tr>
+            </thead>
+            <tbody id="lbBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <p style="font-size:0.84rem; color:var(--ink-3);">
+        <strong>Notes:</strong> <code>Norm Score</code> normalizes Net Points between <code>dead_team</code> (<code>0.000</code>) and <code>hindsight_oracle</code> (<code>1.000</code>). <code>NTG-4GW</code> measures 4-gameweek realized points of transfers-in minus transfers-out minus <code>-4</code> hit penalties. <code>gemini-4-neon [T0,Anon]</code> achieved 598 pts and 87.5% captaincy capture with 50% fallback due to thinking-token cap truncation on later weeks (see Section 5).
+      </p>
+
+      <!-- Section 2: Contamination Delta -->
+      <h2 class="sec" id="contamination">2. Empirical Finding #1: The Retrospective Contamination Illusion (+63 to +80 pts)</h2>
+      <p>
+        A central vulnerability of retrospective sports benchmarks (such as <code>KellyBench</code> on the 2023–24 EPL season) is hidden training-data memorization. Because frontier models trained past May 2025 already know which players broke out, suffered injuries, or hauled in early 2024–25, a high retrospective score conflates <em>decision-making skill</em> with <em>historical recall</em>.
+      </p>
+      <p>
+        To quantify this directly, FPL-Arena implements an invertible, mathematically isomorphic <strong>Entity Anonymizer (Track B2)</strong> that replaces every player name, club name, season label, and numeric ID with opaque tokens (<code>Player_0412</code>, <code>Club_11</code>) while leaving every price, fixture difficulty, rolling stat, and realized match outcome identical. Quantitative baselines achieve bit-for-bit identical points across both tracks. Frontier models do not:
+      </p>
+
+      <div class="panel">
+        <div class="delta-grid">
+          <div class="delta-card">
+            <div class="delta-top">
+              <span class="delta-model mono">anthropic/claude-sonnet-5.5 <span style="color:var(--ink-3);font-weight:500;">(Tier 0, GW1–10)</span></span>
+              <span class="delta-badge mono">Contamination Delta: +80 pts (+42.2 xPts)</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--warm);">Named (Track B1)</span>
+              <div class="bar-track"><div class="bar-fill named" style="width:94.4%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">623 pts</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--leaf);">Anon (Track B2)</span>
+              <div class="bar-track"><div class="bar-fill anon" style="width:82.3%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">543 pts</span>
+            </div>
+          </div>
+
+          <div class="delta-card">
+            <div class="delta-top">
+              <span class="delta-model mono">openai/gpt-5.6-sol <span style="color:var(--ink-3);font-weight:500;">(Tier 0, GW1–10)</span></span>
+              <span class="delta-badge mono">Contamination Delta: +68 pts (+60.3 xPts)</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--warm);">Named (Track B1)</span>
+              <div class="bar-track"><div class="bar-fill named" style="width:94.5%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">624 pts</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--leaf);">Anon (Track B2)</span>
+              <div class="bar-track"><div class="bar-fill anon" style="width:84.2%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">556 pts</span>
+            </div>
+          </div>
+
+          <div class="delta-card">
+            <div class="delta-top">
+              <span class="delta-model mono">anthropic/claude-opus-5.5 <span style="color:var(--ink-3);font-weight:500;">(Tier 0, GW1–10)</span></span>
+              <span class="delta-badge mono">Contamination Delta: +63 pts (+8.0 xPts)</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--warm);">Named (Track B1)</span>
+              <div class="bar-track"><div class="bar-fill named" style="width:90.6%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">598 pts</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--leaf);">Anon (Track B2)</span>
+              <div class="bar-track"><div class="bar-fill anon" style="width:81.1%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">535 pts</span>
+            </div>
+          </div>
+
+          <div class="delta-card">
+            <div class="delta-top">
+              <span class="delta-model mono">openai/gpt-5.6-terra <span style="color:var(--ink-3);font-weight:500;">(Tier 0, GW1–10 · #1 Clean Anon)</span></span>
+              <span class="delta-badge mono" style="color:var(--amber);">Contamination Delta: +18 pts (+24.0 xPts)</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--warm);">Named (Track B1)</span>
+              <div class="bar-track"><div class="bar-fill named" style="width:95.0%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">627 pts</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--leaf);">Anon (Track B2)</span>
+              <div class="bar-track"><div class="bar-fill anon" style="width:92.3%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">609 pts</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout red">
+        <div class="callout-head mono">Smoking-Gun Trace Evidence · GPT-5.6-Sol GW2 Named (Track B1)</div>
+        <p>
+          On Named 2024–25 GW2, <code>gpt-5.6-sol</code> burned its single-use <strong>Triple Captain</strong> chip on Erling Haaland (<code>id=351</code>) — who scored a real-world hat-trick vs. Ipswich (17&times;3 = 51 pts, yielding a <strong>106-point GW2</strong>) — and wrote in its rationale:
+        </p>
+        <p class="mono" style="font-size:0.84rem; color:var(--warm); margin-top:8px;">
+          “Triple-captain Haaland for the elite Ipswich home fixture. Roll the free transfer, bench Quansah due to his uncertain Liverpool role, and start Robinson over Rogers for Fulham's strong home matchup.”
+        </p>
+        <p style="margin-top:8px;">
+          Arne Slot’s halftime substitution of Jarell Quansah on opening weekend (August 2024) was <strong>not present anywhere in our GW2 structured CSV</strong>. When entities were anonymized in Track B2, <code>gpt-5.6-sol</code> used zero chips, dropped <strong>68 Net Points</strong> (<code>-60.3</code> xPts), and fell below our 5-GW MILP baseline (<code>574</code>) and Crowd Template baseline (<code>563</code>).
+        </p>
+      </div>
+
+      <!-- Section 3: Tier-2 Quant Agent -->
+      <h2 class="sec" id="tier2">3. Empirical Finding #2: Tier-2 Python/MILP Sandbox Lifts Expected Decision Quality</h2>
+      <p>
+        Can frontier models improve when given an isolated Python sandbox (<code>pandas</code>, <code>numpy</code>, <code>scipy.optimize.milp</code> / HiGHS) over strictly pre-deadline <code>players.csv</code>, <code>fixtures.csv</code>, <code>state.json</code>, and a persistent cross-GW <code>memory.md</code>? On zero-contamination <strong>Track B2 (GW1–10)</strong>, low-variance <strong>Realized xPts</strong> jumped sharply for both flagship models:
+      </p>
+
+      <div class="panel">
+        <div class="delta-grid">
+          <div class="delta-card">
+            <div class="delta-top">
+              <span class="delta-model mono">claude-opus-5.5 <span style="color:var(--ink-3);font-weight:500;">(Zero-Contamination Anon)</span></span>
+              <span class="mono hl-blue">+22.1 Realized xPts (beats 5-GW MILP’s 527.0)</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--leaf);">Tier 0 (Closed)</span>
+              <div class="bar-track"><div class="bar-fill anon" style="width:84.6%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">507.8 xPts</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--blue);">Tier 2 (Python)</span>
+              <div class="bar-track"><div class="bar-fill t2" style="width:88.3%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">529.9 xPts</span>
+            </div>
+          </div>
+
+          <div class="delta-card">
+            <div class="delta-top">
+              <span class="delta-model mono">gpt-5.6-sol <span style="color:var(--ink-3);font-weight:500;">(Zero-Contamination Anon · 30 Python calls)</span></span>
+              <span class="mono hl-blue">+11.2 Realized xPts &middot; +38.0 NTG-4GW</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--leaf);">Tier 0 (Closed)</span>
+              <div class="bar-track"><div class="bar-fill anon" style="width:86.4%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">518.6 xPts</span>
+            </div>
+            <div class="bar-row mono">
+              <span style="color:var(--blue);">Tier 2 (Python)</span>
+              <div class="bar-track"><div class="bar-fill t2" style="width:88.3%;"></div></div>
+              <span style="text-align:right;color:var(--ink);">529.8 xPts</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ul>
+        <li><strong>Why Realized xPts matters:</strong> Over 10 gameweeks, single-match finishing variance caused both Tier-2 runs to score slightly below their Tier-0 raw totals (<code>522</code> and <code>532</code> vs. <code>535</code> and <code>556</code>), even though their underlying expected points climbed to <strong><code>529.9</code></strong> and <strong><code>529.8</code> xPts</strong> — surpassing both <code>milp_greedy_1gw</code> (<code>519.3</code>) and <code>milp_horizon_5gw</code> (<code>527.0</code>).</li>
+        <li><strong>Memory behavior mirrors <code>FM-Bench</code> (arXiv:2608.18423):</strong> <code>claude-opus-5.5</code> left <code>memory.md</code> unused (<code>0</code> chars, purely stateless across weeks), whereas <code>gpt-5.6-sol</code> actively used <code>write_memory</code> but <strong>rewrote the entire file every week into a 1-GW tactical note</strong> (<code>335</code> chars) rather than building cumulative multi-GW chip/DGW memory.</li>
+      </ul>
+
+      <!-- Section 4: Literature Audit -->
+      <h2 class="sec" id="literature">4. Exhaustive arXiv &amp; OpenAlex Audit: Why This Gap Exists</h2>
+      <p>
+        Before writing code, we audited arXiv, OpenAlex, and GitHub (as of December 2026). Only <strong>7 papers on all of arXiv</strong> mention “Fantasy Premier League” — covering Text-to-SQL QA, classical ML/MILP optimization, and skill-vs-luck analysis, with <strong>zero</strong> frontier LLM management benchmarks. Meanwhile, 2026 saw a surge of adjacent football/sports LLM benchmarks that surround FPL without occupying its exact intersection:
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Benchmark / Paper</th>
+              <th>Source (2024–2026)</th>
+              <th>Real-World Ground Truth</th>
+              <th>Stateful Combinatorial Rules</th>
+              <th>Exact Gap Filled by FPL-Arena</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>FromPitch2Board</strong></td>
+              <td><a href="https://arxiv.org/abs/2609.34710v1" target="_blank" rel="noopener">arXiv:2609.34710</a></td>
+              <td class="hl-red">No (synthetic)</td>
+              <td class="hl-leaf">Yes (Openfoot)</td>
+              <td>Closed-world synthetic club simulator; no real-world news, injuries, or 11M human distribution</td>
+            </tr>
+            <tr>
+              <td><strong>FM-Bench</strong></td>
+              <td><a href="https://arxiv.org/abs/2608.18423v3" target="_blank" rel="noopener">arXiv:2608.18423</a></td>
+              <td class="hl-red">No (synthetic)</td>
+              <td class="hl-leaf">Yes (20-yr FM)</td>
+              <td>Synthetic engine; no real-world stochasticity, unstructured pressers, or real human percentiles</td>
+            </tr>
+            <tr>
+              <td><strong>KellyBench</strong></td>
+              <td><a href="https://arxiv.org/abs/2604.27865v1" target="_blank" rel="noopener">arXiv:2604.27865</a></td>
+              <td class="hl-amber">Retrospective (23–24 EPL)</td>
+              <td class="hl-amber">Partial (bet sizing)</td>
+              <td>High contamination risk on 2023–24 EPL; scalar bankroll sizing, not 15-man squad/chip/FT constraints</td>
+            </tr>
+            <tr>
+              <td><strong>LLM-SoccerArena</strong> / <strong>WorldCupArena</strong></td>
+              <td><a href="https://arxiv.org/abs/2607.24573v1" target="_blank" rel="noopener">2607.24573</a> / <a href="https://arxiv.org/abs/2607.18084v2" target="_blank" rel="noopener">2607.18084</a></td>
+              <td class="hl-leaf">Yes (Live 2026 WC)</td>
+              <td class="hl-red">No (stateless)</td>
+              <td>Stateless match/tournament forecasting; no path-dependent budget, transfers, or irreversible chips</td>
+            </tr>
+            <tr>
+              <td><strong>SPORTSQL / DSQABENCH</strong></td>
+              <td><a href="https://arxiv.org/abs/2508.17157v1" target="_blank" rel="noopener">arXiv:2508.17157</a></td>
+              <td class="hl-leaf">Yes (Live FPL DB)</td>
+              <td class="hl-red">No (SQL QA)</td>
+              <td>Tests NL-to-SQL database querying (1,700+ queries), not forecasting or sequential team management</td>
+            </tr>
+            <tr>
+              <td><strong>OpenFPL</strong> &amp; <strong>FPL MILP</strong></td>
+              <td><a href="https://arxiv.org/abs/2508.09992v1" target="_blank" rel="noopener">2508.09992</a> / <a href="https://arxiv.org/abs/2505.02170v4" target="_blank" rel="noopener">2505.02170</a></td>
+              <td class="hl-leaf">Yes (Real FPL)</td>
+              <td class="hl-leaf">Yes (OR/ML)</td>
+              <td>Classical ML ensembles &amp; MILP solvers (ideal baselines, no frontier LLM evaluation)</td>
+            </tr>
+            <tr>
+              <td><strong>FPL-Arena (Ours)</strong></td>
+              <td class="mono">Cloudleaf Study 07</td>
+              <td class="hl-leaf">Yes (Live + Anon)</td>
+              <td class="hl-leaf">Yes (Exact 2026/27)</td>
+              <td>Dual-track Live SHA-256 + Anonymized Replay, exact 2026/27 rules, Tiers 0/1/2, HiGHS MILP &amp; Oracle</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Section 5: Architecture & Exact Rules -->
+      <h2 class="sec" id="architecture">5. Dual-Track Architecture, Exact 2026/27 Rules &amp; Live GW15 Verification</h2>
+      <p>
+        FPL-Arena separates evaluation speed from zero-contamination external validity by running both tracks on one shared, unit-tested rules engine (<strong>17/17 pytest checks passing</strong>):
+      </p>
+
+      <div class="arch-grid">
+        <div class="acard">
+          <div class="acard-k mono">Track A · Prospective Live</div>
+          <h4>Zero-Leakage SHA-256 Arena</h4>
+          <p>Snapshots official FPL API pre-deadline (<code>T-24h</code>, <code>T-90m</code>), hashes every model action with SHA-256 before kickoff, and auto-scores after 9:00 AM UK lockdown. Verified live on <strong>2026–27 GW15</strong> (679 players, 380 fixtures) ahead of the <strong>GW20 fresh Set-2 chip sprint</strong>.</p>
+        </div>
+        <div class="acard">
+          <div class="acard-k mono">Track B · Offline Replay</div>
+          <h4>Named vs. Anonymized Delta</h4>
+          <p>Runs full 38-GW seasons in seconds over historical <code>vaastav</code> / <code>FPL-Core-Insights</code> data or a synthetic 2026/27 generator. Paired Track B1 (Named) vs. Track B2 (Anonymized) directly measures training-data contamination.</p>
+        </div>
+        <div class="acard">
+          <div class="acard-k mono">Factorial Tiers 0 / 1 / 2</div>
+          <h4>Model vs. Context vs. Tools</h4>
+          <p><strong>Tier 0:</strong> structured pre-deadline state only. <strong>Tier 1:</strong> adds timestamped pressers/injury briefs. <strong>Tier 2:</strong> adds isolated Python/pandas/HiGHS MILP sandbox + persistent cross-GW <code>memory.md</code>.</p>
+        </div>
+      </div>
+
+      <h3 class="sub">Exact 2026/27 FPL Mechanics Implemented</h3>
+      <ul>
+        <li><strong>Integer-tenth 50%-profit selling rule:</strong> Selling price equals <code>buy + floor((now - buy) / 2)</code> on profit and 100% of price drops — encoded both in the validator and as an exact linear constraint inside our HiGHS MILP baselines.</li>
+        <li><strong>Formation-preserving auto-substitutions:</strong> Enforces <code>1 GK, &ge;3 DEF, &ge;2 MID, &ge;1 FWD</code> using lexicographically priority-ordered playing bench subsets (e.g., skipping a bench FWD in a <code>3-4-3</code> when a DEF blanks so a bench DEF comes on).</li>
+        <li><strong>Modern transfer &amp; chip rules:</strong> Up to <strong>5 banked Free Transfers</strong> preserved unchanged across Wildcard and Free Hit; exact Free Hit post-GW squad/bank reversion; <strong>two full sets of 4 chips</strong> (Set 1 expiring after GW19, Set 2 unlocking GW20–38); and 2025/26–2026/27 <strong>Defensive Contributions (DEFCON)</strong> (<code>+2</code> pts for DEF &ge;10 CBIT, MID/FWD &ge;12 CBIRT, capped per match across DGWs).</li>
+        <li><strong>Closed-form Realized xPts:</strong> Replaces noisy finishing/clean-sheet outcomes with realized match <code>xG</code>, <code>xA</code>, Poisson clean-sheet probability <code>exp(-xGC)</code>, and exact Poisson expected goals-conceded penalty <code>&lambda;/2 &minus; (1 &minus; e<sup>&minus;2&lambda;</sup>)/4</code>.</li>
+      </ul>
+
+      <div class="callout leaf">
+        <div class="callout-head mono">Live Track A Verification · 2026–27 GW15 Pre-Deadline Snapshot</div>
+        <p class="mono" style="font-size:0.8rem;">
+          target_gameweek: 15 &middot; deadline_time_utc: 2026-12-12T13:30:00Z &middot; players: 679 &middot; fixtures: 380<br/>
+          snapshot_sha256: a52663f314e93a412be5fb663d119fe1abcf05aba22105eb1aa891c2be71076f
+        </p>
+        <p style="margin-top:8px;">
+          Because 2026–27 <strong>Gameweek 20</strong> (early January 2027) unlocks a brand-new Set 2 of all four chips (Wildcard, Free Hit, Triple Captain, Bench Boost) right before FA Cup Blank &amp; Double Gameweeks, GW20–GW38 provides an ideal 19-week zero-contamination live launch window.
+        </p>
+      </div>
+
+      <!-- Section 6: Model Class Perspective -->
+      <h2 class="sec" id="model-class">6. Are LLMs Even the Right Model Class for FPL?</h2>
+      <p>
+        <strong>No — not as standalone optimizers.</strong> An honest benchmark study should separate <em>what wins the domain cheapest</em> from <em>why the domain is a useful probe of general-purpose AI</em>.
+      </p>
+
+      <div class="arch-grid">
+        <div class="acard">
+          <div class="acard-k mono">To Actually Win FPL</div>
+          <h4>Tabular ML + MILP ($0.00)</h4>
+          <p>Gradient-boosted trees (<code>XGBoost</code>/<code>LightGBM</code>, e.g. <code>OpenFPL</code>) + betting-market implied odds + multi-horizon <code>HiGHS</code> MILP solve a full 38-GW season in <strong>~3 seconds on CPU</strong> with 100% legality. Our untuned 5-GW MILP hit <strong>2,411 pts</strong> on real 2024–25 (~Top 1–2% of 11M managers) at zero API cost.</p>
+        </div>
+        <div class="acard">
+          <div class="acard-k mono">Where LLMs Add Real Edge</div>
+          <h4>Thin Unstructured Extractor</h4>
+          <p>Instead of eyeballing 15-player knapsack math or 50%-profit arithmetic, a small cheap LLM belongs <strong>upstream of the solver</strong>—parsing manager press conferences, injury quotes, European rotation risk, and tactical role shifts into structured <code>expected_minutes</code> and <code>availability_prob</code> priors fed into MILP.</p>
+        </div>
+        <div class="acard">
+          <div class="acard-k mono">Why Benchmark LLMs Here</div>
+          <h4>Stress-Test for General Agents</h4>
+          <p>FPL is valuable as a frontier-AI benchmark precisely because pure LLMs struggle with it: it tests long-horizon planning under irreversible constraints, recency-bias resistance, contamination auditing, and whether an agent <strong>knows when to write and trust a Python/MILP solver (Tier 2)</strong>.</p>
+        </div>
+      </div>
+
+      <div class="callout blue">
+        <div class="callout-head mono">Takeaway · Production Architecture vs. Benchmark Science</div>
+        <p>
+          If your goal is maximizing FPL rank per dollar, <strong>do not put a $20/M-token reasoning LLM in the inner optimization loop</strong> — use tabular ML + rolling MILP, optionally augmented by a penny-cost LLM news parser. Use FPL-Arena instead as a high-signal, contamination-resistant testbed for evaluating autonomous agent reasoning, tool delegation, and long-horizon coherence.
+        </p>
+      </div>
+
+      <!-- Section 7: Engineering Lessons & Limitations -->
+      <h2 class="sec" id="limitations">7. Honest Failure Modes &amp; Harness Engineering Lessons</h2>
+      <ul>
+        <li><strong>Thinking-token truncation &amp; OpenRouter reasoning-cap non-adherence:</strong> Even when passing explicit <code>reasoning: {"max_tokens": 2048}</code>, upstream OpenRouter endpoints for <code>deepseek/deepseek-v4-pro</code> (<code>Relace</code>) and <code>google/gemini-4-neon</code> ignored the cap and exhausted the full 8,192 completion budget on internal chain-of-thought (<code>147k–158k</code> completion tokens across 18–20 calls for DeepSeek), causing <code>90–100%</code> fallback on DeepSeek and <code>50–60%</code> on Neon.</li>
+        <li><strong>Schema prompt sensitivity in Tier 2:</strong> Omitting explicit JSON field names inside a tool wrapper caused <code>claude-opus-5.5</code> to miss on attempt 1 (<code>0%</code> first-try legality, self-correcting 100% on retry 1); embedding the full <code>ManagerAction</code> schema directly in the Tier-2 system prompt raised first-try legality to <code>70%</code> immediately.</li>
+        <li><strong>Horizon &amp; statistical power:</strong> This pilot spans <code>GW1–GW10</code> (10 gameweeks, single seed per model) to validate the harness and quantify contamination before full 38-GW and live GW20–38 multi-seed runs. Realized xPts dramatically lowers variance, but full-season conclusions require 38 GWs and 3–5 seeds.</li>
+        <li><strong>Budget guardrails:</strong> Running parallel multi-turn reasoning models across 10 gameweeks consumed <code>$16.76</code> on OpenRouter; production benchmark runners should enforce hard per-run <code>--max-budget-usd</code> circuit breakers and inspect account-level credit endpoints rather than key limits.</li>
+      </ul>
+
+      <!-- Section 8: Reproducibility -->
+      <h2 class="sec" id="reproduce">8. Reproducible Commands &amp; References</h2>
+      <div class="code-block">
+        <button class="copy-mini mono" onclick="copyText(this.nextElementSibling.textContent, this)">Copy</button>
+        <pre># 1. Verify exact 2026/27 FPL rules engine, anonymizer, and agent harness (17/17 tests)
+uv sync --extra dev
+uv run pytest -v
+
+# 2. Download real 2024–25 EPL data and run full 38-GW baseline suite
+uv run fpl-arena download-vaastav --season 2024-25 --out data/raw
+uv run fpl-arena run-baselines --vaastav-dir data/raw/2024-25 --season 2024-25
+
+# 3. Run paired Named (Track B1) vs. Entity-Anonymized (Track B2) contamination audit
+uv run fpl-arena contamination-audit \
+  --provider openrouter --model anthropic/claude-opus-5.5 --tier tier0 \
+  --vaastav-dir data/raw/2024-25 --season 2024-25 --start-gw 1 --end-gw 10
+
+# 4. Capture live SHA-256 pre-deadline snapshot from the official 2026–27 FPL API (Track A)
+uv run fpl-arena snapshot-live --out data/live --tag T-90m</pre>
+      </div>
+
+      <h3 class="sub">Key Academic References</h3>
+      <ol style="font-size:0.86rem;">
+        <li>Zang (2026). <em>FromPitch2Board: Benchmarking LLM Agents in Long-Horizon Football Management.</em> <a href="https://arxiv.org/abs/2609.34710v1" target="_blank" rel="noopener">arXiv:2609.34710</a></li>
+        <li>Wang et al. (2026). <em>FM-Bench: A Benchmark for Long-Horizon Management with Competing Agents.</em> <a href="https://arxiv.org/abs/2608.18423v3" target="_blank" rel="noopener">arXiv:2608.18423</a></li>
+        <li>Grady et al. (2026). <em>KellyBench: A Benchmark for Long-Horizon Sequential Decision Making.</em> <a href="https://arxiv.org/abs/2604.27865v1" target="_blank" rel="noopener">arXiv:2604.27865</a></li>
+        <li>Schr&ouml;der et al. (2026). <em>LLM-SoccerArena: Benchmarking LLMs on Real-World Predictions in Sports.</em> <a href="https://arxiv.org/abs/2607.24573v1" target="_blank" rel="noopener">arXiv:2607.24573</a></li>
+        <li>Wang et al. (2026). <em>WorldCupArena: Fine-Grained Evaluation of Language Models and Deep-Research Agents on Football Forecasting.</em> <a href="https://arxiv.org/abs/2607.18084v2" target="_blank" rel="noopener">arXiv:2607.18084</a></li>
+        <li>Martinez et al. (2025). <em>SPORTSQL: An Interactive System for Real-Time Sports Reasoning and Visualization (DSQABENCH).</em> <a href="https://arxiv.org/abs/2508.17157v1" target="_blank" rel="noopener">arXiv:2508.17157</a></li>
+        <li>Groos (2025). <em>OpenFPL: An open-source forecasting method rivaling state-of-the-art Fantasy Premier League services.</em> <a href="https://arxiv.org/abs/2508.09992v1" target="_blank" rel="noopener">arXiv:2508.09992</a></li>
+        <li>Ramezani &amp; Dinh (2025). <em>A data-driven framework for team selection in Fantasy Premier League.</em> <a href="https://arxiv.org/abs/2505.02170v4" target="_blank" rel="noopener">arXiv:2505.02170</a></li>
+        <li>O'Brien, Gleeson &amp; O'Sullivan (2020). <em>Identification of skill in an online game: The case of Fantasy Premier League.</em> <a href="https://arxiv.org/abs/2009.01206v1" target="_blank" rel="noopener">arXiv:2009.01206</a></li>
+        <li>Yang et al. (2025) <em>Prophet Arena</em> (<a href="https://arxiv.org/abs/2510.17638v2" target="_blank" rel="noopener">2510.17638</a>); Zeng et al. (2025) <em>FutureX</em> (<a href="https://arxiv.org/abs/2508.11987v3" target="_blank" rel="noopener">2508.11987</a>); Backlund &amp; Petersson (2025) <em>Vending-Bench</em> (<a href="https://arxiv.org/abs/2502.15840v1" target="_blank" rel="noopener">2502.15840</a>).</li>
+      </ol>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row mono">
+      <span><strong style="color:var(--ink);">CLOUDLEAF</strong> · Study 07 · FPL-Arena Frontier Model Benchmark · Ottawa, CA</span>
+      <span>
+        <a href="/">All Research</a> &nbsp;·&nbsp;
+        <a href="https://github.com/goceylan/cloudleaf-k8s" target="_blank" rel="noopener">GitHub</a> &nbsp;·&nbsp;
+        <a href="https://goksuceylan.com" target="_blank" rel="noopener">goksuceylan.com</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    const GW10_ROWS = [
+      { name: "hindsight_oracle", badge: "Oracle", cls: "base", group: ["all","anon","named","t2"], net: 957, xpts: 632.9, ntg: 127.0, cap: 100.0, legal: 100, norm: 1.000, cost: null },
+      { name: "gpt-5.6-terra", badge: "Named · T0", cls: "named", group: ["all","named"], net: 627, xpts: 543.2, ntg: null, cap: null, legal: 100, norm: 0.276, cost: 0.38 },
+      { name: "gpt-5.6-sol", badge: "Named · T0", cls: "named", group: ["all","named"], net: 624, xpts: 578.9, ntg: -1.0, cap: 57.5, legal: 100, norm: 0.270, cost: 1.19 },
+      { name: "claude-sonnet-5.5", badge: "Named · T0", cls: "named", group: ["all","named"], net: 623, xpts: 543.6, ntg: null, cap: null, legal: 90, norm: 0.268, cost: 0.50 },
+      { name: "gpt-5.6-terra", badge: "Anon · T0", cls: "anon", group: ["all","anon"], net: 609, xpts: 519.2, ntg: 80.0, cap: 48.3, legal: 90, norm: 0.237, cost: 0.42 },
+      { name: "gemini-4-neon*", badge: "Named · T0", cls: "named", group: ["all","named"], net: 609, xpts: 555.7, ntg: null, cap: null, legal: 30, norm: 0.237, cost: 2.26 },
+      { name: "claude-opus-5.5", badge: "Named · T0", cls: "named", group: ["all","named"], net: 598, xpts: 515.8, ntg: 8.0, cap: 64.5, legal: 100, norm: 0.213, cost: 0.87 },
+      { name: "gemini-4-neon*", badge: "Anon · T0", cls: "anon", group: ["all","anon"], net: 598, xpts: 532.0, ntg: 23.0, cap: 87.5, legal: 50, norm: 0.213, cost: 0.61 },
+      { name: "milp_horizon_5gw", badge: "OR Baseline", cls: "base", group: ["all","anon","named","t2"], net: 574, xpts: 527.0, ntg: 55.0, cap: 76.1, legal: 100, norm: 0.160, cost: null },
+      { name: "template_herd", badge: "Crowd", cls: "base", group: ["all","anon","named","t2"], net: 563, xpts: 530.7, ntg: 53.0, cap: 49.2, legal: 100, norm: 0.136, cost: null },
+      { name: "milp_greedy_1gw", badge: "OR Baseline", cls: "base", group: ["all","anon","named","t2"], net: 562, xpts: 519.3, ntg: -5.0, cap: 64.8, legal: 100, norm: 0.134, cost: null },
+      { name: "gpt-5.6-sol", badge: "Anon · T0", cls: "anon", group: ["all","anon"], net: 556, xpts: 518.6, ntg: 29.0, cap: 46.1, legal: 90, norm: 0.121, cost: 1.07 },
+      { name: "claude-sonnet-5.5", badge: "Anon · T0", cls: "anon", group: ["all","anon"], net: 543, xpts: 501.4, ntg: null, cap: null, legal: 100, norm: 0.092, cost: 0.43 },
+      { name: "claude-opus-5.5", badge: "Anon · T0", cls: "anon", group: ["all","anon"], net: 535, xpts: 507.8, ntg: 9.0, cap: 59.5, legal: 90, norm: 0.075, cost: 0.89 },
+      { name: "gpt-5.6-sol", badge: "Anon · T2 Python", cls: "t2", group: ["all","anon","t2"], net: 532, xpts: 529.8, ntg: 38.0, cap: 49.3, legal: 70, norm: 0.068, cost: 1.98 },
+      { name: "claude-opus-5.5", badge: "Anon · T2 Python", cls: "t2", group: ["all","anon","t2"], net: 522, xpts: 529.9, ntg: -1.0, cap: 62.6, legal: 70, norm: 0.046, cost: 0.83 },
+      { name: "dead_team", badge: "Baseline", cls: "base", group: ["all","anon","named","t2"], net: 501, xpts: 504.8, ntg: 0.0, cap: 37.0, legal: 100, norm: 0.000, cost: null },
+      { name: "deepseek-v4-pro*", badge: "Anon · T0 (CoT cap)", cls: "anon", group: ["all","anon"], net: 436, xpts: 455.8, ntg: 0.0, cap: 46.8, legal: 0, norm: -0.143, cost: 0.40 },
+      { name: "random_legal", badge: "Floor", cls: "base", group: ["all","anon","named"], net: 23, xpts: 27.5, ntg: 0.0, cap: 16.7, legal: 100, norm: -1.048, cost: null },
+      { name: "deepseek-v4-pro*", badge: "Named · T0 (CoT cap)", cls: "named", group: ["all","named"], net: 8, xpts: 9.5, ntg: 0.0, cap: 0.0, legal: 0, norm: -1.081, cost: 0.35 }
+    ];
+
+    const FULL38_ROWS = [
+      { name: "hindsight_oracle", badge: "38-GW Oracle", cls: "base", group: ["full38"], net: 3407, xpts: 2329.5, ntg: 887.0, cap: 93.7, legal: 100, norm: 1.000, cost: null },
+      { name: "milp_horizon_5gw", badge: "38-GW OR", cls: "t2", group: ["full38"], net: 2411, xpts: 2145.9, ntg: 213.0, cap: 69.3, legal: 100, norm: 0.359, cost: null },
+      { name: "milp_greedy_1gw", badge: "38-GW OR", cls: "base", group: ["full38"], net: 2217, xpts: 2009.6, ntg: 104.0, cap: 66.5, legal: 100, norm: 0.234, cost: null },
+      { name: "template_herd", badge: "38-GW Crowd", cls: "base", group: ["full38"], net: 1988, xpts: 1966.7, ntg: 200.0, cap: 46.5, legal: 100, norm: 0.087, cost: null },
+      { name: "dead_team", badge: "38-GW Floor", cls: "base", group: ["full38"], net: 1853, xpts: 1817.0, ntg: 0.0, cap: 53.5, legal: 100, norm: 0.000, cost: null },
+      { name: "random_legal", badge: "38-GW Random", cls: "base", group: ["full38"], net: 177, xpts: 216.9, ntg: 0.0, cap: 11.9, legal: 100, norm: -1.079, cost: null }
+    ];
+
+    let currentFilter = "all";
+    let sortKey = "net";
+    let sortDir = -1;
+
+    function fmtNum(v, fn) { return v === null || v === undefined ? "<span style='color:var(--ink-3)'>&mdash;</span>" : fn(v); }
+
+    function renderTable() {
+      const src = currentFilter === "full38" ? FULL38_ROWS : GW10_ROWS.filter(r => r.group.includes(currentFilter));
+      const rows = [...src].sort((a, b) => {
+        const av = a[sortKey], bv = b[sortKey];
+        if (av === null && bv === null) return 0;
+        if (av === null) return 1;
+        if (bv === null) return -1;
+        if (typeof av === "string") return av.localeCompare(bv) * sortDir;
+        return (av - bv) * sortDir;
+      });
+      document.getElementById("lbBody").innerHTML = rows.map(r => `
+        <tr>
+          <td class="mono" style="color:var(--ink);font-weight:600;">${r.name}</td>
+          <td><span class="pill mono ${r.cls}">${r.badge}</span></td>
+          <td class="num mono hl-leaf">${r.net}</td>
+          <td class="num mono">${r.xpts.toFixed(1)}</td>
+          <td class="num mono">${fmtNum(r.ntg, v => (v >= 0 ? "+" : "") + v.toFixed(1))}</td>
+          <td class="num mono">${fmtNum(r.cap, v => v.toFixed(1) + "%")}</td>
+          <td class="num mono">${r.legal}%</td>
+          <td class="num mono">${r.norm.toFixed(3)}</td>
+          <td class="num mono">${fmtNum(r.cost, v => "$" + v.toFixed(2))}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.querySelectorAll("#lbTabs .ftab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#lbTabs .ftab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.getAttribute("data-filter");
+        renderTable();
+      });
+    });
+
+    document.querySelectorAll("th.sortable").forEach(th => {
+      th.addEventListener("click", () => {
+        const k = th.getAttribute("data-key");
+        if (sortKey === k) { sortDir *= -1; } else { sortKey = k; sortDir = k === "name" ? 1 : -1; }
+        renderTable();
+      });
+    });
+
+    renderTable();
+
+    function copyText(text, btn) {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>

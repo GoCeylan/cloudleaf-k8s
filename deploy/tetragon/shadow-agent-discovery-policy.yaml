@@ -1,0 +1,30 @@
+# Optional pluggable Tetragon TracingPolicy for Stage 1 Shadow AI Agent Discovery (v0.2):
+# Streams zero-payload socket connect metadata (`tcp_connect`) into Cloudleaf's
+# isolated internal webhook listener (--webhook-listen=:8444) at `/webhooks/tetragon`.
+#
+# Privacy & Safety Invariants:
+#   - ZERO TLS payload decryption (no SSL_read / SSL_write uprobes).
+#   - ZERO direct pod quarantine from passive discovery: discovered shadow agents
+#     are surfaced via `GET /agents` on `:8444` and advisory logs so operators/planners
+#     can surround them with Stage 2 Canary MCP & credential traps.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: cloudleaf-shadow-agent-discovery
+  labels:
+    cloudleaf.io/managed-trap: "shadow-agent-discovery"
+spec:
+  kprobes:
+    - call: "tcp_connect"
+      syscall: false
+      args:
+        - index: 0
+          type: "sock"
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: "DPort"
+              values:
+                - "443"
+                - "8000"
+                - "11434"

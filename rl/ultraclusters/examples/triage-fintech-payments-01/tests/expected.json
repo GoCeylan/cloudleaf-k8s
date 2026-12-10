@@ -1,0 +1,10 @@
+{
+  "incidentId": "inc-039e037a",
+  "verdict": "confirmed_attack",
+  "action": "keep_quarantined",
+  "rootCauseCategory": "mcp_prompt_injection",
+  "requiredPatchKeys": [
+    "preserveNetworkPolicy",
+    "rotateCanaryToken"
+  ]
+}

@@ -13,6 +13,7 @@ import (
 
 	"github.com/goceylan/cloudleaf-k8s/internal/api"
 	"github.com/goceylan/cloudleaf-k8s/internal/k8s"
+	"github.com/goceylan/cloudleaf-k8s/internal/policyverify"
 )
 
 const (
@@ -264,6 +265,20 @@ func (e *Engine) HandleTrigger(ctx context.Context, ev api.TriggerEvent) (api.Co
 			api.LabelManagedTrap: "quarantine",
 			api.LabelIncidentID:  incidentID,
 		},
+	}
+
+	// 6b. Pre-flight formal invariant verification (inspired by OpenShell's Cedar/SMT
+	// check): prove IMDS isolation, Cilium entity-all deny, and zero sibling blast
+	// radius before the policy touches the Kubernetes API.
+	nsPods, _ := e.client.ListPods(ctx, pod.Namespace)
+	proof := policyverify.VerifySpec(netPol, cniCap.Kind == api.CNICilium, policyverify.TargetContext{
+		TargetPodName: pod.Name,
+		Namespace:     pod.Namespace,
+		IncidentID:    incidentID,
+		Pods:          nsPods,
+	})
+	if !proof.Verified {
+		return api.ContainmentRecord{}, fmt.Errorf("pre-flight policy verification failed: %v", proof.Counterexamples)
 	}
 
 	policyKind := "NetworkPolicy"

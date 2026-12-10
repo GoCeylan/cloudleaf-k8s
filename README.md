@@ -29,6 +29,7 @@ Inspect every `ContainmentRecord` while legitimate traffic sweeps the traps, the
 ```bash
 go test -race ./...
 go run ./cmd/cloudleaf demo
+go run ./cmd/cloudleaf detect-agents --benchmark --seed=42 --sessions=200
 ```
 
 Preview AI-planned traps (auto-detects `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `OLLAMA_HOST`; falls back to the offline deterministic synthesizer otherwise):
@@ -64,6 +65,7 @@ CLOUDLEAF_KUBE_API=http://127.0.0.1:8001 go run ./cmd/cloudleaf undo <incident-i
 |---|---|
 | [DESIGN.md](DESIGN.md) | Technical architecture, split-plane trust boundaries, containment state machine, and CRD contracts |
 | [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) | Defensive security audit (`CL-01`–`CL-29`), threat model, design-vs-code reality check, and regression verification |
+| [docs/AGENT_DETECTION_PAPER.md](docs/AGENT_DETECTION_PAPER.md) | Research paper: zero-decryption bimodal causal telemetry + cognitive canaries for detecting AI agents (`0.9649` F1, reproducible `detect-agents` benchmark) |
 | [docs/BENCHMARK_PAPER.md](docs/BENCHMARK_PAPER.md) | Pre-registered benchmark specification (100-Benign vs. 20-Injection MCP eval & Cilium/Calico/kindnet socket cutoff) |
 | [SECURITY.md](SECURITY.md) | Vulnerability disclosure policy, signed releases, and security guarantees |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | PR-only contribution workflow, local hooks, and architectural invariants |

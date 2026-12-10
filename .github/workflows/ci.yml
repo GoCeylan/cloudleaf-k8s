@@ -23,7 +23,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.24"
+          go-version: "1.27"
 
       - name: Vet
         run: go vet ./...
@@ -75,6 +75,7 @@ jobs:
             deploy/crds/cloudleaf-crds.yaml
             deploy/manifests/demo-cluster.yaml
             deploy/tetragon/honeytoken-policy.yaml
+            deploy/tetragon/shadow-agent-discovery-policy.yaml
             deploy/helm/cloudleaf/Chart.yaml
             deploy/helm/cloudleaf/values.yaml
           ].each do |f|
@@ -104,7 +105,8 @@ jobs:
           kubeconform -strict -ignore-missing-schemas -summary \
             deploy/crds/cloudleaf-crds.yaml \
             deploy/manifests/demo-cluster.yaml \
-            deploy/tetragon/honeytoken-policy.yaml
+            deploy/tetragon/honeytoken-policy.yaml \
+            deploy/tetragon/shadow-agent-discovery-policy.yaml
 
           helm lint --strict deploy/helm/cloudleaf
 

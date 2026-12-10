@@ -3,15 +3,9 @@
   "cleanUrls": true,
   "redirects": [
     {
-      "source": "/:path(.*)",
-      "has": [
-        {
-          "type": "host",
-          "value": "www.cloudleaf.ca"
-        }
-      ],
-      "destination": "https://cloudleaf.ca/:path",
-      "permanent": true
+      "source": "/research",
+      "destination": "/",
+      "permanent": false
     }
   ],
   "headers": [
